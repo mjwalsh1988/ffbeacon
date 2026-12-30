@@ -4,6 +4,8 @@ import { parseEditionMetadata } from "@/lib/brief-desk/edition-metadata";
 import { formatPeriod, periodChipLabel, periodLabel } from "@/lib/brief-desk/period";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { fitText, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE, OgBrandMark } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
+import { renderHeadlineCard } from "@/lib/og/headline-card";
 
 export const runtime = "nodejs";
 
@@ -52,12 +54,27 @@ export async function GET(
     return new Response("Invalid slug", { status: 400 });
   }
 
+  // ?ratio= is the one query this picture has, so it is part of its address.
+  const ratio = parseRatio(request);
+  const elsewhere = redirectToCanonical(request, ratio === "16x9" ? "" : `?ratio=${ratio}`);
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const supabase = createAdminClient();
-  const { data: article } = await supabase
+  const { data: article, error } = await supabase
     .from("articles")
     .select("title, tl_dr, meta_description, article_type, status, category_id, season, week, metadata, news_categories(name)")
     .eq("slug", slug)
     .maybeSingle();
+
+  // A failed read is not a missing article: nothing may keep this answer.
+  if (error) {
+    console.error("[og/brief] article read failed", error.message);
+    // The second and third edition images have their own shape, which the
+    // generic card does not.
+    if (ratio !== "16x9") return notFoundImage("This article could not be loaded. Try again shortly.", 503);
+    return briefCard();
+  }
 
   if (!article || article.status !== "published") {
     return notFoundImage("Article not found");
@@ -68,7 +85,7 @@ export async function GET(
   // public articles row alone.
   if (article.article_type === "brief") {
     return editionImage({
-      ratio: parseRatio(request),
+      ratio,
       title: article.title,
       season: article.season !== null ? String(article.season) : null,
       week: article.week,
@@ -298,7 +315,7 @@ function editionImage({
   );
 }
 
-function notFoundImage(reason: string): Response {
+function notFoundImage(reason: string, status = 404): Response {
   return new ImageResponse(
     (
       <div
@@ -318,7 +335,24 @@ function notFoundImage(reason: string): Response {
         <p style={{ fontSize: 24, color: INK_MUTED, marginTop: 16 }}>{reason}</p>
       </div>
     ),
-    { ...SIZE, fonts: OG_FONTS, status: 404, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+    { ...SIZE, fonts: OG_FONTS, status, headers: { "Cache-Control": status === 404 ? "public, max-age=60, s-maxage=300" : "no-store" } },
+  );
+}
+
+/** A link preview of an article that could not be read: the Brief's own card. */
+function briefCard(): Response {
+  return renderHeadlineCard(
+    {
+      eyebrow: "The Beacon Brief",
+      headlineTop: "The news that",
+      headlineBottom: "changes your lineup",
+      subhead:
+        "Injuries, snap counts, trades, and depth chart moves, written plainly and tied to the players you actually roster.",
+      facts: ["Updated all day", "Free to read"],
+      footerLeft: "ffbeacon.com/brief",
+      badge: "The Beacon Brief",
+    },
+    "no-store",
   );
 }
 

@@ -37,23 +37,23 @@ export const config = {
     // ran. That endpoint authenticates itself with an HMAC and never reads a
     // session, so it needs nothing middleware provides.
     //
-    // The rest of the exclusions are the routes that never read a session
-    // either, so running the session refresh in front of them is pure cost:
-    // the crawler, feed and machine-readable files, the OG image routes (which
-    // render from an id in the path through the service-role client), and the
-    // cron routes (which authenticate with CRON_SECRET). None of them is ever
-    // the landing spot for the stray OAuth `?code=` the handler above catches.
+    // The rest of the exclusions need no session refresh, so running it in
+    // front of them is pure cost: the crawler, feed and machine-readable files,
+    // the OG image routes, and the cron routes (which authenticate with
+    // CRON_SECRET). The OG image routes do read a session, only to key their
+    // rate limit (lib/rate-limit-actor.ts): one that cannot be read falls back
+    // to the caller's network address. None of the excluded routes is ever the
+    // landing spot for the stray OAuth `?code=` the handler above catches.
     //
     // api/client-errors is skipped too: an error report is fire and forget, and
     // a burst of them must not cost a refresh each. Its suspension check
     // verifies the token itself.
     //
-    // api/og/breakdown IS excluded from that exclusion, because it is the one
-    // OG route that does not fit the sentence above. Its nine siblings build a
-    // service-role client; that one builds the cookie-bound client and resolves
-    // the reader's format and source preferences from the session, so skipping
-    // the refresh there would silently drop a signed-in reader's preferences on
-    // an expiring token. The negative lookahead reads awkwardly, and the
+    // api/og/breakdown IS excluded from that exclusion, because what it draws
+    // depends on the session: it builds the cookie-bound client and resolves
+    // the reader's format and source preferences, so skipping the refresh
+    // there would silently drop a signed-in reader's preferences on an
+    // expiring token. The negative lookahead reads awkwardly, and the
     // alternative was to change that route's client, which would move it from
     // the anon RLS context to service_role for a saving of one request.
     //

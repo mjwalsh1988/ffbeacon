@@ -11,6 +11,7 @@ import {
   OgBrandMark,
   ogResponseOptions,
 } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -33,12 +34,16 @@ const CACHE = "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400"
  * capture: a report is computed by the drainer, never inside a render
  * (CLAUDE.md, Manager Pulse).
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ handle: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ handle: string }> }) {
   const { handle: raw } = await params;
   const handle = raw.trim().toLowerCase();
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   if (!isValidSleeperHandle(handle)) return genericCard();
 
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from("manager_pulse_cache")
     .select("sleeper_handle, season_from, season_to, league_seasons_counted, dynasty_seasons_counted, redraft_seasons_counted")
     // Case-insensitive, because sleeper_handle keeps Sleeper's own casing, and
@@ -51,6 +56,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ han
     .order("generated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  // A failed read is not a missing report: nothing may keep this card.
+  if (error) {
+    console.error("[og/manager-pulse] report read failed", error.message);
+    return genericCard("no-store");
+  }
   if (!data) return genericCard();
 
   const name = fitText(data.sleeper_handle ?? handle, { width: 1072, maxSize: 84, minSize: 48, maxLines: 1 });
@@ -131,7 +141,7 @@ function Footer() {
 }
 
 /** No confirmed report: the tool's own card, with no name on it. */
-function genericCard(): Response {
+function genericCard(cache = CACHE): Response {
   return new ImageResponse(
     (
       <div style={{ ...OG_ROOT_STYLE, padding: "52px 64px 40px 64px" }}>
@@ -165,6 +175,6 @@ function genericCard(): Response {
         <Footer />
       </div>
     ),
-    ogResponseOptions(CACHE),
+    ogResponseOptions(cache),
   );
 }

@@ -179,11 +179,16 @@ export async function GET(
   if (refused) return refused;
 
   const supabase = createAdminClient();
-  const { data: league } = await supabase
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select("id, name, season, metadata")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  // A failed read is not a missing league: nothing may keep this answer.
+  if (leagueError) {
+    console.error("[og/matchup/share] league read failed", leagueError.message);
+    return notFoundImage("This league could not be loaded. Try again shortly.", 503);
+  }
   // THE ID IS NOT ECHOED BACK. Up to 64 characters chosen by whoever wrote the
   // URL would land as a text node on an FF Beacon wordmark, served from our own
   // domain and cached at the edge: a small defacement primitive, and a plausible
@@ -977,7 +982,7 @@ function fmt(n: number | null): string {
   return n === null ? "--" : n.toFixed(1);
 }
 
-function notFoundImage(reason: string): Response {
+function notFoundImage(reason: string, status = 404): Response {
   return new ImageResponse(
     <div
       style={{
@@ -1011,10 +1016,10 @@ function notFoundImage(reason: string): Response {
     {
       width: WIDTH,
       height: 720,
-      status: 404,
+      status,
       fonts: OG_FONTS,
       // See CACHE_MISS. Without this next/og pins the failure for a year.
-      headers: { "cache-control": CACHE_MISS },
+      headers: { "cache-control": status === 404 ? CACHE_MISS : "no-store" },
     },
   );
 }

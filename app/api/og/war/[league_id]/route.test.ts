@@ -16,6 +16,11 @@ const { getClient, setClient } = vi.hoisted(() => {
   };
 });
 
+// The limit has its own tests (lib/og/picture-limit.test.ts).
+vi.mock("@/lib/og/picture-request", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/og/picture-request")>()),
+  refuseOverPictureLimit: async () => null,
+}));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => getClient(),
 }));
@@ -23,7 +28,6 @@ vi.mock("@/lib/supabase/server", () => ({
 import { GET } from "./route";
 import {
   BRAND,
-  isValidLeagueId,
   toPositionCurves,
   buildLegendRows,
   buildWarSvg,
@@ -141,28 +145,6 @@ beforeEach(() => {
 });
 
 /* -----------------------------------------------------------------------
- * isValidLeagueId (E5-5)
- * -------------------------------------------------------------------- */
-
-describe("isValidLeagueId", () => {
-  it("accepts a normal Sleeper league id", () => {
-    expect(isValidLeagueId("918398921563984384")).toBe(true);
-  });
-
-  it("rejects an empty string", () => {
-    expect(isValidLeagueId("")).toBe(false);
-  });
-
-  it("rejects an id over 64 characters", () => {
-    expect(isValidLeagueId("a".repeat(65))).toBe(false);
-  });
-
-  it("accepts an id at exactly 64 characters", () => {
-    expect(isValidLeagueId("a".repeat(64))).toBe(true);
-  });
-});
-
-/* -----------------------------------------------------------------------
  * GET, response-shape tests
  * -------------------------------------------------------------------- */
 
@@ -173,6 +155,18 @@ describe("GET /api/og/war/[league_id]", () => {
     expect(res.status).toBe(400);
     // setClient(null) in beforeEach: if the route reached createAdminClient()
     // and tried to call .from() on null, this would throw instead of 400ing.
+  });
+
+  it("returns 400 for a league id that is not all digits, without touching the database", async () => {
+    const { request, ctx } = req("abc");
+    expect((await GET(request, ctx)).status).toBe(400);
+  });
+
+  it("redirects a junk query to the bare path without reading anything", async () => {
+    const { request, ctx } = req("111111111111111111", "?x=1");
+    const res = await GET(request, ctx);
+    expect(res.status).toBe(308);
+    expect(res.headers.get("location")).toBe("http://test/api/og/war/111111111111111111");
   });
 
   it("returns the branded not-found image (404) when the league does not exist", async () => {
@@ -197,7 +191,7 @@ describe("GET /api/og/war/[league_id]", () => {
     expect(res.headers.get("cache-control")).toBe("public, max-age=60, s-maxage=300");
   });
 
-  it("lets nothing keep the waiting picture when the curve read fails", async () => {
+  it("answers 503 that nothing keeps when the curve read fails", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     setClient(
       makeSupabaseMock({
@@ -208,7 +202,7 @@ describe("GET /api/og/war/[league_id]", () => {
     );
     const { request, ctx } = req("111111111111111111");
     const res = await GET(request, ctx);
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(503);
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(log).toHaveBeenCalledWith("[og/war] curve read failed", "down");
     log.mockRestore();
@@ -249,25 +243,11 @@ describe("GET /api/og/war/[league_id]", () => {
   });
 
   describe("?source= is ignored (E5-4)", () => {
-    it("produces byte-identical responses with and without ?source=", async () => {
-      const mock = () =>
-        makeSupabaseMock({
-          league: { id: "lg-1", name: "Test League", season: 2026, total_rosters: 12 },
-          cacheRows: SIX_POSITION_ROWS,
-        });
-
-      setClient(mock());
-      const plain = req("111111111111111111");
-      const resPlain = await GET(plain.request, plain.ctx);
-      const bufPlain = Buffer.from(await resPlain.arrayBuffer());
-
-      setClient(mock());
-      const withSource = req("111111111111111111", "?source=fantasycalc");
-      const resWithSource = await GET(withSource.request, withSource.ctx);
-      const bufWithSource = Buffer.from(await resWithSource.arrayBuffer());
-
-      expect(resPlain.status).toBe(resWithSource.status);
-      expect(Buffer.compare(bufPlain, bufWithSource)).toBe(0);
+    it("sends an address with ?source= to the bare path", async () => {
+      const { request, ctx } = req("111111111111111111", "?source=fantasycalc");
+      const res = await GET(request, ctx);
+      expect(res.status).toBe(307);
+      expect(res.headers.get("location")).toBe("http://test/api/og/war/111111111111111111");
     });
 
     it("the route source never reads the source query param at all", () => {

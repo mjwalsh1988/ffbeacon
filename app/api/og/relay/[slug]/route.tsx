@@ -15,6 +15,7 @@ import {
   OgBrandMark,
   ogResponseOptions,
 } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -40,8 +41,12 @@ const HEADLINE_LINE_HEIGHT = 1.12;
  * Every figure on it is the Relay's own: the headline, up to three of its
  * facts, who reported it and when, in Eastern time (CLAUDE.md, Time Display).
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   if (!slug || slug.length > 120 || !/^[a-z0-9-]+$/.test(slug)) return briefCard();
 
   let relay: Awaited<ReturnType<typeof loadCardRelay>>;

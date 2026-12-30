@@ -38,6 +38,21 @@ export async function loadBlueprintCtaFigure(
   season: string,
   sourceSlug: string,
 ): Promise<BlueprintCtaFigure | null> {
+  try {
+    return await loadBlueprintCtaFigureStrict(admin, leagueRowId, rosterId, season, sourceSlug);
+  } catch {
+    return null;
+  }
+}
+
+/** Throws on a failed read, so it is never taken for "no grade". */
+export async function loadBlueprintCtaFigureStrict(
+  admin: Client,
+  leagueRowId: string,
+  rosterId: number,
+  season: string,
+  sourceSlug: string,
+): Promise<BlueprintCtaFigure | null> {
   const { data, error } = await admin
     .from("league_blueprint_cache")
     // The standing section only: the whole view is 10 to 30 KB and this card
@@ -48,6 +63,6 @@ export async function loadBlueprintCtaFigure(
     .eq("season", season)
     .eq("source", sourceSlug)
     .maybeSingle();
-  if (error) return null;
+  if (error) throw new Error(`blueprint grade could not be read: ${error.message}`);
   return ctaFigureFrom(data);
 }

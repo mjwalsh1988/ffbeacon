@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createCachedReadClient } from "@/lib/supabase/server";
-import { describeSource, getActiveFormats, getAvailableSources, resolveSourceForFormat } from "@/lib/source";
+import { describeSource, getActiveFormatsStrict, getAvailableSourcesStrict, resolveSourceForFormat } from "@/lib/source";
 import { formatPhrase, type RankingFormat } from "@/lib/rankings-formats";
 import { loadRemoteImages, sleeperPlayerImageUrl } from "@/lib/og/assets";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
@@ -14,6 +14,7 @@ import {
   OgBrandMark,
   ogResponseOptions,
 } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -46,19 +47,34 @@ type Row = {
  * A slug that names no active format, or a format with no ranked players,
  * gets the generic rankings card instead.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ format: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ format: string }> }) {
   const { format: slug } = await params;
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   if (!/^[a-z0-9-]{1,64}$/.test(slug)) return genericCard();
 
   const supabase = createCachedReadClient();
-  const [formats, registry] = await Promise.all([getActiveFormats(supabase), getAvailableSources(supabase)]);
+  // A failed read gets the generic card too, and nothing may keep that one.
+  const unread = (error: unknown) => {
+    console.error("[og/rankings] read failed", error);
+    return genericCard("no-store");
+  };
+  let formats: Awaited<ReturnType<typeof getActiveFormatsStrict>>;
+  let registry: Awaited<ReturnType<typeof getAvailableSourcesStrict>>;
+  try {
+    [formats, registry] = await Promise.all([getActiveFormatsStrict(supabase), getAvailableSourcesStrict(supabase)]);
+  } catch (error) {
+    return unread(error);
+  }
   const format = formats.find((f) => f.slug === slug) as unknown as (RankingFormat & { id: string }) | undefined;
   if (!format) return genericCard();
 
   const source = resolveSourceForFormat(registry, "rankings", slug, null).source;
   if (!source) return genericCard();
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("rankings")
     .select("overall_rank, position_rank, players!inner(full_name, position, team, external_ids)")
     .eq("format_config_id", format.id)
@@ -67,6 +83,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
     .not("overall_rank", "is", null)
     .order("overall_rank", { ascending: true })
     .limit(TOP);
+  if (error) return unread(error.message);
   const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.players?.full_name && r.overall_rank !== null);
   if (rows.length === 0) return genericCard();
 
@@ -159,7 +176,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ for
   );
 }
 
-function genericCard(): ImageResponse {
+function genericCard(cache = CACHE): ImageResponse {
   return renderHeadlineCard(
     {
       eyebrow: "Player rankings",
@@ -171,6 +188,6 @@ function genericCard(): ImageResponse {
       footerLeft: "ffbeacon.com/rankings",
       badge: "Rankings",
     },
-    CACHE,
+    cache,
   );
 }

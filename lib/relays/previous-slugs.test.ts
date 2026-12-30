@@ -21,6 +21,11 @@ const client = () =>
     },
   }) as never;
 
+// The limit has its own tests (lib/og/picture-limit.test.ts).
+vi.mock("@/lib/og/picture-request", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/og/picture-request")>()),
+  refuseOverPictureLimit: async () => null,
+}));
 vi.mock("next/navigation", () => ({
   notFound: () => {
     throw new Error("404");

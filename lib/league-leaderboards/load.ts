@@ -222,9 +222,9 @@ class UncacheableView extends Error {
 }
 
 /**
- * True when a view is empty in a way a failed read produces: no league row
- * (loadLeague answers null on a read error too) or no teams (loadRosters
- * answers [] on one). A real league always has rosters.
+ * True when a view is empty: no league row or no teams. A failed read throws
+ * in loadLeague and loadRosters, and a real league always has rosters, so an
+ * empty view is not stored either.
  */
 export function isSuspectView(view: LeaderboardsView | null): boolean {
   return view === null || Object.keys(view.teams).length === 0;

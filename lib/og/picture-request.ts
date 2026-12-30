@@ -1,8 +1,12 @@
 /**
- * The checks the league, team and matchup picture routes run before they do
- * any work. Every distinct address is a distinct edge cache entry and a fresh
- * draw, so each picture has exactly one address, and what misses the cache is
- * rate limited. Order in a route: path, query, slot, then the reads.
+ * The checks the picture routes run before they do any work. Every distinct
+ * address is a distinct edge cache entry and a fresh draw, so each picture has
+ * exactly one address, and what misses the cache is rate limited. Order in a
+ * route: path, query, slot, then the reads.
+ *
+ * A failed read is never stored. An address a Copy image button fetches then
+ * answers 503, so the button offers the link in place of a wrong picture. An
+ * address used only for link previews answers 200 with a generic card.
  */
 
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";

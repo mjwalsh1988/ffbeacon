@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   viewCalls: 0,
 }));
 
+// The limit has its own tests (lib/og/picture-limit.test.ts).
+vi.mock("@/lib/og/picture-request", () => ({ refuseOverPictureLimit: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from(table: string) {
@@ -131,8 +133,8 @@ describe("GET /api/og/power-pulse/[league_id]", () => {
   it("never caches a failed read as a real card", async () => {
     state.viewError = true;
     const res = await call(LEAGUE_ID);
-    expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe(SHORT);
+    expect(res.status).toBe(503);
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("draws a short-cached card for a league that is not stored", async () => {

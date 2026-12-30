@@ -23,10 +23,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { formatEastern, formatEasternLongDate } from "@/lib/datetime";
 import { ordinal } from "@/lib/league-team-status";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { getActiveFormatsStrict, getAvailableSourcesStrict } from "@/lib/source";
 import { FFBEACON_SOURCE_SLUG } from "@/lib/signal-check/format";
-import { readCachedBlueprint } from "@/lib/league-blueprint/cache";
+import { readCachedBlueprintStrict } from "@/lib/league-blueprint/cache";
 import { gradesDraftCapital } from "@/lib/league-blueprint/grades";
-import { loadBlueprintCtaFigure } from "@/lib/league-blueprint/cta-data";
+import { loadBlueprintCtaFigureStrict } from "@/lib/league-blueprint/cta-data";
 import { fullPictureCache, GRADE_ONLY_CACHE, loadGamePlanPaywall } from "@/lib/membership/game-plan-gate";
 import { readFeatureAccessForUser } from "@/lib/membership/access";
 import { loadOwnTeamForUser, ownsRoster } from "@/lib/membership/own-team";
@@ -45,6 +46,7 @@ import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { svgToDataUri } from "@/app/api/og/war/[league_id]/card";
 import type { SleeperLeague } from "@/lib/sleeper";
+import { refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const MISSING_ROW_CACHE = "public, max-age=60, s-maxage=300";
 export const MISSING_LEAGUE_CACHE = "public, max-age=0, s-maxage=60";
@@ -108,12 +110,46 @@ export async function loadBlueprintImage(
     };
   }
 
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return { kind: "response", response: refused };
+
+  try {
+    return await readBlueprintImage(leagueId, rosterIdRaw, signed);
+  } catch (error) {
+    console.error("[og/blueprint] read failed", error);
+    return notLoaded();
+  }
+}
+
+/** The 503 card for any failed read: never kept. */
+function notLoaded(): BlueprintImageLoad {
+  const img = renderHeadlineCard(
+    {
+      eyebrow: "Game Plan",
+      headlineTop: "League",
+      headlineBottom: "not loaded",
+      subhead: "This league could not be loaded. Try again shortly.",
+      footerLeft: "ffbeacon.com/tools/league-pulse",
+      badge: "Game Plan",
+    },
+    "no-store",
+  );
+  return { kind: "response", response: withStatus(img, 503) };
+}
+
+async function readBlueprintImage(
+  leagueId: string,
+  rosterIdRaw: string,
+  signed: ReturnType<typeof verifySharePictureToken>,
+): Promise<BlueprintImageLoad> {
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, name, season, status, metadata")
     .eq("sleeper_league_id", leagueId)
     .maybeSingle();
+  // A failed read is not a missing league.
+  if (leagueError) throw new Error(`league could not be read: ${leagueError.message}`);
   if (!league) {
     const img = renderHeadlineCard(
       {
@@ -132,6 +168,9 @@ export async function loadBlueprintImage(
   const rosterId = Number(rosterIdRaw);
   // Owner rule 2026-12-21: the Blueprint is a decision tool and always prices
   // on FF Beacon values; ?source= is accepted (and kept canonical) but not used.
+  // resolveLeagueContext reads a failed list as an empty one. These throw, and
+  // the lists are kept for the call below.
+  await Promise.all([getActiveFormatsStrict(admin), getAvailableSourcesStrict(admin)]);
   const context = await resolveLeagueContext(admin, league.metadata as unknown as SleeperLeague, FFBEACON_SOURCE_SLUG);
   const season = String(league.season ?? new Date().getUTCFullYear());
   // Beacon Plus. A picture has no reader, so once the Game Plan is premium it
@@ -144,7 +183,7 @@ export async function loadBlueprintImage(
     const figure =
       context.coverage === "none"
         ? null
-        : await loadBlueprintCtaFigure(admin, league.id, rosterId, season, context.sourceSlug);
+        : await loadBlueprintCtaFigureStrict(admin, league.id, rosterId, season, context.sourceSlug);
     const teamName = await rosterTeamName(admin, league.id, rosterId);
     const img = renderHeadlineCard(
       {
@@ -175,7 +214,7 @@ export async function loadBlueprintImage(
   const cached =
     context.coverage === "none"
       ? null
-      : await readCachedBlueprint(admin, { leagueRowId: league.id, rosterId, season, source: context.sourceSlug });
+      : await readCachedBlueprintStrict(admin, { leagueRowId: league.id, rosterId, season, source: context.sourceSlug });
   if (!cached) {
     const teamName = await rosterTeamName(admin, league.id, rosterId);
     const img = renderHeadlineCard(
@@ -230,19 +269,21 @@ async function rosterTeamName(
   leagueRowId: string,
   rosterId: number,
 ): Promise<string> {
-  const { data: roster } = await admin
+  const { data: roster, error: rosterError } = await admin
     .from("rosters")
     .select("owner_user_id")
     .eq("league_id", leagueRowId)
     .eq("sleeper_roster_id", rosterId)
     .maybeSingle();
+  if (rosterError) throw new Error(`roster could not be read: ${rosterError.message}`);
   if (!roster?.owner_user_id) return "This team";
-  const { data: user } = await admin
+  const { data: user, error: userError } = await admin
     .from("league_users")
     .select("team_name, display_name")
     .eq("league_id", leagueRowId)
     .eq("sleeper_user_id", roster.owner_user_id)
     .maybeSingle();
+  if (userError) throw new Error(`team name could not be read: ${userError.message}`);
   return user?.team_name || user?.display_name || "This team";
 }
 

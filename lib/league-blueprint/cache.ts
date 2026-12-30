@@ -249,6 +249,18 @@ export async function readCachedBlueprint(
   admin: Client,
   args: { leagueRowId: string; rosterId: number; season: string; source: string },
 ): Promise<CachedBlueprint | null> {
+  try {
+    return await readCachedBlueprintStrict(admin, args);
+  } catch {
+    return null;
+  }
+}
+
+/** Throws on a failed read, so it is never taken for "none is stored". */
+export async function readCachedBlueprintStrict(
+  admin: Client,
+  args: { leagueRowId: string; rosterId: number; season: string; source: string },
+): Promise<CachedBlueprint | null> {
   const { data, error } = await admin
     .from("league_blueprint_cache")
     .select("view, fingerprint, model_version, generated_at")
@@ -257,7 +269,8 @@ export async function readCachedBlueprint(
     .eq("season", args.season)
     .eq("source", args.source)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new Error(`blueprint could not be read: ${error.message}`);
+  if (!data) return null;
   return {
     view: data.view as unknown as BlueprintView,
     fingerprint: data.fingerprint,

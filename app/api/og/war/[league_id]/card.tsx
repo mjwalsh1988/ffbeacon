@@ -51,11 +51,6 @@ const LINE = OG_COLORS.ink;
  */
 export const BRAND = { BG, BG_BASE, INK, INK_MUTED, INK_SUBTLE, VIOLET_INK, LAMP, LINE };
 
-/** Matches the league route's own validation (E5-5). */
-export function isValidLeagueId(id: string | null | undefined): id is string {
-  return typeof id === "string" && id.length > 0 && id.length <= 64;
-}
-
 type CacheRow = {
   position: string;
   structural_demand: number;
@@ -208,12 +203,10 @@ export function clip(s: string, n: number): string {
 }
 
 /** No cached curve for this league yet (E5-6). Always 200: this is a normal,
- * temporary state, not a fault. Cached briefly, and the route passes
- * "no-store" when the curve could not be read. */
+ * temporary state, not a fault. Cached briefly. */
 export function notReadyImage(
   leagueName: string,
   season: number,
-  cacheControl = "public, max-age=60, s-maxage=300",
 ): Response {
   return new ImageResponse(
     (
@@ -240,12 +233,12 @@ export function notReadyImage(
       </div>
     ),
     // A header-less next/og response is cached as immutable for a year.
-    { ...SIZE, fonts: OG_FONTS, status: 200, headers: { "Cache-Control": cacheControl } },
+    { ...SIZE, fonts: OG_FONTS, status: 200, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
   );
 }
 
 /** Matches the shape of the other three OG routes' notFoundImage helper. */
-export function notFoundImage(reason: string): Response {
+export function notFoundImage(reason: string, status = 404): Response {
   return new ImageResponse(
     (
       <div
@@ -266,6 +259,6 @@ export function notFoundImage(reason: string): Response {
       </div>
     ),
     // A header-less next/og response is cached as immutable for a year.
-    { ...SIZE, fonts: OG_FONTS, status: 404, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+    { ...SIZE, fonts: OG_FONTS, status, headers: { "Cache-Control": status === 404 ? "public, max-age=60, s-maxage=300" : "no-store" } },
   );
 }

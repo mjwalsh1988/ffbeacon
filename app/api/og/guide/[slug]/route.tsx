@@ -1,4 +1,5 @@
 import { renderHeadlineCard } from "@/lib/og/headline-card";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -127,7 +128,7 @@ const GUIDE_CARDS: Record<string, GuideCard> = {
  * (lib/og/headline-card.tsx), the same template as the fixed pages.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
@@ -135,5 +136,9 @@ export async function GET(
   if (!card) {
     return new Response("Not found", { status: 404 });
   }
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   return renderHeadlineCard({ ...card, footerLeft: `ffbeacon.com/guides/${slug}` });
 }

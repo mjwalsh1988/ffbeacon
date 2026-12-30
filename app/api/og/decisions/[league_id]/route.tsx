@@ -7,6 +7,7 @@ import { ledgerWords } from "@/components/manager-ledger/format";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { renderRankingCard } from "@/lib/og/ranking-card";
+import { refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -36,15 +37,15 @@ export const runtime = "nodejs";
  * query parameters: anything in the query string is redirected away, so a junk
  * query cannot mint a second cache entry.
  *
- * Cached ten minutes at the edge. A league with no stored ledger, no finished
- * week or a failed read gets a short cache, so the real card replaces the
- * waiting one once there is one.
+ * Cached ten minutes at the edge. A league with no stored ledger or no
+ * finished week gets a short cache, so the real card replaces the waiting one
+ * once there is one. A failed read is a 503 that nothing keeps.
  */
 
 const LONG_CACHE = "public, s-maxage=600, stale-while-revalidate=600";
 const SHORT_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
 
-function placeholder(top: string, bottom: string, subhead: string) {
+function placeholder(top: string, bottom: string, subhead: string, cache = SHORT_CACHE) {
   return renderHeadlineCard(
     {
       eyebrow: "League Pulse Decisions",
@@ -54,8 +55,14 @@ function placeholder(top: string, bottom: string, subhead: string) {
       footerLeft: "ffbeacon.com/tools/league-pulse",
       badge: "Manager decisions",
     },
-    SHORT_CACHE,
+    cache,
   );
+}
+
+/** A failed read: never kept, and a 503 so Copy image offers the link instead. */
+function notLoaded(): Response {
+  const img = placeholder("League", "not loaded", "This league could not be loaded. Try again shortly.", "no-store");
+  return new Response(img.body, { status: 503, headers: img.headers });
 }
 
 export async function GET(
@@ -74,12 +81,18 @@ export async function GET(
     return Response.redirect(new URL(url.pathname, url), 308);
   }
 
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, name, season, metadata, manager_ledger_status")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  if (leagueError) {
+    console.error("[og/decisions] league read failed", leagueError.message);
+    return notLoaded();
+  }
   if (!league) {
     return placeholder("League", "not found", "Open the league in League Pulse to grade its managers.");
   }
@@ -100,7 +113,7 @@ export async function GET(
     view = await loadManagerLedgerView(admin, league.id, season);
   } catch (error) {
     console.error("[og/decisions] load failed", error);
-    view = null;
+    return notLoaded();
   }
 
   const settings = (league.metadata as { settings?: Record<string, unknown> } | null)?.settings;

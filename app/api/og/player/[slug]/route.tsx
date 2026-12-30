@@ -3,6 +3,8 @@ import { isDefender } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/server";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
+import { renderHeadlineCard } from "@/lib/og/headline-card";
 
 export const runtime = "nodejs";
 
@@ -27,7 +29,7 @@ const PLAYER_IMAGE_BASE = "https://sleepercdn.com/content/nfl/players";
  * Cached for an hour at the edge.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
@@ -35,8 +37,12 @@ export async function GET(
     return new Response("Invalid slug", { status: 400 });
   }
 
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const supabase = createAdminClient();
-  const { data: player } = await supabase
+  const { data: player, error } = await supabase
     .from("players")
     .select(
       "first_name, last_name, position, team, external_ids, injury_status:metadata->sleeper->>injury_status",
@@ -51,6 +57,12 @@ export async function GET(
       external_ids: unknown;
       injury_status: string | null;
     }>();
+
+  // A failed read is not a missing player: nothing may keep this answer.
+  if (error) {
+    console.error("[og/player] player read failed", error.message);
+    return sectionCard();
+  }
 
   if (!player) {
     return notFoundImage(`Player not found`);
@@ -213,6 +225,21 @@ function notFoundImage(reason: string): Response {
       </div>
     ),
     { ...SIZE, fonts: OG_FONTS, status: 404, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+  );
+}
+
+/** A link preview of a player who could not be read. */
+function sectionCard(): Response {
+  return renderHeadlineCard(
+    {
+      eyebrow: "Player profile",
+      headlineTop: "Fantasy stats,",
+      headlineBottom: "game logs and news",
+      subhead: "Player pages on FF Beacon have fantasy stats, weekly game logs and news.",
+      footerLeft: "ffbeacon.com",
+      badge: "Player profile",
+    },
+    "no-store",
   );
 }
 

@@ -4,6 +4,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import type { PublicSharePayload, SideKey } from "@/lib/signal-check/types";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
+import { renderHeadlineCard } from "@/lib/og/headline-card";
 
 export const runtime = "nodejs";
 
@@ -23,7 +25,7 @@ const LINE = OG_COLORS.ink;
  * Sleeper import context. FF Beacon brand only: no DPC gold, no #0c0c18.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ shareId: string }> },
 ) {
   const { shareId } = await params;
@@ -31,12 +33,22 @@ export async function GET(
     return new Response("Invalid id", { status: 400 });
   }
 
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const supabase = createAdminClient();
-  const { data: row } = await supabase
+  const { data: row, error } = await supabase
     .from("signal_check_analyses")
     .select("public_payload, is_public")
     .eq("public_share_id", shareId)
     .maybeSingle();
+
+  // A failed read is not a missing verdict: nothing may keep this answer.
+  if (error) {
+    console.error("[og/signal-check] verdict read failed", error.message);
+    return sectionCard();
+  }
 
   if (!row || !row.is_public || !row.public_payload) {
     return notFoundImage("Verdict not found");
@@ -216,6 +228,23 @@ function notFoundImage(reason: string): Response {
       </div>
     ),
     { ...SIZE, fonts: OG_FONTS, status: 404, headers: { "Cache-Control": "public, max-age=60, s-maxage=300" } },
+  );
+}
+
+/** A link preview of a verdict that could not be read. */
+function sectionCard(): Response {
+  return renderHeadlineCard(
+    {
+      eyebrow: "Fantasy football trade calculator",
+      headlineTop: "Is this trade",
+      headlineBottom: "actually fair?",
+      subhead:
+        "Put both sides in and get a straight answer: who wins, by how much, and the reason why. Redraft or dynasty, players or picks.",
+      facts: ["Free", "No signup", "Shareable result"],
+      footerLeft: "ffbeacon.com/tools/trade-calculator",
+      badge: "Signal Check",
+    },
+    "no-store",
   );
 }
 

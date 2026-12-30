@@ -1,5 +1,6 @@
 import { parseWeekSegment, weekPath } from "@/lib/waiver-wire/weeks";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -14,8 +15,12 @@ export const runtime = "nodejs";
  * week is ever drawn; anything else gets the section card. Static per week,
  * so it caches hard.
  */
-export async function GET(_request: Request, { params }: { params: Promise<{ week: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ week: string }> }) {
   const week = parseWeekSegment((await params).week);
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   if (week === null) {
     return renderHeadlineCard({
       eyebrow: "Fantasy football waiver wire",

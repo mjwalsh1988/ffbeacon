@@ -99,11 +99,16 @@ export async function GET(
   if (refused) return refused;
 
   const supabase = createAdminClient();
-  const { data: league } = await supabase
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select("id, name, season, metadata")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  // A failed read is not a missing league: nothing may keep this answer.
+  if (leagueError) {
+    console.error("[og/matchup] league read failed", leagueError.message);
+    return notFoundImage("This league could not be loaded. Try again shortly.", 503);
+  }
   // Not echoed back. See the share route beside this one: 64 caller-chosen
   // characters on an FF Beacon wordmark, cached at the edge, is a defacement
   // primitive and the reader already knows which link they followed.
@@ -507,7 +512,7 @@ function topStarters(
     .slice(0, TOP_STARTERS);
 }
 
-function notFoundImage(reason: string): Response {
+function notFoundImage(reason: string, status = 404): Response {
   return new ImageResponse(
     <div
       style={{
@@ -527,11 +532,11 @@ function notFoundImage(reason: string): Response {
     </div>,
     {
       ...SIZE, fonts: OG_FONTS,
-      status: 404,
+      status,
       // next/og defaults a header-less response to `immutable, max-age=31536000`,
       // which would pin "no game stored for this roster" at the edge for a year
       // and keep serving it after Sleeper publishes the week.
-      headers: { "cache-control": "public, max-age=0, s-maxage=60" },
+      headers: { "cache-control": status === 404 ? "public, max-age=0, s-maxage=60" : "no-store" },
     },
   );
 }

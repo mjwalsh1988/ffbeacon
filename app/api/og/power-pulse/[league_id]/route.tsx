@@ -6,6 +6,7 @@ import { buildPowerPulseShareCard } from "@/lib/power-pulse/share";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { renderRankingCard } from "@/lib/og/ranking-card";
+import { refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -33,15 +34,15 @@ export const runtime = "nodejs";
  * route takes no query parameters at all: anything in the query string is
  * redirected away, so a junk query cannot mint a second cache entry.
  *
- * Cached ten minutes at the edge. A league with no stored result, a league
- * that has not drafted and a failed read all get a short cache, so the real
- * card replaces the waiting one once there is one.
+ * Cached ten minutes at the edge. A league with no stored result and a league
+ * that has not drafted get a short cache, so the real card replaces the
+ * waiting one once there is one. A failed read is a 503 that nothing keeps.
  */
 
 const LONG_CACHE = "public, s-maxage=600, stale-while-revalidate=600";
 const SHORT_CACHE = "public, s-maxage=300, stale-while-revalidate=600";
 
-function placeholder(top: string, bottom: string, subhead: string) {
+function placeholder(top: string, bottom: string, subhead: string, cache = SHORT_CACHE) {
   return renderHeadlineCard(
     {
       eyebrow: "League Pulse Power Pulse",
@@ -51,8 +52,14 @@ function placeholder(top: string, bottom: string, subhead: string) {
       footerLeft: "ffbeacon.com/tools/league-pulse",
       badge: "Power Pulse",
     },
-    SHORT_CACHE,
+    cache,
   );
+}
+
+/** A failed read: never kept, and a 503 so Copy image offers the link instead. */
+function notLoaded(): Response {
+  const img = placeholder("League", "not loaded", "This league could not be loaded. Try again shortly.", "no-store");
+  return new Response(img.body, { status: 503, headers: img.headers });
 }
 
 export async function GET(
@@ -71,12 +78,18 @@ export async function GET(
     return Response.redirect(new URL(url.pathname, url), 308);
   }
 
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, name, season, status")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  if (leagueError) {
+    console.error("[og/power-pulse] league read failed", leagueError.message);
+    return notLoaded();
+  }
   if (!league) {
     return placeholder("League", "not found", "Open the league in League Pulse to build its Power Pulse.");
   }
@@ -96,10 +109,11 @@ export async function GET(
     // to show, whatever an old cache row says. See lib/league-readiness.ts.
     const readiness = await loadLeagueReadiness(admin, league.id, season, league.status ?? null);
     // No format and no source: the value comparison is not on the card.
+    if (readiness.readFailed) return notLoaded();
     view = readiness.preDraft ? null : await loadPowerPulseView(admin, league.id, season, null, null);
   } catch (error) {
     console.error("[og/power-pulse] load failed", error);
-    view = null;
+    return notLoaded();
   }
 
   const card = view ? buildPowerPulseShareCard(view) : null;

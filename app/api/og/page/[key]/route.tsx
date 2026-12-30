@@ -1,4 +1,5 @@
 import { renderHeadlineCard } from "@/lib/og/headline-card";
+import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -393,10 +394,11 @@ const PAGE_CARDS: Record<string, PageCard> = {
  * GET /api/og/page/[key]
  *
  * 1200x630 Open Graph and Twitter card for one of the site's fixed pages.
- * Static per key, so it caches hard at the edge and costs no database read.
+ * Static per key, so it caches hard at the edge and reads no content from the
+ * database. A draw that misses the edge cache is rate limited.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ key: string }> },
 ) {
   const { key } = await params;
@@ -404,6 +406,10 @@ export async function GET(
   if (!card) {
     return new Response("Not found", { status: 404 });
   }
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   return renderHeadlineCard({
     ...card,
     footerLeft: card.path === "/" ? "ffbeacon.com" : `ffbeacon.com${card.path}`,

@@ -90,7 +90,7 @@ export async function loadLeagueReadiness(
   leagueRowId: string,
   season: number,
   status: string | null,
-): Promise<LeagueReadiness> {
+): Promise<LeagueReadiness & { readFailed?: true }> {
   // Skip the round trips entirely when the draft is done: nothing here can
   // gate a league that is past its draft.
   if (!isDraftPending(status)) {
@@ -111,7 +111,9 @@ export async function loadLeagueReadiness(
   const rostersFilled = (rosterRes.data ?? []).some((r) => countsAsFilled(r.player_ids));
   const hasSchedule = (matchupRes.data ?? []).length > 0;
 
-  return resolveReadiness({ status, rostersFilled, hasSchedule });
+  const readiness = resolveReadiness({ status, rostersFilled, hasSchedule });
+  // For a caller that must not keep an answer built on a failed read.
+  return rosterRes.error || matchupRes.error ? { ...readiness, readFailed: true } : readiness;
 }
 
 /**

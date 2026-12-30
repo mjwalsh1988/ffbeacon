@@ -11,6 +11,8 @@ const state = {
   checked: [] as unknown[],
 };
 
+// The limit has its own tests (lib/og/picture-limit.test.ts).
+vi.mock("@/lib/og/picture-request", () => ({ refuseOverPictureLimit: async () => null }));
 vi.mock("@/lib/membership/access", () => ({
   readFeatureAccessForUser: async (...args: unknown[]) => {
     state.checked.push(args);
@@ -49,8 +51,13 @@ vi.mock("@/lib/membership/settings", async () => {
 vi.mock("@/lib/league-format-resolution", () => ({
   resolveLeagueContext: async () => ({ coverage: "exact", sourceSlug: "ffbeacon" }),
 }));
+vi.mock("@/lib/source", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/source")>()),
+  getActiveFormatsStrict: async () => [],
+  getAvailableSourcesStrict: async () => [],
+}));
 vi.mock("@/lib/league-blueprint/cache", () => ({
-  readCachedBlueprint: async () => {
+  readCachedBlueprintStrict: async () => {
     state.fullReads += 1;
     return null;
   },

@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { teamLabelParts } from "@/lib/team-label";
 import { createAdminClient } from "@/lib/supabase/server";
 import { resolveLeagueContext } from "@/lib/league-format-resolution";
+import { getActiveFormatsStrict, getAvailableSourcesStrict } from "@/lib/source";
 import {
   isLeagueIdSegment,
   knownSourceParam,
@@ -58,15 +59,30 @@ export async function GET(
   const refused = await refuseOverPictureLimit(request);
   if (refused) return refused;
 
+  // A failed read answers 503 and is not stored, so Copy image offers the link
+  // and the next request tries again.
+  try {
+    return await drawLeague(sleeperLeagueId, sourceParam);
+  } catch (error) {
+    console.error("[og/league] could not draw the picture", error);
+    return messageImage("This league could not be loaded. Try again shortly.", "no-store", 503);
+  }
+}
+
+async function drawLeague(sleeperLeagueId: string, sourceParam: string | null): Promise<Response> {
   const supabase = createAdminClient();
-  const { data: league } = await supabase
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select("id, name, season, total_rosters, status, metadata")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  if (leagueError) throw new Error(`league could not be read: ${leagueError.message}`);
   if (!league) return notFoundImage();
 
   const sleeperLeague = (league.metadata ?? {}) as unknown as SleeperLeague;
+  // resolveLeagueContext reads a failed list as an empty one. These throw, and
+  // the lists are kept for the call below.
+  await Promise.all([getActiveFormatsStrict(supabase), getAvailableSourcesStrict(supabase)]);
   const context = await resolveLeagueContext(supabase, sleeperLeague, sourceParam);
   const formatConfigId = context.coverage === "none" ? null : context.formatConfigId;
   const effectiveSourceSlug = context.coverage === "none" ? null : context.sourceSlug;
@@ -74,7 +90,7 @@ export async function GET(
 
   const topTeams: TopTeam[] = [];
   if (formatConfigId && effectiveSourceSlug) {
-    const { data: cache } = await supabase
+    const { data: cache, error: cacheError } = await supabase
       .from("league_power_rankings_cache")
       .select("roster_id, total_value, overall_rank")
       .eq("league_id", league.id)
@@ -82,12 +98,15 @@ export async function GET(
       .eq("source", effectiveSourceSlug)
       .order("overall_rank", { ascending: true })
       .limit(3);
+    if (cacheError) throw new Error(`rankings could not be read: ${cacheError.message}`);
     const rosterIds = (cache ?? []).map((c) => c.roster_id);
     if (rosterIds.length > 0) {
-      const [{ data: rosters }, { data: users }] = await Promise.all([
+      const [{ data: rosters, error: rostersError }, { data: users, error: usersError }] = await Promise.all([
         supabase.from("rosters").select("id, sleeper_roster_id, owner_user_id").in("id", rosterIds),
         supabase.from("league_users").select("sleeper_user_id, display_name, team_name").eq("league_id", league.id),
       ]);
+      const teamsError = rostersError ?? usersError;
+      if (teamsError) throw new Error(`teams could not be read: ${teamsError.message}`);
       const userBySleeperId = new Map(users?.map((u) => [u.sleeper_user_id, u]) ?? []);
       const rosterById = new Map(rosters?.map((r) => [r.id, r]) ?? []);
       for (const c of cache ?? []) {
@@ -212,16 +231,20 @@ function Footer() {
 }
 
 function notFoundImage(): Response {
+  // Short, so a league shared just before its first sync gets its real card
+  // minutes later rather than a day later.
+  return messageImage("League Pulse: every Sleeper league on one page", "public, max-age=60, s-maxage=300", 404);
+}
+
+function messageImage(message: string, cacheControl: string, status: number): Response {
   return new ImageResponse(
     (
       <div style={{ ...OG_ROOT_STYLE, alignItems: "center", justifyContent: "center", gap: 24 }}>
         <OgAccentBar />
         <OgBrandMark size={64} />
-        <p style={{ fontSize: 30, color: C.muted, margin: 0 }}>League Pulse: every Sleeper league on one page</p>
+        <p style={{ fontSize: 30, color: C.muted, margin: 0 }}>{message}</p>
       </div>
     ),
-    // Short, so a league shared just before its first sync gets its real card
-    // minutes later rather than a day later.
-    ogResponseOptions("public, max-age=60, s-maxage=300", { status: 404 }),
+    ogResponseOptions(cacheControl, { status }),
   );
 }

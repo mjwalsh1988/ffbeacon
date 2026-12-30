@@ -19,6 +19,7 @@ import { sleeperAvatarUrl } from "@/lib/sleeper-avatar-url";
 import { fitText, OG_COLORS as C, OG_DISPLAY_STYLE, OG_MONO_STYLE, OG_POSITION_COLORS, OG_ROOT_STYLE, OG_SIZE, OgAccentBar, OgBrandMark, ogResponseOptions } from "@/lib/og/brand";
 import { clip } from "@/lib/og/display-name";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
+import { refuseOverPictureLimit } from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -61,7 +62,7 @@ function posParam(raw: string | null): LeaderboardPosition | null {
   return raw && (PULSE_POSITIONS as string[]).includes(raw) ? (raw as LeaderboardPosition) : null;
 }
 
-function placeholder(top: string, bottom: string, subhead: string): ImageResponse {
+function placeholder(top: string, bottom: string, subhead: string, cache = SHORT_CACHE): ImageResponse {
   return renderHeadlineCard(
     {
       eyebrow: "League Pulse Leaderboards",
@@ -71,8 +72,14 @@ function placeholder(top: string, bottom: string, subhead: string): ImageRespons
       footerLeft: "ffbeacon.com/tools/league-pulse",
       badge: "Leaderboards",
     },
-    SHORT_CACHE,
+    cache,
   );
+}
+
+/** A failed read: never kept, and a 503 so Copy image offers the link instead. */
+function notLoaded(): Response {
+  const img = placeholder("League", "not loaded", "This league could not be loaded. Try again shortly.", "no-store");
+  return new Response(img.body, { status: 503, headers: img.headers });
 }
 
 function Img({ src, size }: { src: string | null; size: number }) {
@@ -507,12 +514,18 @@ export async function GET(
     return Response.redirect(new URL(`${url.pathname}${canonical}`, url), 308);
   }
 
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
   const admin = createAdminClient();
-  const { data: league } = await admin
+  const { data: league, error: leagueError } = await admin
     .from("leagues")
     .select("id, name, season")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  if (leagueError) {
+    console.error("[og/leaderboards/board] league read failed", leagueError.message);
+    return notLoaded();
+  }
   if (!league) return placeholder("League", "not found", "Open the league in League Pulse to build its leaderboards.");
 
   // A week that has not settled is refused BEFORE its view is built: the
@@ -527,10 +540,16 @@ export async function GET(
     view = await loadLeaderboardsCached(league.id, week);
   } catch (error) {
     console.error("[og/leaderboards/board] load failed", error);
-    view = null;
+    return notLoaded();
   }
   if (!view || view.settledWeeks.length === 0) {
     return placeholder(clip(league.name, 40), "Leaderboards", "They fill in once week 1 is final in this league.");
+  }
+
+  // isWeekSettled lets the build decide when its count fails, and the build
+  // answers a week that has not settled with the whole season.
+  if (week !== null && view.week !== week) {
+    return placeholder(clip(league.name, 40), `Week ${week} is not final`, "This week has no final results in this league yet.");
   }
 
   const card = buildBoardShareCard(view, board, pos);

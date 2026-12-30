@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state: { league: unknown; cached: unknown } = { league: null, cached: null };
 
+// The limit has its own tests (lib/og/picture-limit.test.ts).
+vi.mock("@/lib/og/picture-request", () => ({ refuseOverPictureLimit: async () => null }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminClient: () => ({
     from: (table: string) => {
@@ -23,8 +25,13 @@ vi.mock("@/lib/league-format-resolution", () => ({
     return { coverage: "exact", sourceSlug: source, formatConfigId: "f" };
   },
 }));
+vi.mock("@/lib/source", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/source")>()),
+  getActiveFormatsStrict: async () => [],
+  getAvailableSourcesStrict: async () => [],
+}));
 vi.mock("@/lib/league-blueprint/cache", () => ({
-  readCachedBlueprint: async (_admin: unknown, args: { source: unknown }) => {
+  readCachedBlueprintStrict: async (_admin: unknown, args: { source: unknown }) => {
     seen.cacheSource.push(args.source);
     return state.cached;
   },

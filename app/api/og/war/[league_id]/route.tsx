@@ -6,7 +6,6 @@ import {
   BRAND,
   SIZE,
   CHART,
-  isValidLeagueId,
   toPositionCurves,
   buildLegendRows,
   hasDefensiveCurve,
@@ -20,6 +19,11 @@ import {
 } from "./card";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { OgBrandMark, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
+import {
+  isLeagueIdSegment,
+  redirectToCanonical,
+  refuseOverPictureLimit,
+} from "@/lib/og/picture-request";
 
 export const runtime = "nodejs";
 
@@ -78,32 +82,40 @@ const HEADLINE_MAX_CHARS = 84;
  * league, the same discipline the Schedules page follows when it reads
  * projections from a cache instead of recomputing them.
  *
- * PARAMETERS. The route accepts only the league id. The three existing OG
- * routes accept ?source=; this one deliberately ignores it (never reads
- * request.url at all), because Positional WAR does not vary by value source
- * or format (CLAUDE.md, "Positional WAR"). Two requests differing only in
- * ?source= are byte-identical (E5-4). The axis is always "depth": a shared
- * card has no reader who chose the other mode.
+ * PARAMETERS. The route accepts only the league id. Positional WAR does not
+ * vary by value source or format (CLAUDE.md, "Positional WAR"), so any query
+ * string, ?source= included, is redirected to the bare path (E5-4). The axis
+ * is always "depth": a shared card has no reader who chose the other mode.
  *
  * Cached for 1 hour at the CDN edge via cache-control headers, matching the
  * other three OG routes exactly.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ league_id: string }> },
 ) {
   const { league_id: sleeperLeagueId } = await params;
 
-  if (!isValidLeagueId(sleeperLeagueId)) {
+  if (!isLeagueIdSegment(sleeperLeagueId)) {
     return new Response("Invalid league id", { status: 400 });
   }
 
+  const elsewhere = redirectToCanonical(request, "");
+  if (elsewhere) return elsewhere;
+  const refused = await refuseOverPictureLimit(request);
+  if (refused) return refused;
+
   const supabase = createAdminClient();
-  const { data: league } = await supabase
+  const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select("id, name, season, total_rosters")
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
+  // A failed read is not a missing league: nothing may keep this answer.
+  if (leagueError) {
+    console.error("[og/war] league read failed", leagueError.message);
+    return notFoundImage("This league could not be loaded. Try again shortly.", 503);
+  }
   if (!league) {
     return notFoundImage("League not found");
   }
@@ -116,7 +128,7 @@ export async function GET(
   // A failed read is not a curve still to come: nothing may keep this picture.
   if (cacheError) {
     console.error("[og/war] curve read failed", cacheError.message);
-    return notReadyImage(league.name, league.season, "no-store");
+    return notFoundImage("This league could not be loaded. Try again shortly.", 503);
   }
 
   const curves = toPositionCurves(cacheRows ?? []);
