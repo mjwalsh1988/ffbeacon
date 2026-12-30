@@ -2184,3 +2184,115 @@ THIRD DEPLOY LIVE: 9b43ead Ready, built in 2m 53s. Rollback target 9838caa. Live
      client_error_reports: it should name the element. Then reproduce on /season/weather in
      dev and fix.
   The owner is still away: no database-changing call. Nothing else pending today.
+
+ROUND 5, 2026-12-30. NEWEST. START HERE.
+
+Round 5 finished the items left open after the High and Medium release. Everything is built,
+reviewed by Opus reviewers with their findings fixed, and the gate passed. NOTHING IS
+COMMITTED OR PUSHED YET. Reports are in audit/fix/reports/ (build, review, spec and
+investigate files named R5-*). One entry per piece is in progress.md (AUDIT-R5-*).
+
+PIECES
+- R5-ASK-BEAM-DROP: done. Migration 0434 applied live, copies in audit_backup, types
+  regenerated. No report file.
+- R5-GUIDE-QUESTION-CLEANUP: built, 1 review. If the release day is after December 30, change
+  the privacy page date and lib/legal/membership-facts.test.ts together.
+- R5-SEARCH-HIGHLIGHT: built, 1 review. Not viewed in a browser.
+- R5-OG-LIMITS: built, 3 reviews. Needs the firewall change after the deploy.
+- R5-BREAKDOWN-UNAVAILABLE: built, 1 review. It changes comparison scores: name that in the
+  final report.
+- R5-BRIEF: built, 2 reviews. Migration 0436 written, not applied.
+- R5-SYNC (set scores, recheck of finished weeks, scores on every real sync, three week trade
+  look back, mascot lines): built, 4 reviews. Migrations 0437 and 0438 written, not applied.
+- R5-FAAB (manual mode after week 14; knocked-out rivals in redraft): built, 2 reviews.
+- R5-RELEASE-CHECKS: read only, done (investigate-R5-MISC.md items 2 to 8): 2020 defender
+  rows are expected; week 18 kickoffs still placeholders; steps 3.10 e, 3.13, 3.18 and 3.23
+  reads done; React error 418 stopped.
+
+GATE, on the final tree: typecheck pass, lint pass, 1,397 test files and 17,875 tests passed
+with 1 todo, build pass, verify:idp-invariant identical in the builders' last runs.
+
+MIGRATIONS: 0434 applied. 0435 unused (no file). 0436, 0437, 0438 written and NOT applied.
+
+AFTER THE PUSH, in order
+
+1. Confirm the Vercel deploy is Ready.
+
+2. About 15 minutes later apply 0437. Count before, after and again the next day:
+     select count(*) as total,
+       count(*) filter (where points is distinct from
+         round((metadata->>'custom_points')::numeric, 2)) as to_change,
+       count(distinct league_id) as leagues
+     from public.league_matchups
+     where jsonb_typeof(metadata->'custom_points') = 'number';
+   Before (read 2026-12-30): total 81, to_change 71, leagues 12. After and next day:
+   to_change 0.
+
+3. Then apply 0438. Count before, after and again the next day:
+     select count(*) from public.league_users
+     where jsonb_typeof(metadata->'metadata') = 'object'
+       and exists (select 1 from jsonb_object_keys(metadata->'metadata') k
+                   where starts_with(k, 'mascot_message_leg'));
+   Before (read 2026-12-30): 202 rows (376 keys, 73 leagues). After and next day: 0.
+
+4. Apply 0436, after the deploy and before Tuesday 2027-01-19, 9 AM Eastern. First:
+     select md5(value #>> '{}') from beacon_settings where key = 'bd_brief_instructions';
+   Expect fc30d3d3a7a2310f8cad7f1f2fbbd9a5. After applying (one row changes) the same query
+   gives 1206589d394b54d3476c5de030cb0814. The migration stops and writes nothing if the
+   text was edited. No types to regenerate.
+
+5. Rebuild three stored Manager Ledgers (review3-R5-SYNC.md):
+     npm run calculate:manager-ledger -- --sleeper-league-id 1312825732350607360
+     npm run calculate:manager-ledger -- --sleeper-league-id 1388744681331892224
+     npm run calculate:manager-ledger -- --sleeper-league-id 1389737265726525440
+
+6. Vercel firewall, through Claude in Chrome (project ffbeacon, Firewall, Rules). Edit the
+   custom rule "Allow share images". Change only the Request Path expression (Matches
+   expression); keep the Bypass action, any other condition and its place at the end of the
+   custom rules. The value, one line:
+^/api/og/(faab|start-sit|join|trade/[^/]+|breakdown/[^/]+/[^/]+|brief/[^/]+|relay/[^/]+|player/[^/]+|rankings/[^/]+|signal-check/[^/]+|manager-pulse/[^/]+|guide/[^/]+|page/[^/]+|waiver-wire/[^/]+|league/[0-9]+|team/[0-9]+/[0-9]+|matchup/[0-9]+/[0-9]+/[0-9]+(/share)?|war/[0-9]+|decisions/[0-9]+|power-pulse/[0-9]+|leaderboards/[0-9]+(/[^/]+)?|blueprint/[0-9]+/[0-9]+(/share)?)$
+   Then: curl one picture of each new family gets 200, a page still gets 429, and paste a
+   home page, guide, article and player link into Discord and X. For a few days look for 429
+   on /api/og in the Vercel log. This finishes the "Picture routes with no request limit"
+   list in build-M-SEO-04-1.md.
+
+7. Live checks: search suggestion highlight (both editions), a manual FAAB bid (week counts,
+   no false "No weekly projections" sentence), a comparison with a player on IR, a league
+   Sync, a league with a commissioner score (the note shows), the privacy page text.
+
+STILL OPEN
+- The audit_backup copies still exist, including the Ask BEAM copies that hold members'
+  questions. Remove them with "drop schema audit_backup cascade" (runbook step 3.27) once the
+  live site check passes.
+- 2027-01-05 after 13:15 UTC (and January 6 if needed), week 18 kickoffs:
+     select to_char(kickoff_at at time zone 'America/New_York','Dy YYYY-MM-DD HH24:MI') et,
+       count(*) from nfl_game_odds
+     where season=2026 and season_type='regular' and week=18 group by 1 order by 1;
+  No 00:00 row may remain by January 8. If one does, run npm run sync:odds and read again.
+- 2027-01-19: the week 19 edition has game cards and no projection section.
+- 2027-02-15 after 09:00 UTC, Super Bowl stats (spec-R5-BRIEF.md):
+     select count(*) from player_stats
+     where season = 2026 and season_type = 'post' and week = 4;
+  Expect about 150. If 0, run before Tuesday 9 AM Eastern:
+     npm run sync:stats -- --season 2026 --season-type post --week 4
+  Also confirm nfl_game_odds has a season 2026 post week 4 row.
+- The 15 Stripe test mode cases (before 2027-02-01) and the other owner-only checks are
+  treated as done, by the owner's instruction of 2026-12-30.
+- Low 959 and Suggestion 246 remain, none started, in 109 batches.
+
+ROUND 5 CLOSING NOTES, 2026-12-30 (these override the section above where they differ)
+- Browser pass on a local production build: audit/fix/reports/browser-R5.md. Two findings fixed
+  after it: the Free Agent Finder suggestion list had no background (bg-ground added in
+  components/free-agent-finder-panel.tsx), and /guides/how-ff-beacon-works overflowed 10 px at
+  375 px (the two inline code names now wrap). Not checked in the browser: a league FAAB bid,
+  the Long Shot search box inside a round.
+- Final gate on the final tree after those fixes: typecheck pass, lint pass, 1,397 test files
+  and 17,875 tests passed with 1 todo, build pass.
+- Runbook step 3.27 DONE with the owner instruction of this day: the audit_backup schema held
+  exactly the eleven expected tables and was dropped (drop schema audit_backup cascade); 0 left.
+  The Ask BEAM data and the release copies are gone for good. STILL OPEN no longer lists it.
+- Noticed, not changed: Signal Guide entries on the how it works page are stale (they say one
+  guide is live and the glossary has 107 terms; the site has 13 guides and 113 terms). Stored
+  content, editable in admin.
+- NOTHING IS COMMITTED OR PUSHED. Waiting for the owner to say commit and push. Then follow
+  AFTER THE PUSH in the section above.

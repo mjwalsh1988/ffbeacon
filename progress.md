@@ -21239,3 +21239,133 @@ STATS-CRON-FINISHES-SPEED | completed | The nightly stats run no longer runs out
      | supabase/migrations/0433_positional_finishes_table_order_scan.sql
      | verified: yes (gate green, one Opus review, its findings fixed, grants
      | checked). Migrations 0432 and 0433 applied.
+AUDIT-R5-ASK-BEAM-DROP | completed | The Ask BEAM tables, functions and guide page are dropped (2026-12-30)
+     | Removed from the database: beam_queries (83 rows),
+     | beam_learning_requests (0), beam_player_aliases (74), beam_settings (1),
+     | the functions beam_search_players and cleanup_beam_queries, and the
+     | ask-beam Signal Guide page with its 9 entries. Copies of all of them are
+     | in the audit_backup schema. After: 0 beam objects, the player search
+     | index, pg_trgm and try_claim_rate_limit still present, 23 guide pages and
+     | 162 entries. Types regenerated (beam objects gone, window_days added).
+     | files: supabase/migrations/0434_drop_ask_beam.sql, lib/database.types.ts
+     | verified: yes (gate green on the final round 5 tree: typecheck, lint,
+     | 17875 tests and 1 todo in 1397 files, build; counts read after the drop).
+     | Done by the orchestrator, with no build or review report file. Not
+     | committed. Migration 0434 APPLIED live 2026-12-30.
+AUDIT-R5-GUIDE-QUESTION-CLEANUP | completed | Guide questions are deleted 12 months after they are published or denied (2026-12-30)
+     | The hourly step that deletes old contact messages now also deletes guide
+     | questions published or denied over 12 months ago. No new cron entry. A
+     | waiting row, or one with no recorded form, is never deleted, and published
+     | answers stay in the guide. Privacy page (effective December 30, 2026),
+     | admin intro and cron job description say so. The rule removes 0 rows
+     | today. If the release is a later day, change the privacy date and its test.
+     | files: lib/guide/retention.ts, app/api/cron/order-maintenance/route.ts,
+     | lib/cron-runs.ts, app/privacy/page.tsx,
+     | app/admin/signal-guide/submissions/page.tsx,
+     | app/admin/signal-guide/actions.ts,
+     | components/admin/guide-submissions-manager.tsx
+     | verified: yes (round 5 gate green; one Opus review, pass with 3 low).
+     | Not checked: a real delete, a browser, a screen reader. No migration
+     | (0435 is unused). Not committed.
+AUDIT-R5-SEARCH-HIGHLIGHT | completed | The active search suggestion has a solid, readable highlight (2026-12-30)
+     | Search suggestion lists used a fill that could barely be seen. One shared
+     | treatment (ink fill, ground text) now covers the listboxes, the player
+     | picker, the glossary results and the league switcher. The focused row has
+     | its own ring, and an already picked player is highlighted when active.
+     | files: app/globals.css, components/player-picker.tsx,
+     | components/site-search.tsx, components/faab/player-combobox.tsx,
+     | components/player-guess-combobox.tsx, components/league-switcher.tsx,
+     | components/free-agent-finder-panel.tsx,
+     | app/tools/who-should-i-start/start-sit-picker.tsx,
+     | app/tools/trade-calculator/asset-autocomplete.tsx,
+     | app/my-beacon/rankings/[boardId]/add-player-combobox.tsx,
+     | app/guides/fantasy-football-terms/glossary-classroom.tsx,
+     | components/search-highlight.test.ts
+     | verified: yes (round 5 gate green; one Opus review, 2 medium and 3 low,
+     | findings fixed). Not viewed in a browser, in either edition or in Windows
+     | high contrast. No migration. Not committed.
+AUDIT-R5-OG-LIMITS | completed | Every share picture route has a request limit, and a failed read is never stored (2026-12-30)
+     | The 17 picture routes with no limit now claim one (60 fresh draws a minute
+     | for each address, one shared pool). Junk query strings redirect to one
+     | address before the claim. A failed database read answers a no-store
+     | picture (503, or a generic card at 200 for preview-only addresses).
+     | files: app/api/og/ (the picture routes),
+     | lib/og/picture-request.ts, lib/league-readiness.ts,
+     | lib/league-blueprint/cache.ts, lib/league-blueprint/cta-data.ts,
+     | lib/league-leaderboards/load.ts, middleware.ts (comment),
+     | lib/og/picture-limit.test.ts, lib/og/picture-failed-read.test.ts
+     | verified: yes (round 5 gate green; three Opus reviews, findings fixed).
+     | Not checked: live firewall, live previews, the edge cache. No migration.
+     | AFTER DEPLOY: change the Vercel firewall rule "Allow share images" (path
+     | in audit/fix/reports/build-R5-OG-LIMITS.md). Not committed.
+AUDIT-R5-BREAKDOWN-UNAVAILABLE | completed | A player who is not playing is no longer scored on his depth slot (2026-12-30)
+     | In the comparison tool, a player who is Out, IR, PUP, NA, DNR, Sus or COV
+     | has no scored Opportunity row, and in a group his cell reads "Context
+     | only". Questionable and Doubtful are unchanged. This changes scores: the
+     | review found moves of up to 2 points in Dynasty and 8 in Win Now and This
+     | Week, and a few pairs where the unavailable player now leads.
+     | files: lib/breakdown/metrics.ts,
+     | app/tools/who-should-i-start/breakdown-table.tsx,
+     | lib/breakdown/metrics.test.ts, lib/breakdown/edge.test.ts,
+     | app/tools/who-should-i-start/breakdown-table.test.tsx
+     | verified: yes (round 5 gate green; one Opus review, pass with 4 low,
+     | findings 1, 3 and 4 fixed, 2 was a correction to the report). Not checked
+     | in a browser or with a screen reader. No migration. Not committed.
+AUDIT-R5-BRIEF | completed | Playoff editions of the Brief are shorter, and there is one Super Bowl edition (2026-12-30)
+     | Playoff minimum is 1500 words and the stored instructions no longer demand
+     | a projection report in the playoffs. Nothing new on February 9, 2027; one
+     | Super Bowl edition on February 16. The calendar also holds when Sleeper
+     | changes season early, an existing edition is matched on its period end,
+     | and an August 2028 period with no length was fixed.
+     | files: lib/brief-desk/ (cadence, bundle, slug, period, games, datasets,
+     | validate-draft, instructions-seed), lib/relays/week.ts,
+     | components/brief-desk/blocks/game-cards.tsx,
+     | app/api/brief-desk/drafts/route.ts,
+     | app/admin/brief-desk/editions/page.tsx,
+     | supabase/migrations/0436_brief_desk_playoff_instructions.sql
+     | verified: yes (round 5 gate green; two Opus reviews, findings fixed). Not
+     | checked: a real playoff bundle, what Sleeper sends after the Super Bowl,
+     | the migration as a real write. Migration 0436 WRITTEN, NOT APPLIED: apply
+     | after the deploy and before 2027-01-19 (md5 guard). Not committed.
+AUDIT-R5-SYNC | completed | Five league sync fixes: set scores, finished weeks, fresh scores, late trades, mascot lines (2026-12-30)
+     | Commissioner score overrides are used and explained. Finished weeks are
+     | rechecked for stat corrections. Every real sync pulls scores, and Sync and
+     | Refresh report failure when they do not come back. Late trades reach the
+     | activity feed. Mascot lines are no longer stored on league members.
+     | Manager Ledger model is ledger-9.
+     | files: lib/matchup-score.ts, lib/sleeper-mascot-lines.ts,
+     | lib/league-matchups.ts, lib/league-pulse.ts, lib/league-power-pulse.ts,
+     | lib/league-activity/project.ts, lib/league-on-demand-sync.ts,
+     | lib/league-bulk-sync.ts, lib/league-lineups/, lib/league-relay/,
+     | lib/manager-ledger/, lib/league-schedule/, components/league-lineups/,
+     | components/league-schedule/matchup-table.tsx,
+     | supabase/migrations/0437_matchup_points_use_commissioner_override.sql,
+     | supabase/migrations/0438_clear_league_user_mascot_lines.sql
+     | verified: yes (round 5 gate green, IDP invariant identical; four Opus
+     | reviews, findings fixed). Not checked: a real sync against Sleeper, a
+     | browser, a screen reader, a share picture, a Discord post. Migrations 0437
+     | and 0438 WRITTEN, NOT APPLIED: apply about 15 minutes after the deploy,
+     | then run calculate:manager-ledger for three leagues. Not committed.
+AUDIT-R5-FAAB | completed | Manual bids work after week 14, and knocked-out teams are not counted as rivals (2026-12-30)
+     | Manual mode read no projections from week 15, so most players got a false
+     | "No weekly projections" sentence. It now counts weeks 15 to 17, then week
+     | 18 alone. In a redraft playoff week, teams that are out leave the rival
+     | count, the auction and the rival table, and the card, spoken text, copied
+     | text and share picture say so. The position read is sorted to avoid a
+     | database time limit.
+     | files: lib/faab/, components/faab/, app/tools/faab/manual-result.tsx,
+     | app/api/og/faab/params.ts, app/api/og/faab/route.tsx,
+     | app/admin/faab/faab-settings-manager.tsx, scripts/faab-calibrate.ts
+     | verified: yes (round 5 gate green, IDP invariant identical; two Opus
+     | reviews, findings fixed; compared on real leagues, keeper and dynasty bids
+     | unchanged). Not checked in a browser or with a screen reader. No
+     | migration. Not committed.
+AUDIT-R5-RELEASE-CHECKS | completed | Read-only checks left over from the High and Medium release (2026-12-30)
+     | 2020 defender season rows: expected (no 2020 preseason), no backfill.
+     | Week 18 kickoffs: still placeholders, check on 2027-01-05. Step 3.10 e:
+     | the stats job failed on 2026-12-28 only, fixed and passing since. Steps
+     | 3.13, 3.18 and the 3.23 reads pass (live Stripe donations not checked).
+     | React error 418: none since 2026-12-28 02:46 UTC.
+     | files: audit/fix/reports/investigate-R5-MISC.md
+     | verified: yes (SELECT queries and one dry run script). No code change, no
+     | review. No migration.
