@@ -741,6 +741,14 @@ export interface MarketRead {
    * could not run the check. */
   interestedRivals: number | null;
   rivalsChecked: number | null;
+  /**
+   * Teams knocked out of a redraft league's playoffs and left out of the two
+   * counts above and of the price. Their money is still in the budget figures.
+   * 0 in every other case.
+   */
+  rivalsOut: number;
+  /** True when teams were left out and one still counted may be out too. */
+  rivalsUnsure: boolean;
   comparable: ComparableBids | null;
   /** Weeks left in the regular season, including the current one. */
   weeksLeft: number;

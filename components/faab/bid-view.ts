@@ -33,6 +33,7 @@ import type {
   MarketRead,
   RivalRow,
 } from "@/lib/faab/types";
+import { uncountedWords } from "@/lib/faab/team-words";
 
 /**
  * One priced point on the win curve.
@@ -142,6 +143,15 @@ export function winPercent(rung: BidRung): number | null {
   return rung.winChance === null ? null : Math.round(rung.winChance * 100);
 }
 
+/**
+ * Follows a stated chance to win that leaves teams out. Empty when it counts
+ * everybody, so the chance is never read without the teams it does not cover.
+ */
+export function uncountedTeams(market: MarketRead | null): string {
+  const out = market?.rivalsOut ?? 0;
+  return out > 0 ? `, ${uncountedWords(out)}` : "";
+}
+
 /** A 0 to 1 probability as a whole percent. */
 export function asPercent(probability: number): number {
   return Math.round(probability * 100);
@@ -182,7 +192,7 @@ export function liveMessage(view: BidView, goal: GoalKey): string {
   const win = winPercent(rungs.bid);
   const parts = [
     `${view.headline}. Bid ${rungs.bid.dollars} FAAB`,
-    win === null ? null : `${win} percent chance to win`,
+    win === null ? null : `${win} percent chance to win${uncountedTeams(view.market)}`,
     `walk away above ${rungs.walkAway.dollars}`,
   ].filter((part): part is string => part !== null);
   let message = parts.join(", ");
@@ -201,7 +211,7 @@ export function liveMessage(view: BidView, goal: GoalKey): string {
 export function copyText(view: BidView, goal: GoalKey): string {
   const rungs = rungsForGoal(view.ladder, goal, view.remainingBudget);
   const win = winPercent(rungs.bid);
-  const chance = win === null ? "" : ` (${win}% to win)`;
+  const chance = win === null ? "" : ` (${win}% to win${uncountedTeams(view.market)})`;
   return `FAAB: bid ${rungs.bid.dollars} of ${Math.round(view.remainingBudget)} on ${view.title}${chance}. Walk away above ${rungs.walkAway.dollars}. ffbeacon.com/tools/faab`;
 }
 
@@ -224,5 +234,8 @@ export function shareImageHref(view: BidView, goal: GoalKey): string | null {
     win: String(win),
     k: view.leagueKind === "chopped" ? "chopped" : "standard",
   });
+  // The picture states the chance too, so it says what the chance leaves out.
+  const teamsOut = view.market?.rivalsOut ?? 0;
+  if (teamsOut > 0) query.set("out", String(teamsOut));
   return `/api/og/faab?${query.toString()}`;
 }

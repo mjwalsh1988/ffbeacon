@@ -69,6 +69,33 @@ describe("rivals", () => {
   });
 });
 
+describe("rivals, with knocked-out teams left out", () => {
+  it.each([
+    [0, 0, "No other team still in the playoffs would start him."],
+    [1, 0, "1 team still in the playoffs would start him."],
+    [2, 0, "2 teams still in the playoffs would start him."],
+    [2, 1, "2 teams still in the playoffs would start him, 1 of them with a starter out."],
+  ])("%i interested, %i short: %s", (interestedRivals, rivalsWithStarterOut, sentence) => {
+    expect(buildReasons(input({ interestedRivals, rivalsWithStarterOut, rivalsOut: 5 }))[0]).toBe(sentence);
+  });
+
+  it.each([
+    [0, "No other team that may still be in the playoffs would start him."],
+    [1, "1 team that may still be in the playoffs would start him."],
+    [5, "5 teams that may still be in the playoffs would start him."],
+  ])("%i interested, one of them unplaced: %s", (interestedRivals, sentence) => {
+    expect(buildReasons(input({ interestedRivals, rivalsOut: 6, rivalsUnsure: true }))[0]).toBe(sentence);
+  });
+
+  it("says the same as ever when nobody is left out", () => {
+    for (const interestedRivals of [0, 1, 4]) {
+      expect(buildReasons(input({ interestedRivals, rivalsOut: 0 }))).toEqual(
+        buildReasons(input({ interestedRivals })),
+      );
+    }
+  });
+});
+
 describe("the upgrade line", () => {
   it("names the player being cut when there is one", () => {
     const lines = buildReasons(input({ netPointsPerWeek: 1.5, dropName: "Test Player" }));

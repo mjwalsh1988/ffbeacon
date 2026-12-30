@@ -7,6 +7,7 @@ import {
   type MarketInput,
 } from "./market";
 import { DEFAULT_FAAB_SETTINGS } from "./default-settings";
+import { playoffWords } from "./team-words";
 
 function baseInput(overrides: Partial<MarketInput> = {}): MarketInput {
   return {
@@ -14,6 +15,8 @@ function baseInput(overrides: Partial<MarketInput> = {}): MarketInput {
     rivalBudgets: [50, 50, 50, 50, 50],
     interestedRivals: 1,
     rivalsChecked: 5,
+    rivalsOut: 0,
+    rivalsUnsure: false,
     comparable: null,
     currentWeek: 7,
     lastRegularWeek: 14,
@@ -118,6 +121,44 @@ describe("rival need", () => {
     const signal = signals.find((s) => s.id === "rival-need");
     expect(signal?.tone).toBe("bad");
     expect(signal?.multiplier).toBeGreaterThan(1);
+  });
+
+  const detail = (interestedRivals: number, rivalsChecked: number, rivalsOut: number) =>
+    buildMarket(baseInput({ interestedRivals, rivalsChecked, rivalsOut })).signals.find(
+      (s) => s.id === "rival-need",
+    )?.detail;
+
+  it.each([
+    [2, 5, "2 of the 5 other teams still in the playoffs would start him. Expect company."],
+    [1, 5, "1 of the 5 other teams still in the playoffs would start him. Light competition."],
+    [0, 5, "None of the 5 other teams still in the playoffs would start him."],
+    [1, 1, "The one other team still in the playoffs would start him."],
+    [0, 1, "The one other team still in the playoffs would not start him."],
+  ])("counts only the teams still in the playoffs, %i of %i", (interested, checked, sentence) => {
+    expect(detail(interested, checked, 6)).toBe(sentence);
+  });
+
+  it.each([
+    [0, 5, false, "No playoff team needs him"],
+    [1, 5, false, "One playoff team might want him"],
+    [2, 5, false, "Other teams want him too"],
+    [0, 5, true, "No possible playoff team needs him"],
+    [1, 5, true, "One possible playoff team might want him"],
+  ])("with teams out, %i of %i, unsure %s: labeled %s", (interestedRivals, rivalsChecked, rivalsUnsure, label) => {
+    const signal = buildMarket(
+      baseInput({ interestedRivals, rivalsChecked, rivalsOut: 6, rivalsUnsure }),
+    ).signals.find((s) => s.id === "rival-need");
+    expect(signal?.label).toBe(label);
+    const { that } = playoffWords(rivalsUnsure);
+    expect(signal?.detail).toContain(`of the 5 other teams ${that} would start him.`);
+  });
+
+  it("keeps today's words when no team is left out", () => {
+    expect(detail(2, 11, 0)).toBe("2 of 11 rosters would start him. Expect company.");
+    expect(detail(1, 11, 0)).toBe("1 of 11 rosters would start him. Light competition.");
+    expect(detail(0, 11, 0)).toBe(
+      "He would not start on any of the other 11 rosters. You are probably bidding against nobody.",
+    );
   });
 
   it("stays silent when we could not check", () => {

@@ -355,6 +355,44 @@ describe("FAAB panel, every-league bids from older rosters", () => {
     const said = all().filter((el) => el.getAttribute("aria-live") === "polite").map((el) => el.textContent);
     expect(said.join(" ")).toContain("Older rosters were used.");
   });
+
+  it("names the teams a row's chance to win leaves out", async () => {
+    const row = (id: string, rivalsOut: number) => ({
+      sleeperLeagueId: id,
+      leagueName: id,
+      status: "ok",
+      report: {
+        ladder: { bid: { dollars: 3, winChance: 0.65 }, walkAway: { dollars: 9 } },
+        market: { yourBudget: 81, rivalsOut },
+        marginal: null,
+        playoffNote: null,
+        cannotBidNote: null,
+      },
+    });
+    vi.mocked(runLeagueBid).mockResolvedValue({ ok: false, error: "x" });
+    vi.mocked(runAllLeagueBids).mockResolvedValue({
+      ok: true,
+      rows: [row("Home", 10), row("Work", 0)],
+      notChecked: 0,
+      cap: 10,
+      staleNotice: null,
+    } as never);
+    answer(list("me", "Home", "Work"));
+    await open(SAVED);
+    await click(byRole("button", "Use this league"));
+    await tick();
+    await click(byRole("button", "Pick Test Back"));
+    await tick();
+    let form = byRole("button", "Price this bid").parentNode as FakeElement;
+    while (form.localName !== "form") form = form.parentNode as FakeElement;
+    await fire(form, "submit");
+    await tick();
+    await click(byRole("button", "Check this bid in all 2 of my leagues"));
+    await tick();
+    const text = pageText().replace(/\s+/g, " ");
+    expect(text).toMatch(/65% to win, not counting 10 teams out of the playoffs ?, walk away above 9/);
+    expect(text).toMatch(/65% to win ?, walk away above 9/);
+  });
 });
 
 describe("FAAB panel, late answers and a failed load", () => {

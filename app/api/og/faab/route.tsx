@@ -11,6 +11,7 @@ import {
   OG_WORDMARK,
 } from "@/lib/og/assets";
 import { displayName } from "@/lib/og/display-name";
+import { uncountedWords } from "@/lib/faab/team-words";
 import { parseFaabOgParams } from "./params";
 
 export const runtime = "nodejs";
@@ -49,11 +50,13 @@ const POSITION_COLOR: Record<string, string> = {
  * reader should walk away. Section 7.15 of
  * docs/faab/faab-calculator-overhaul-plan.md.
  *
- * Query params (all required, all validated in ./params.ts):
+ * Query params (all required but the last, all validated in ./params.ts):
  *   ?p=4046        the Sleeper player id
  *   ?bid=&walk=&budget=   integers, 0 to 100000
  *   ?win=          integer, 0 to 100
  *   ?k=standard|chopped   chopped adds a label, standard adds nothing
+ *   ?out=          optional integer, 0 to 99: knocked-out teams the win chance
+ *                  does not count, said under it
  *
  * NOTHING THAT NAMES A LEAGUE, A TEAM OR A MANAGER GOES ON THIS CARD. The
  * figures are the whole point of sharing it and the league is nobody else's
@@ -121,7 +124,7 @@ export async function GET(request: Request) {
     });
   }
 
-  const { playerId, bid, walk, budget, win, kind } = parsed.params;
+  const { playerId, bid, walk, budget, win, kind, teamsOut } = parsed.params;
 
   const supabase = createAdminClient();
   const { data: player } = await supabase
@@ -368,6 +371,18 @@ export async function GET(request: Request) {
             }}
           >
             <StatLine label={`${win}% chance to win`} color={INK} />
+            {teamsOut > 0 ? (
+              <p
+                style={{
+                  ...OG_DISPLAY_STYLE,
+                  fontSize: 32,
+                  margin: "-6px 0 0 24px",
+                  color: INK,
+                }}
+              >
+                {uncountedWords(teamsOut)}
+              </p>
+            ) : null}
             <StatLine label={`Walk away above ${walk}`} color={INK_MUTED} />
           </div>
         </div>

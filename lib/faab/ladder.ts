@@ -39,7 +39,7 @@ import type {
   NeedLevel,
 } from "./types";
 import { combinedMultiplier } from "./signals";
-import { teamWords } from "./team-words";
+import { playoffWords, teamWords } from "./team-words";
 
 export type LadderInput = {
   /** False when the team belongs to an account the reader looked up. Wording only. */
@@ -324,9 +324,14 @@ export function buildLadder(input: LadderInput): LadderOutput {
   // 12-team league and on every one of them in an 18-team chopped league,
   // which is how two players a season apart in quality came out at the same
   // price: the dump replaced both of their worths with the same constant.
+  // Teams out of the playoffs still count toward the size of the league here, or
+  // a smaller count would lower the bar and a knocked-out team would raise a bid.
   const contestedBar = Math.max(
     dumpCfg.contestedRivals,
-    Math.ceil(clamp(dumpCfg.contestedRivalShare, 0, 1) * Math.max(0, market.rivalsChecked ?? 0)),
+    Math.ceil(
+      clamp(dumpCfg.contestedRivalShare, 0, 1) *
+        Math.max(0, (market.rivalsChecked ?? 0) + market.rivalsOut),
+    ),
   );
   const contested =
     input.interestedRivals != null &&
@@ -651,6 +656,7 @@ function describe({
   ownTeam: boolean | undefined;
 }): { headline: string; explanation: string } {
   const w = teamWords(ownTeam);
+  const left = playoffWords(market.rivalsUnsure);
   if (!marginal) {
     return {
       headline: "Not enough to price him",
@@ -689,9 +695,15 @@ function describe({
   }
 
   if (market.interestedRivals === 0) {
-    parts.push("Nobody else would start him, so you are bidding against yourself.");
+    parts.push(
+      market.rivalsOut > 0
+        ? `No other team ${left.that} would start him, so expect little competition.`
+        : "Nobody else would start him, so you are bidding against yourself.",
+    );
   } else if (market.interestedRivals !== null && market.interestedRivals >= 2) {
-    parts.push(`${market.interestedRivals} rivals would start him too, so expect company.`);
+    parts.push(
+      `${market.interestedRivals} rivals${market.rivalsOut > 0 ? ` ${left.that}` : ""} would start him too, so expect company.`,
+    );
   }
 
   if (nobodyElseBids) {
@@ -711,13 +723,17 @@ function describe({
   } else if (isDumpCandidate) {
     parts.push(`Spend. ${bid} gets it done; ${walkAway} is where even this stops being worth it.`);
   } else {
-    parts.push(`${bid} should win him. Above ${walkAway} you are overpaying, and letting him go is the right move.`);
+    parts.push(`${bid} should win him${market.rivalsOut > 0 ? " against the teams we count" : ""}. Above ${walkAway} you are overpaying, and letting him go is the right move.`);
   }
 
   const headline = choppedHeadline
     ? choppedHeadline
     : nobodyElseBids
-      ? "Nobody else needs him"
+      ? market.rivalsOut === 0
+        ? "Nobody else needs him"
+        : market.interestedRivals === 0
+          ? `No ${left.team} needs him`
+          : "Little competition"
       : priceAboveWorth
         ? `He will likely cost more than he is worth to ${w.you}`
         : isDumpCandidate

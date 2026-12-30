@@ -23,7 +23,7 @@
  * Pure.
  */
 
-import { teamWords } from "./team-words";
+import { playoffWords, teamWords } from "./team-words";
 import type {
   ComparableBids,
   FaabSettings,
@@ -44,6 +44,10 @@ export type MarketInput = {
    */
   interestedRivals: number | null;
   rivalsChecked: number | null;
+  /** Teams out of a redraft league's playoffs, left out of the two counts above. 0 otherwise. */
+  rivalsOut: number;
+  /** True when one of the teams still counted may be out too. */
+  rivalsUnsure: boolean;
   comparable: ComparableBids | null;
   currentWeek: number;
   /** Last week of the regular season for this league. */
@@ -183,6 +187,15 @@ function rivalBudgetSignal(input: MarketInput, read: MarketRead): FaabSignal | n
   };
 }
 
+/** Who would start him, when knocked-out teams are left out of the count. */
+export function playoffRivalSentence(interested: number, checked: number, unsure: boolean): string {
+  const { that } = playoffWords(unsure);
+  if (checked === 1) {
+    return `The one other team ${that} would ${interested === 1 ? "" : "not "}start him.`;
+  }
+  return `${interested === 0 ? "None" : interested} of the ${checked} other teams ${that} would start him.`;
+}
+
 /** How many of them actually want him. */
 function rivalNeedSignal(input: MarketInput): FaabSignal | null {
   const cfg = input.settings.rivalNeed;
@@ -196,17 +209,28 @@ function rivalNeedSignal(input: MarketInput): FaabSignal | null {
   else strength = clamp((interested - 1) / 3, 0, 1);
 
   const contested = interested >= 2;
+  const company = contested ? "Expect company." : "Light competition.";
+  const amongPlayoffTeams = playoffRivalSentence(interested, checked, input.rivalsUnsure);
+  const { team } = playoffWords(input.rivalsUnsure);
   return {
     id: "rival-need",
     label: contested
       ? "Other teams want him too"
       : interested === 1
-        ? "One other team might want him"
-        : "Nobody else needs him",
+        ? input.rivalsOut > 0
+          ? `One ${team} might want him`
+          : "One other team might want him"
+        : input.rivalsOut > 0
+          ? `No ${team} needs him`
+          : "Nobody else needs him",
     detail:
-      interested === 0
-        ? `He would not start on any of the other ${checked} rosters. You are probably bidding against nobody.`
-        : `${interested} of ${checked} rosters would start him. ${contested ? "Expect company." : "Light competition."}`,
+      input.rivalsOut > 0
+        ? interested === 0 || checked === 1
+          ? amongPlayoffTeams
+          : `${amongPlayoffTeams} ${company}`
+        : interested === 0
+          ? `He would not start on any of the other ${checked} rosters. You are probably bidding against nobody.`
+          : `${interested} of ${checked} rosters would start him. ${company}`,
     tone: contested ? "bad" : "good",
     multiplier: toMultiplier(strength, cfg.maxAdjustPct),
     spread: 0,
@@ -369,6 +393,8 @@ export function buildMarket(input: MarketInput): {
       rivals.every((b) => b >= total),
     interestedRivals: input.interestedRivals,
     rivalsChecked: input.rivalsChecked,
+    rivalsOut: input.rivalsOut,
+    rivalsUnsure: input.rivalsUnsure,
     comparable: input.comparable,
     weeksLeft: Math.max(0, input.lastRegularWeek - input.currentWeek + 1),
     urgencyMultiplier: urgencyMultiplier(input),

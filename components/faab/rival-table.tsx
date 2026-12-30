@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Users } from "lucide-react";
+import { playoffWords } from "@/lib/faab/team-words";
 import type { RivalRow } from "@/lib/faab/types";
 
 /**
@@ -26,14 +27,22 @@ import type { RivalRow } from "@/lib/faab/types";
 export function RivalTable({
   rivals,
   notInterested,
+  rivalsOut,
+  rivalsUnsure,
   playerName,
 }: {
   rivals: RivalRow[];
   notInterested: number;
+  /** Teams out of a redraft league's playoffs, listed and counted nowhere here. */
+  rivalsOut: number;
+  /** One of the teams that is counted may be out too. */
+  rivalsUnsure: boolean;
   playerName: string;
 }) {
   const headingId = `${useId()}-rivals`;
   if (rivals.length === 0 && notInterested === 0) return null;
+  const playoffsOnly = rivalsOut > 0;
+  const left = playoffWords(rivalsUnsure);
 
   return (
     <section
@@ -94,8 +103,10 @@ export function RivalTable({
       {notInterested > 0 ? (
         <p className="mt-3 text-base leading-normal text-ink-muted">
           {rivals.length === 0
-            ? `Nobody else would start him. All ${notInterested} of the other teams already have someone better in that slot.`
-            : `${notInterested} other team${notInterested === 1 ? "" : "s"} would not start him.`}
+            ? playoffsOnly
+              ? `Nobody else ${left.still} would start him.`
+              : `Nobody else would start him. All ${notInterested} of the other teams already have someone better in that slot.`
+            : `${notInterested} other team${notInterested === 1 ? "" : "s"}${playoffsOnly ? ` ${left.that}` : ""} would not start him.`}
         </p>
       ) : (
         rivals.length === 0 && (

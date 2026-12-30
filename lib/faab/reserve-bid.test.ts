@@ -14,16 +14,26 @@ vi.mock("@/lib/nfl-week", () => ({
   loadLastKickoffByWeek: async () => new Map(),
 }));
 vi.mock("@/lib/supabase/server", () => ({
-  createCachedReadClient: () => ({}),
+  createCachedReadClient: () => {
+    const chain: Record<string, unknown> = { range: async () => ({ data: [], error: null }) };
+    for (const key of ["from", "select", "eq", "gte", "lte", "order"]) chain[key] = () => chain;
+    return chain;
+  },
   createAdminClient: () => ({}),
 }));
-vi.mock("@/lib/power-pulse/settings", () => ({ loadPowerPulseSettings: vi.fn(async () => ({})) }));
+vi.mock("@/lib/power-pulse/settings", () => ({
+  loadPowerPulseSettings: vi.fn(async () => ({ opponent: { enabled: false } })),
+}));
 vi.mock("@/lib/power-pulse/default-settings", async (original) => ({
   ...(await original<object>()),
   idpEnabledFrom: () => false,
 }));
 vi.mock("@/lib/projections/source", () => ({
   resolveProjectionSourceForWindow: async () => "sleeper",
+}));
+// Weeks 16 to 18 are priced, so a position curve is read. It holds nobody here.
+vi.mock("@/lib/projections/read", () => ({
+  loadAdjustedProjections: async () => ({ byPlayer: new Map() }),
 }));
 vi.mock("@/lib/power-pulse/load", () => ({
   loadLeague: vi.fn(async () => ({
@@ -126,8 +136,8 @@ describe("the manual calculator", () => {
     },
   } as never;
 
-  // No regular season weeks left, so no position curve is read. The reserve
-  // check still reads this week's row.
+  // The regular season is over, so the playoff weeks are priced. The reserve
+  // check reads this week's row.
   const settings = {
     ...DEFAULT_FAAB_SETTINGS,
     userDefaults: { ...DEFAULT_FAAB_SETTINGS.userDefaults, defaultLastRegularWeek: 15 },

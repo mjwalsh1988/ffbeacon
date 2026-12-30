@@ -159,6 +159,34 @@ export function playoffSituation(
   return { kind: "alive", round, rounds, bye };
 }
 
+/**
+ * The other teams whose season is certainly over, by the same test as the
+ * reader's own team. A team we cannot place is never in `out`, and `unsure`
+ * says there is one. `needsScores` is true when a finished round has no winner
+ * yet, so the caller can read the stored scores and ask again.
+ */
+export function eliminatedRivalIds(
+  league: PlayoffShape,
+  teams: readonly PlayoffTeamInput[],
+  myRosterId: number,
+  currentWeek: number,
+  scores?: PlayoffScores,
+): { out: Set<number>; needsScores: boolean; unsure: boolean } {
+  const out = new Set<number>();
+  let needsScores = false;
+  let unsure = false;
+  for (const team of teams) {
+    if (team.sleeperRosterId === myRosterId) continue;
+    const situation = playoffSituation(league, teams, team.sleeperRosterId, currentWeek, scores);
+    if (situation.kind === "eliminated") out.add(team.sleeperRosterId);
+    if (situation.kind === "unknown") {
+      unsure = true;
+      if (situation.reason === "results") needsScores = true;
+    }
+  }
+  return { out, needsScores, unsure };
+}
+
 /** The weight of each week from the current one on, for a team still playing. */
 export function playoffWeekWeights(
   league: PlayoffShape,
@@ -184,6 +212,7 @@ export function playoffNote({
   keeper,
   hasDynastyValue,
   cannotBid = false,
+  rivalsOut = 0,
 }: {
   situation: PlayoffSituation;
   ownTeam: boolean | undefined;
@@ -193,6 +222,8 @@ export function playoffNote({
   hasDynastyValue: boolean;
   /** The league minimum is more than the money left, so no bid is suggested. */
   cannotBid?: boolean;
+  /** Knocked-out teams the price leaves out. */
+  rivalsOut?: number;
 }): string | null {
   const whose = ownTeam === false ? "This team" : "Your team";
   const counted = `${teamWords(ownTeam).your} lineup for week ${currentWeek}`;
@@ -209,6 +240,8 @@ export function playoffNote({
       situation.reason === "results"
         ? "We do not have the results of the last playoff round yet"
         : "We could not read this league's playoff bracket";
+    // The price leaves teams out, so "not priced for the playoffs" would be false.
+    if (rivalsOut > 0) return `${why}. This bid counts ${valued}.`;
     return `${why}, so this bid is not priced for the playoffs. It counts ${valued}.`;
   }
   if (situation.kind === "alive") {

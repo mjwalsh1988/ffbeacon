@@ -83,7 +83,13 @@ import { buildLadder, upgradeStrengthOf } from "./ladder";
 import { buildReasons } from "./reasons";
 import { teamWords } from "./team-words";
 import { simulateAuction, type AuctionRival } from "./auction";
-import { playoffNote, playoffSituation, playoffWeekWeights } from "./playoff-weights";
+import {
+  eliminatedRivalIds,
+  playoffNote,
+  playoffSituation,
+  playoffWeekWeights,
+  type PlayoffScores,
+} from "./playoff-weights";
 import {
   biddersKey,
   choppedPhase,
@@ -783,15 +789,43 @@ export async function calculateLeagueFaab(
       ? playoffSituation(league, rosters, mine.sleeperRosterId, currentWeek)
       : null;
   // Sleeper is late with winners, so the stored scores are read. A failed read throws.
+  let playoffScores: PlayoffScores | undefined;
   if (situation?.kind === "unknown" && situation.reason === "results") {
+    playoffScores = await loadCompletedResults(supabase, input.leagueRowId, league.season);
     situation = playoffSituation(
       league,
       rosters,
       mine.sleeperRosterId,
       currentWeek,
-      await loadCompletedResults(supabase, input.leagueRowId, league.season),
+      playoffScores,
     );
   }
+  // A redraft team out of the playoffs has nothing left to bid for, so the price
+  // does not count it. A dynasty or keeper team still buys players to keep.
+  let outRivals: ReadonlySet<number> = new Set<number>();
+  let rivalsUnsure = false;
+  if (situation !== null && !valueContext.isKeeperLeague) {
+    let read = eliminatedRivalIds(
+      league,
+      rosters,
+      mine.sleeperRosterId,
+      currentWeek,
+      playoffScores,
+    );
+    if (read.needsScores && playoffScores === undefined) {
+      playoffScores = await loadCompletedResults(supabase, input.leagueRowId, league.season);
+      read = eliminatedRivalIds(
+        league,
+        rosters,
+        mine.sleeperRosterId,
+        currentWeek,
+        playoffScores,
+      );
+    }
+    outRivals = read.out;
+    rivalsUnsure = read.out.size > 0 && read.unsure;
+  }
+  const isRival = (rosterId: number) => aliveSet.has(rosterId) && !outRivals.has(rosterId);
   // Every rebuild of the swap uses these, so a skipped week is left out of all of it.
   let lineupArgs = swapArgs;
   if (situation?.kind === "alive") {
@@ -847,7 +881,7 @@ export async function calculateLeagueFaab(
       // An eliminated team is not a rival. Its budget is frozen, its roster
       // is empty, and counting it told readers in chopped leagues that half
       // the league was about to outbid them.
-      if (!aliveSet.has(roster.sleeperRosterId)) continue;
+      if (!isRival(roster.sleeperRosterId)) continue;
       checked += 1;
       const rivalSwap = computeLineupSwap({
         slots,
@@ -917,6 +951,7 @@ export async function calculateLeagueFaab(
   const totalBudget = money.totalBudget ?? Math.max(1, yourBudget);
   const asPct = (dollars: number) => (dollars / Math.max(1, totalBudget)) * 100;
 
+  // Every team still in the league, playoff team or not: any of them can file a claim.
   const rivalBudgets = money.budgets
     .filter(
       (b) => b.sleeperRosterId !== mine.sleeperRosterId && aliveSet.has(b.sleeperRosterId),
@@ -939,6 +974,8 @@ export async function calculateLeagueFaab(
     rivalBudgets: money.totalBudget === null ? [] : rivalBudgets,
     interestedRivals,
     rivalsChecked,
+    rivalsOut: outRivals.size,
+    rivalsUnsure,
     // The history blend is gone. It pulled every recommendation toward the
     // median of every priced claim this league ever made, including the $1
     // cleanup adds and, in dynasty leagues, the offseason rookie claims, which
@@ -1157,9 +1194,7 @@ export async function calculateLeagueFaab(
   const budgetPctOf = (dollars: number) => asPct(dollars);
 
   const auctionRivals: AuctionRival[] = money.budgets
-    .filter(
-      (b) => b.sleeperRosterId !== mine.sleeperRosterId && aliveSet.has(b.sleeperRosterId),
-    )
+    .filter((b) => b.sleeperRosterId !== mine.sleeperRosterId && isRival(b.sleeperRosterId))
     .map((b) => {
       const worth = rivalWorthById.get(b.sleeperRosterId) ?? 0;
       // In a chopped league two more things move a rival's bid: the field is
@@ -1607,7 +1642,22 @@ export async function calculateLeagueFaab(
           keeper: valueContext.isKeeperLeague && settings.dynastyValue.enabled,
           hasDynastyValue: dynastyValuePct !== null,
           cannotBid: ladder.cannotBidNote !== null,
+          rivalsOut: outRivals.size,
         });
+  // Beside the bid rather than in the notices, which a phone keeps folded away:
+  // a bid of 0 is only honest with it. Said only when the rival model made the
+  // chance, and a finished season's minimum bid is the same whoever is counted.
+  const one = outRivals.size === 1;
+  const outSentence =
+    outRivals.size === 0 || curve === null || ladder.cannotBidNote !== null
+      ? null
+      : `${outRivals.size}${seasonDone ? " other" : ""} ${one ? "team is" : "teams are"} out of the playoffs. ${
+          one ? "It" : "They"
+        } can still bid, but ${
+          seasonDone
+            ? "the chance to win does"
+            : "this price and the chance to win do"
+        } not count ${one ? "it" : "them"}.`;
 
   // ---- who else wants him, by name ----------------------------------------
   // Real team names, because they are already public on the league page and
@@ -1621,7 +1671,7 @@ export async function calculateLeagueFaab(
     // start him" either: it is not in the league any more. Counting it would
     // pad the summary line under the table with teams that cannot bid, which
     // is the same mistake as leaving their budgets in the money.
-    if (!aliveSet.has(budgetRow.sleeperRosterId)) continue;
+    if (!isRival(budgetRow.sleeperRosterId)) continue;
     const wouldStart = interestedSet.has(budgetRow.sleeperRosterId);
     if (!wouldStart) {
       rivalsNotInterested += 1;
@@ -1672,6 +1722,8 @@ export async function calculateLeagueFaab(
   const reasons = seasonDone || cannotBid ? [] : buildReasons({
     ownTeam,
     interestedRivals,
+    rivalsOut: outRivals.size,
+    rivalsUnsure,
     rivalsWithStarterOut,
     netPointsPerWeek: marginal.netPointsPerWeek,
     dropName: marginal.dropCost?.name ?? null,
@@ -1754,7 +1806,7 @@ export async function calculateLeagueFaab(
       aggressionLabel: ladder.aggressionLabel,
       isDumpCandidate: ladder.isDumpCandidate,
       headline: ladder.headline,
-      explanation: [playoffSentence, ladder.explanation].filter(Boolean).join(" "),
+      explanation: [playoffSentence, outSentence, ladder.explanation].filter(Boolean).join(" "),
       playoffNote: playoffSentence,
       // No goal, rival table, chart or signal list beside a single answer.
       oneBid: seasonDone || cannotBid,

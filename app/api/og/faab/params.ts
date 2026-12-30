@@ -25,6 +25,9 @@ const INTEGER_PATTERN = /^[0-9]+$/;
 /** The dollar (or budget-share) figures. */
 const MAX_MONEY = 100000;
 
+/** More teams than any league has. */
+const MAX_TEAMS_OUT = 99;
+
 /** The two league kinds the calculator prices. */
 export const FAAB_OG_KINDS = ["standard", "chopped"] as const;
 export type FaabOgKind = (typeof FAAB_OG_KINDS)[number];
@@ -42,6 +45,8 @@ export type FaabOgParams = {
   win: number;
   /** Whether this is a chopped or guillotine league. */
   kind: FaabOgKind;
+  /** Knocked-out teams the win chance does not count. 0 when it counts everybody. */
+  teamsOut: number;
 };
 
 export type FaabOgParamResult =
@@ -98,8 +103,14 @@ export function parseFaabOgParams(
   const kindRaw = searchParams.get("k");
   if (!isKind(kindRaw)) return { ok: false, reason: "Invalid league kind" };
 
+  // The one optional figure: a link without it is a chance that counts everybody.
+  const outRaw = searchParams.get("out");
+  const teamsOut = outRaw === null ? 0 : readInteger(outRaw, MAX_TEAMS_OUT);
+  // A chopped league has no playoffs for a team to be out of.
+  if (teamsOut === null || (teamsOut > 0 && kindRaw === "chopped")) return { ok: false, reason: "Invalid teams out" };
+
   return {
     ok: true,
-    params: { playerId, bid, walk, budget, win, kind: kindRaw },
+    params: { playerId, bid, walk, budget, win, kind: kindRaw, teamsOut },
   };
 }

@@ -41,6 +41,8 @@ function market(overrides: Partial<MarketRead> = {}): MarketRead {
     everyoneAtFullBudget: false,
     interestedRivals: 2,
     rivalsChecked: 11,
+    rivalsOut: 0,
+    rivalsUnsure: false,
     comparable: null,
     weeksLeft: 8,
     urgencyMultiplier: 1,
@@ -436,6 +438,52 @@ describe("empty the clip", () => {
       }),
     );
     expect(out.isDumpCandidate).toBe(false);
+  });
+
+  /** Eleven rivals set the bar at the same height, however many are still in it. */
+  it("keeps the crowd's bar where it was when knocked-out teams are left out", () => {
+    const fires = (interestedRivals: number, rivalsChecked: number, rivalsOut: number) =>
+      buildLadder(
+        baseInput({
+          market: market({ rivalsChecked, rivalsOut, interestedRivals }),
+          interestedRivals,
+          marginal: marginal({ netPointsPerWeek: 6.5 }),
+        }),
+      ).isDumpCandidate;
+    const crowds = [1, 2, 3, 4, 5];
+    expect(crowds.map((n) => fires(n, 5, 6))).toEqual(crowds.map((n) => fires(n, 11, 0)));
+    // The guard matters: five teams on their own would set a lower bar.
+    expect(crowds.map((n) => fires(n, 5, 0))).not.toEqual(crowds.map((n) => fires(n, 11, 0)));
+  });
+
+  describe("words with knocked-out teams left out", () => {
+    const words = (interestedRivals: number, rivalsUnsure: boolean, noRivalShare: number, rivalsOut = 6) =>
+      buildLadder(
+        baseInput({
+          market: market({ rivalsChecked: 5, rivalsOut, rivalsUnsure, interestedRivals }),
+          interestedRivals,
+          noRivalShare,
+        }),
+      );
+
+    it.each([
+      [0, false, "No playoff team needs him"],
+      [0, true, "No possible playoff team needs him"],
+      // A team that would start him and never bids still needs him.
+      [1, false, "Little competition"],
+    ])("%i interested, unsure %s: %s", (interested, unsure, headline) => {
+      expect(words(interested, unsure, 1).headline).toBe(headline);
+      expect(words(interested, unsure, 1, 0).headline).toBe("Nobody else needs him");
+    });
+
+    it("says only that an unplaced team may still be in it", () => {
+      expect(words(0, true, 1).explanation).toContain(
+        "No other team that may still be in the playoffs would start him, so expect little competition.",
+      );
+      expect(words(3, true, 0).explanation).toContain(
+        "3 rivals that may still be in the playoffs would start him too, so expect company.",
+      );
+    });
   });
 
   it("does not fire on a crowd for a player who never starts for you", () => {

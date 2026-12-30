@@ -273,6 +273,8 @@ export function ManualResult({
       rivalBudgets: [],
       interestedRivals: null,
       rivalsChecked: null,
+      rivalsOut: 0,
+      rivalsUnsure: false,
       comparable: null,
       currentWeek: outlook.currentWeek,
       lastRegularWeek: outlook.lastRegularWeek,
@@ -429,7 +431,11 @@ export function ManualResult({
 
   // "No bid" is only true once the server has answered for this player.
   const answered = error !== null || (outlook !== null && outlook.playerId === playerId);
-  const unpriced = error ?? (defender ? DEFENDER_NO_PROJECTION : null);
+  // Nothing left to project is a different answer from a player nobody projects.
+  const seasonOver =
+    outlook !== null && outlook.playerId === playerId && outlook.weeksRemaining === 0;
+  const unpriced =
+    error ?? (defender ? (seasonOver ? DEFENDER_SEASON_OVER : DEFENDER_NO_PROJECTION) : null);
 
   // The rank and value estimate answers to the same league minimum.
   const fallbackCannotBid =
@@ -477,7 +483,7 @@ export function ManualResult({
           : fallbackCannotBid
             ? `Not enough FAAB left. ${fallbackCannotBid}`
             : fallback
-            ? `Recommended bid ${fallback.lowBid} to ${fallback.highBid} FAAB.${error ? ` ${error}` : ""}`
+            ? `Recommended bid ${fallback.lowBid} to ${fallback.highBid} FAAB.${error ? ` ${error}` : seasonOver ? ` ${SEASON_OVER}` : ""}`
             : answered
               ? (unpriced ?? UNPRICED)
               : "";
@@ -557,7 +563,7 @@ export function ManualResult({
           Not enough FAAB left. {fallbackCannotBid}
         </p>
       ) : (
-        <FallbackResult result={fallback} error={unpriced} />
+        <FallbackResult result={fallback} error={unpriced} seasonOver={seasonOver} />
       )}
 
       <p className="border-t border-line pt-3 text-base leading-normal text-ink-muted">
@@ -570,6 +576,12 @@ export function ManualResult({
 
 const DEFENDER_NO_PROJECTION =
   "No weekly projections are published for this defender right now, and no value source ranks defenders, so there is no bid to show.";
+
+const SEASON_OVER =
+  "The NFL regular season is over, so there are no weeks left to project. This is priced on ranking and market value, and there is no chance-to-win figure.";
+
+const DEFENDER_SEASON_OVER =
+  "The NFL regular season is over, so there are no weeks left to project. No value source ranks defenders, so there is no bid to show.";
 
 const UNPRICED = "We could not price this player right now.";
 
@@ -592,9 +604,12 @@ function clamp(n: number, min: number, max: number): number {
 function FallbackResult({
   result,
   error,
+  seasonOver,
 }: {
   result: FaabResult | null;
   error: string | null;
+  /** No weeks are left to project for anybody. */
+  seasonOver: boolean;
 }) {
   if (!result) {
     return (
@@ -623,7 +638,9 @@ function FallbackResult({
       <p className="mt-3 text-base leading-normal text-ink-muted">
         {error
           ? error
-          : "No weekly projections for this player right now, so this is priced on ranking and market value, and there is no chance-to-win figure."}
+          : seasonOver
+            ? SEASON_OVER
+            : "No weekly projections for this player right now, so this is priced on ranking and market value, and there is no chance-to-win figure."}
       </p>
     </div>
   );

@@ -57,6 +57,25 @@ type ServiceClient = SupabaseClient<Database>;
 
 const PAGE = 1000;
 
+/** Weeks a standard fantasy playoff runs after the last regular week. */
+const MANUAL_PLAYOFF_WEEKS = 3;
+
+/**
+ * The last week a manual bid is priced through.
+ *
+ * In the regular season that is the last regular week. Once it has passed, the
+ * three playoff weeks after it are priced, and after those the current week
+ * alone, up to the end of the NFL regular season. Every counted week weighs the
+ * same: the half and quarter weights need a bracket, and there is no league here.
+ */
+export function lastPricedWeek(currentWeek: number, lastRegularWeek: number): number {
+  if (currentWeek <= lastRegularWeek) return lastRegularWeek;
+  return Math.min(
+    REGULAR_SEASON_WEEKS,
+    Math.max(currentWeek, lastRegularWeek + MANUAL_PLAYOFF_WEEKS),
+  );
+}
+
 export type ScoringBase = "ppr" | "half_ppr" | "std";
 
 /**
@@ -95,12 +114,14 @@ export type PlayerOutlook = {
   name: string;
   position: string;
   team: string | null;
-  /** Rest-of-regular-season average. Null when nothing is published for him. */
+  /** Average over the weeks priced. Null when nothing is published for him. */
   projectedPointsPerWeek: number | null;
   /** Every player at his position, points a week, sorted high to low. */
   positionCurve: number[];
   currentWeek: number;
+  /** The setting. Not the last week priced, which runs into the playoffs. */
   lastRegularWeek: number;
+  /** Weeks this bid counts, the current one included. 0 once the NFL regular season is over. */
   weeksRemaining: number;
   /** Per-week opponent detail, used for the matchup read and the week strip. */
   weeks: MarginalWeek[];
@@ -153,6 +174,10 @@ async function playerIdsAtPosition(
       .gte("week", fromWeek)
       .lte("week", toWeek)
       .eq("players.position", position)
+      // Index order (idx_player_weekly_projections_source_lookup). Sorted by id
+      // alone, Postgres can walk the whole table and hit the time limit.
+      .order("week", { ascending: true })
+      .order("player_id", { ascending: true })
       .order("id", { ascending: true })
       .range(from, from + PAGE - 1);
     // A partial universe would be cached for a day as if complete, so throw.
@@ -217,7 +242,14 @@ async function loadPositionProjections(
     season,
     fromWeek,
     toWeek,
-    scoringSettings: defender ? DEFENDER_SCORING : CANONICAL_SCORING[scoring],
+    // The canonical map holds only passing, rushing and receiving keys, so a
+    // kicker's or team defense's line would add up to 0 instead of being
+    // unscoreable. Null reads the stored points, the same in all three bases.
+    scoringSettings: defender
+      ? DEFENDER_SCORING
+      : position === "K" || position === "DEF"
+        ? null
+        : CANONICAL_SCORING[scoring],
     positionByPlayer,
     // Only for a defender, and only because the caller checked the IDP switch.
     includeDefenders: defender,
@@ -276,7 +308,7 @@ function loadPositionProjectionsCached(
       ...(await loadPositionProjections(position, season, fromWeek, toWeek, scoring, defender)),
     ],
     [
-      "faab-position-projections",
+      "faab-position-projections-v2",
       position,
       String(season),
       String(fromWeek),
@@ -351,12 +383,19 @@ export async function loadPlayerOutlook(
   const currentWeek = await resolveLiveWeek(supabase, season, lastRegularWeek + 1);
   // A week we could not learn is not week 1.
   if (currentWeek === null) throw new WeekUnknownError();
-  const weeksRemaining = Math.max(0, lastRegularWeek - currentWeek + 1);
+  const pricedThrough = lastPricedWeek(currentWeek, lastRegularWeek);
+  const weeksRemaining = Math.max(0, pricedThrough - currentWeek + 1);
 
   const notices: string[] = [];
-  if (weeksRemaining === 0) {
+  if (currentWeek > lastRegularWeek && weeksRemaining > 0) {
     notices.push(
-      "The regular season is over, so there are no weeks left to project. This bid is based on market value alone.",
+      `Most fantasy playoffs ${
+        currentWeek > lastRegularWeek + MANUAL_PLAYOFF_WEEKS ? "are over" : "have started"
+      }, so this bid counts ${
+        weeksRemaining === 1
+          ? `week ${currentWeek} only`
+          : `weeks ${currentWeek} to ${pricedThrough}`
+      }.`,
     );
   }
 
@@ -384,7 +423,7 @@ export async function loadPlayerOutlook(
     supabase,
     season,
     fromWeek: currentWeek,
-    toWeek: lastRegularWeek,
+    toWeek: pricedThrough,
     settings: pulseSettings.beaconProjections,
   });
 
@@ -394,7 +433,7 @@ export async function loadPlayerOutlook(
           position,
           season,
           currentWeek,
-          lastRegularWeek,
+          pricedThrough,
           scoring,
           projectionSource,
           defender,
@@ -427,7 +466,7 @@ export async function loadPlayerOutlook(
           [playerId],
           season,
           currentWeek,
-          lastRegularWeek,
+          pricedThrough,
           projectionSource,
         )
       : Promise.resolve([]),
@@ -457,7 +496,7 @@ export async function loadPlayerOutlook(
   // the matchup read is about the games themselves.
   const accuracy: AccuracyRow | null = accuracyMap.get(playerId) ?? null;
   const weeks: MarginalWeek[] = ownProjections
-    .filter((p) => p.week >= currentWeek && p.week <= lastRegularWeek)
+    .filter((p) => p.week >= currentWeek && p.week <= pricedThrough)
     .sort((a, b) => a.week - b.week)
     .map((p) => ({
       week: p.week,
@@ -507,7 +546,7 @@ export async function loadPlayerOutlook(
 
   // A man on a reserve list with no projection for this week is answered with a
   // sentence, never a bid. Its own one-week read, so it still holds when no
-  // regular season weeks remain.
+  // weeks are left to price.
   const hidden = await loadHiddenReserveIds({
     supabase,
     players: [{ playerId, injuryStatus, defender: isDefender(position) }],

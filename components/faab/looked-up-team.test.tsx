@@ -43,6 +43,8 @@ function page(ownTeam: boolean, rivalBudget: number, chopped = false): string {
     rivalBudgets: [rivalBudget, rivalBudget],
     interestedRivals: 2,
     rivalsChecked: 5,
+    rivalsOut: 0,
+    rivalsUnsure: false,
     comparable: null,
     currentWeek: 3,
     lastRegularWeek: 14,

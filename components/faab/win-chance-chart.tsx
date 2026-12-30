@@ -119,7 +119,9 @@ export function WinChanceChart({ view, goal }: { view: BidView; goal: GoalKey })
   }
   if (rivalTop) {
     sentences.push(
-      `The most likely top rival bid is ${rivalTop.p50} to ${rivalTop.p75}.`,
+      (view.market?.rivalsOut ?? 0) > 0
+        ? `The top bid from the teams we count is most likely between ${rivalTop.p50} and ${rivalTop.p75} FAAB.`
+        : `The most likely top rival bid is ${rivalTop.p50} to ${rivalTop.p75}.`,
     );
   }
   const summary = sentences.join(" ");

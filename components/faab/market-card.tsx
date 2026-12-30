@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { CircleDollarSign, ShieldAlert } from "lucide-react";
 import type { BidView } from "./bid-view";
+import { playoffRivalSentence } from "@/lib/faab/market";
 import type { MarketRead } from "@/lib/faab/types";
 import { teamWords } from "@/lib/faab/team-words";
 
@@ -42,9 +43,11 @@ export function MarketCard({ view, market }: { view: BidView; market: MarketRead
 
   if (market.interestedRivals !== null && market.rivalsChecked !== null) {
     lines.push(
-      market.interestedRivals === 0
-        ? `None of the other ${market.rivalsChecked} rosters would start him.`
-        : `${market.interestedRivals} of ${market.rivalsChecked} rosters would start him.`,
+      market.rivalsOut > 0
+        ? playoffRivalSentence(market.interestedRivals, market.rivalsChecked, market.rivalsUnsure)
+        : market.interestedRivals === 0
+          ? `None of the other ${market.rivalsChecked} rosters would start him.`
+          : `${market.interestedRivals} of ${market.rivalsChecked} rosters would start him.`,
     );
   }
 

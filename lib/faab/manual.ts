@@ -32,7 +32,7 @@ export type ManualPosition = "QB" | "RB" | "WR" | "TE" | "K" | "DEF" | "DL" | "L
 
 export type ManualMarginalInput = {
   position: string;
-  /** His own projected points a week over the rest of the regular season. */
+  /** His own projected points a week over the weeks priced (./outlook.ts). */
   projectedPointsPerWeek: number | null;
   /**
    * Every player at his position, projected points a week, sorted high to low.

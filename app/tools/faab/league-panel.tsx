@@ -47,7 +47,7 @@ import {
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { trackEvent } from "@/lib/analytics";
 import { BidResult, viewFromLeagueReport } from "@/components/faab/bid-result";
-import { analyticsBid, liveMessage, winPercent } from "@/components/faab/bid-view";
+import { analyticsBid, liveMessage, uncountedTeams, winPercent } from "@/components/faab/bid-view";
 import {
   FAAB_LEAGUE_HEADING_ID,
   focusLeagueHeadingOnLoad,
@@ -1143,7 +1143,7 @@ export function MultiLeagueList({
                 <p className="ss-fig text-sm font-semibold text-ink">
                   Bid {row.report.ladder.bid.dollars} FAAB
                   {winPercent(row.report.ladder.bid) !== null
-                    ? `, ${winPercent(row.report.ladder.bid)}% to win`
+                    ? `, ${winPercent(row.report.ladder.bid)}% to win${uncountedTeams(row.report.market)}`
                     : ""}
                   , walk away above {row.report.ladder.walkAway.dollars}
                 </p>

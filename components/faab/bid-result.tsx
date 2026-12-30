@@ -125,6 +125,8 @@ export function BidResult({
         <RivalTable
           rivals={view.rivals}
           notInterested={view.rivalsNotInterested}
+          rivalsOut={view.market?.rivalsOut ?? 0}
+          rivalsUnsure={view.market?.rivalsUnsure ?? false}
           playerName={view.title}
         />
       )}

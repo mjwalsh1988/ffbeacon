@@ -942,7 +942,7 @@ export function FaabSettingsManager({
           <Field
             label="Last regular season week"
             htmlFor={`${ids}-deflastweek`}
-            hint="What manual mode assumes when there is no league to read a playoff start from. 10 to 18."
+            hint="What manual mode assumes when there is no league to read a playoff start from. After it, manual mode prices up to three more weeks, ending at week 18. 10 to 18."
           >
             <NumberInput
               id={`${ids}-deflastweek`}

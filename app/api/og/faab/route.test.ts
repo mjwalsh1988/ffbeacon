@@ -46,6 +46,7 @@ describe("parseFaabOgParams, the valid cases", () => {
       budget: 100,
       win: 62,
       kind: "standard",
+      teamsOut: 0,
     });
   });
 
@@ -305,6 +306,24 @@ describe("parseFaabOgParams, missing params", () => {
   });
 });
 
+describe("parseFaabOgParams, teams the win chance does not count", () => {
+  it("is optional, and read as a count", () => {
+    expect(expectValid(VALID).teamsOut).toBe(0);
+    expect(expectValid(`${VALID}&out=0`).teamsOut).toBe(0);
+    expect(expectValid(`${VALID}&out=10`).teamsOut).toBe(10);
+  });
+
+  it.each(["", "-1", "1.5", "100", "ten"])("refuses out=%s", (out) => {
+    expect(expectInvalid(`${VALID}&out=${out}`)).toBe("Invalid teams out");
+  });
+
+  it("refuses teams out of the playoffs in a chopped league, which has none", () => {
+    const chopped = VALID.replace("k=standard", "k=chopped");
+    expect(expectInvalid(`${chopped}&out=10`)).toBe("Invalid teams out");
+    expect(expectValid(`${chopped}&out=0`).teamsOut).toBe(0);
+  });
+});
+
 describe("route source", () => {
   const source = readFileSync(join(__dirname, "route.tsx"), "utf8");
 
@@ -338,7 +357,8 @@ describe("route source", () => {
       ...paramsSource.matchAll(/searchParams\.get\(\s*["']([^"']+)["']\s*\)/g),
     ].map((m) => m[1]);
     expect(new Set([...reads, ...validatorReads])).toEqual(
-      new Set(["p", "bid", "walk", "budget", "win", "k"]),
+      // "out" is a count of teams, never which ones.
+      new Set(["p", "bid", "walk", "budget", "win", "k", "out"]),
     );
   });
 });

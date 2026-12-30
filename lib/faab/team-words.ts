@@ -44,6 +44,21 @@ const LOOKED_UP: TeamWords = {
   YourLeague: "This league",
 };
 
+/**
+ * What to call the teams still counted once knocked-out teams are left out.
+ * `unsure` is true when we cannot tell whether one of them is out as well.
+ */
+export function playoffWords(unsure: boolean): { still: string; that: string; team: string } {
+  return unsure
+    ? { still: "who may still be in the playoffs", that: "that may still be in the playoffs", team: "possible playoff team" }
+    : { still: "still in the playoffs", that: "still in the playoffs", team: "playoff team" };
+}
+
+/** Follows a chance to win that leaves knocked-out teams out: page, copied text and share image. */
+export function uncountedWords(teamsOut: number): string {
+  return `not counting ${teamsOut} team${teamsOut === 1 ? "" : "s"} out of the playoffs`;
+}
+
 export function teamWords(ownTeam: boolean | undefined): TeamWords {
   return ownTeam === false ? LOOKED_UP : OWN;
 }

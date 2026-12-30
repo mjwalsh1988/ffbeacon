@@ -54,6 +54,8 @@ const market: MarketRead = {
   budgetMultiplier: 1,
   interestedRivals: 0,
   rivalsChecked: 11,
+  rivalsOut: 0,
+  rivalsUnsure: false,
   needMultiplier: 1,
   calendarMultiplier: 1,
   urgencyMultiplier: 1,

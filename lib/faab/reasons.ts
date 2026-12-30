@@ -14,13 +14,17 @@
  * Pure.
  */
 
-import { teamWords } from "./team-words";
+import { playoffWords, teamWords } from "./team-words";
 
 export type ReasonInput = {
   /** False when the team belongs to an account the reader looked up. Wording only. */
   ownTeam?: boolean;
   /** Rivals whose lineup he would crack. */
   interestedRivals: number | null;
+  /** Teams out of a redraft league's playoffs, left out of that count. */
+  rivalsOut?: number;
+  /** True when one of the teams still counted may be out too. */
+  rivalsUnsure?: boolean;
   /** How many of those have a starter out at his position this week. */
   rivalsWithStarterOut?: number | null;
   /** Points a week he adds over the current lineup. */
@@ -69,8 +73,16 @@ const TEMPLATES: Array<(r: ReasonInput) => string | null> = [
   // Rivals first: the single biggest driver of what a claim costs.
   (r) => {
     if (r.interestedRivals === null || r.interestedRivals === undefined) return null;
-    if (r.interestedRivals === 0) return "Nobody else would start him.";
-    const teams = r.interestedRivals === 1 ? "1 team" : `${r.interestedRivals} teams`;
+    const playoffsOnly = (r.rivalsOut ?? 0) > 0;
+    const { that } = playoffWords(r.rivalsUnsure === true);
+    if (r.interestedRivals === 0) {
+      return playoffsOnly
+        ? `No other team ${that} would start him.`
+        : "Nobody else would start him.";
+    }
+    const teams = `${r.interestedRivals === 1 ? "1 team" : `${r.interestedRivals} teams`}${
+      playoffsOnly ? ` ${that}` : ""
+    }`;
     const withOut = r.rivalsWithStarterOut ?? 0;
     return withOut > 0
       ? `${teams} would start him, ${withOut} of them with a starter out.`

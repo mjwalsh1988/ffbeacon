@@ -56,9 +56,9 @@ export function ImpactGrid({ view }: { view: BidView }) {
     }
   } else {
     cells.push({
-      label: "Weeks left",
+      label: "Weeks counted",
       value: String(m.weeksConsidered),
-      extra: " regular season weeks",
+      extra: " in this bid",
     });
     if (view.replacement) {
       cells.push({

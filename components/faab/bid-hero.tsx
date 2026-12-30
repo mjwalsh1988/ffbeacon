@@ -86,7 +86,10 @@ export function BidHero({ view, goal }: { view: BidView; goal: GoalKey }) {
 
       {view.ladder.rivalTop && (
         <p className="mt-1.5 text-base leading-normal text-ink-muted">
-          The top rival bid is most likely between {view.ladder.rivalTop.p50} and{" "}
+          {(view.market?.rivalsOut ?? 0) > 0
+            ? "The top bid from the teams we count"
+            : "The top rival bid"}{" "}
+          is most likely between {view.ladder.rivalTop.p50} and{" "}
           {view.ladder.rivalTop.p75} FAAB.
         </p>
       )}
