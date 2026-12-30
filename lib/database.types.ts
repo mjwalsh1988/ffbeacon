@@ -1097,182 +1097,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      beam_learning_requests: {
-        Row: {
-          admin_note: string | null;
-          created_at: string;
-          email: string | null;
-          id: string;
-          ip_hash: string | null;
-          message: string | null;
-          name: string;
-          query_id: string | null;
-          question: string;
-          resolved_at: string | null;
-          status: string;
-          submitted_user_id: string | null;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          admin_note?: string | null;
-          created_at?: string;
-          email?: string | null;
-          id?: string;
-          ip_hash?: string | null;
-          message?: string | null;
-          name: string;
-          query_id?: string | null;
-          question: string;
-          resolved_at?: string | null;
-          status?: string;
-          submitted_user_id?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          admin_note?: string | null;
-          created_at?: string;
-          email?: string | null;
-          id?: string;
-          ip_hash?: string | null;
-          message?: string | null;
-          name?: string;
-          query_id?: string | null;
-          question?: string;
-          resolved_at?: string | null;
-          status?: string;
-          submitted_user_id?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "beam_learning_requests_query_id_fkey";
-            columns: ["query_id"];
-            isOneToOne: false;
-            referencedRelation: "beam_queries";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      beam_player_aliases: {
-        Row: {
-          alias: string;
-          alias_kind: string;
-          created_at: string;
-          id: string;
-          is_active: boolean;
-          note: string | null;
-          player_id: string;
-          source: string;
-          updated_at: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          alias: string;
-          alias_kind?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          note?: string | null;
-          player_id: string;
-          source?: string;
-          updated_at?: string;
-        };
-        Update: {
-          alias?: string;
-          alias_kind?: string;
-          created_at?: string;
-          id?: string;
-          is_active?: boolean;
-          note?: string | null;
-          player_id?: string;
-          source?: string;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "beam_player_aliases_player_id_fkey";
-            columns: ["player_id"];
-            isOneToOne: false;
-            referencedRelation: "players";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      beam_queries: {
-        Row: {
-          actor_hash: string | null;
-          capability_id: string | null;
-          confidence: number | null;
-          created_at: string;
-          failure_reason: string | null;
-          format_slug: string | null;
-          id: string;
-          latency_ms: number | null;
-          outcome: string;
-          player_ids: string[] | null;
-          question: string;
-          question_normalized: string;
-          source_slug: string | null;
-          user_id: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          actor_hash?: string | null;
-          capability_id?: string | null;
-          confidence?: number | null;
-          created_at?: string;
-          failure_reason?: string | null;
-          format_slug?: string | null;
-          id?: string;
-          latency_ms?: number | null;
-          outcome: string;
-          player_ids?: string[] | null;
-          question: string;
-          question_normalized: string;
-          source_slug?: string | null;
-          user_id?: string | null;
-        };
-        Update: {
-          actor_hash?: string | null;
-          capability_id?: string | null;
-          confidence?: number | null;
-          created_at?: string;
-          failure_reason?: string | null;
-          format_slug?: string | null;
-          id?: string;
-          latency_ms?: number | null;
-          outcome?: string;
-          player_ids?: string[] | null;
-          question?: string;
-          question_normalized?: string;
-          source_slug?: string | null;
-          user_id?: string | null;
-        };
-        Relationships: [];
-      };
-      beam_settings: {
-        Row: {
-          id: string;
-          settings: NonNullable<Json>;
-          updated_at: string;
-          updated_by: string | null;
-        };
-        ComputedFields: never;
-        Insert: {
-          id: string;
-          settings?: NonNullable<Json>;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Update: {
-          id?: string;
-          settings?: NonNullable<Json>;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Relationships: [];
-      };
       brief_editions: {
         Row: {
           article_id: string;
@@ -7141,6 +6965,7 @@ export type Database = {
           redraft_total: number;
           season: number;
           sleeper_player_id: string;
+          window_days: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -7154,6 +6979,7 @@ export type Database = {
           redraft_total?: number;
           season: number;
           sleeper_player_id: string;
+          window_days?: number | null;
         };
         Update: {
           computed_at?: string;
@@ -7166,6 +6992,7 @@ export type Database = {
           redraft_total?: number;
           season?: number;
           sleeper_player_id?: string;
+          window_days?: number | null;
         };
         Relationships: [
           {
@@ -10353,22 +10180,6 @@ export type Database = {
           team: string;
         }[];
       };
-      beam_search_players: {
-        Args: { p_limit?: number; p_min_similarity?: number; p_query: string };
-        Returns: {
-          first_name: string;
-          full_name: string;
-          id: string;
-          last_name: string;
-          match_similarity: number;
-          position: string;
-          search_last_name: string;
-          search_name: string;
-          slug: string;
-          status: string;
-          team: string;
-        }[];
-      };
       cast_would_you_rather_guest_vote: {
         Args: {
           p_actor_key: string;
@@ -10422,10 +10233,6 @@ export type Database = {
           lock_token: string;
           locked_by_other: boolean;
         }[];
-      };
-      cleanup_beam_queries: {
-        Args: { p_max_age_days?: number };
-        Returns: number;
       };
       cleanup_on_the_clock_cache: {
         Args: { p_projection_retention_hours?: number };
@@ -10946,12 +10753,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10973,13 +10780,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10998,13 +10804,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11023,13 +10828,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -11042,11 +10846,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
