@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 /** The day of the page's last change. Set it to the release day. */
-const EFFECTIVE_DATE_ISO = "2026-12-26";
+const EFFECTIVE_DATE_ISO = "2026-12-30";
 // Noon UTC, so the Eastern calendar date is the one written above.
 const EFFECTIVE_DATE = formatEasternLongDate(`${EFFECTIVE_DATE_ISO}T12:00:00Z`);
 const OPERATOR = SITE.author.legalName;
@@ -687,10 +687,12 @@ export default function PrivacyPage() {
               </li>
               <li>
                 Messages you send through a contact form: deleted 12 months after we mark them
-                handled, unless we did not record which form sent them. Those, and questions you
-                send through the guide, are kept until we delete them. When an account is deleted
-                we delete the ones sent while signed in to it, and the ones sent with its
-                confirmed email address.
+                handled. Questions you send through the guide: deleted 12 months after we publish
+                an answer or decide not to. A published answer stays in the guide. A message or
+                question we have not dealt with is kept while it waits. If we did not record which
+                form sent one, we keep it until we delete it. When an account is deleted we delete
+                the ones sent while signed in to it, and the ones sent with its confirmed email
+                address.
               </li>
               <li>
                 Trades you saved in the Signal Check trade calculator: deleted with your account

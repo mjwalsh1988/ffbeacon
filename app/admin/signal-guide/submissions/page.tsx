@@ -104,8 +104,9 @@ export default async function AdminSignalGuideSubmissionsPage({
       </h1>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
         Guide questions can be published as an answer. Contact messages are private:
-        reply by email, then mark them as handled. A handled contact message is deleted
-        12 months later.
+        reply by email, then mark them as handled. A published or denied question and a
+        handled contact message are deleted 12 months later. A published answer stays
+        in the guide.
       </p>
 
       <nav aria-label="Waiting or handled" className="mt-4 flex flex-wrap gap-x-6">

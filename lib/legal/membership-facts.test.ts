@@ -198,7 +198,7 @@ it("the terms say a purchase too far ahead to renew is one payment, by the code'
 it("each legal page carries the date of its last change", async () => {
   m.load.mockResolvedValue(settings());
   expect(renderToStaticMarkup(await TermsPage())).toContain('<time dateTime="2026-12-26">December 26, 2026</time>');
-  expect(renderToStaticMarkup(await PrivacyPage())).toContain('<time dateTime="2026-12-26">December 26, 2026</time>');
+  expect(renderToStaticMarkup(await PrivacyPage())).toContain('<time dateTime="2026-12-30">December 30, 2026</time>');
 });
 
 it("the privacy page is true for a member who pays from a bank account", async () => {

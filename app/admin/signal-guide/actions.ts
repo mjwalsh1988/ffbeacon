@@ -299,7 +299,7 @@ function revalidateSubmissions() {
 /**
  * Close a waiting submission without publishing it: "Deny" on a guide question,
  * "Mark as handled" on a contact message. Both are stored as denied. resolved_at
- * is the start of a contact message's 12 months (lib/guide/retention.ts).
+ * is the start of the row's 12 months (lib/guide/retention.ts).
  */
 export async function denySubmission(id: string): Promise<ActionResult> {
   await requireAdmin(SUBMISSIONS_ROOT);

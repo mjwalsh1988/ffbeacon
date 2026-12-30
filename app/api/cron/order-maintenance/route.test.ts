@@ -6,9 +6,9 @@ const h = vi.hoisted(() => ({
   orders: vi.fn(),
   membership: vi.fn(),
   donations: vi.fn(),
-  messages: vi.fn(),
+  submissions: vi.fn(),
 }));
-vi.mock("@/lib/guide/retention", () => ({ deleteExpiredContactMessages: h.messages }));
+vi.mock("@/lib/guide/retention", () => ({ deleteExpiredSubmissions: h.submissions }));
 vi.mock("@/lib/donate/receipt-alerts", () => ({ alertStuckReceipts: h.donations }));
 vi.mock("@/lib/commerce/notify", () => ({ adminEmailFor: () => "owner@example.com" }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
@@ -29,7 +29,7 @@ beforeEach(() => {
   h.orders.mockReset().mockResolvedValue({ expired: 1 });
   h.membership.mockReset().mockResolvedValue({ fulfilled: 1 });
   h.donations.mockReset().mockResolvedValue({ alerted: 0 });
-  h.messages.mockReset().mockResolvedValue({ expired: 2, deleted: 2 });
+  h.submissions.mockReset().mockResolvedValue({ expired: 2, deleted: 2 });
 });
 
 describe("GET /api/cron/order-maintenance", () => {
@@ -54,15 +54,15 @@ describe("GET /api/cron/order-maintenance", () => {
     expect((await get()).status).toBe(500);
   });
 
-  it("reports the contact messages it deleted", async () => {
-    expect((await (await get()).json()).contactMessages).toEqual({ expired: 2, deleted: 2 });
+  it("reports the questions and messages it deleted", async () => {
+    expect((await (await get()).json()).guideSubmissions).toEqual({ expired: 2, deleted: 2 });
   });
 
-  it("lists a failed message cleanup as its own step, after the rest has run", async () => {
-    h.messages.mockRejectedValue(new Error("count failed"));
+  it("lists a failed cleanup as its own step, after the rest has run", async () => {
+    h.submissions.mockRejectedValue(new Error("count failed"));
     const body = await (await get()).json();
     expect(body.failedSteps).toEqual([
-      "Old contact messages could not be deleted. Orders, memberships and receipts were handled. count failed",
+      "Old questions and messages could not be deleted. Orders, memberships and receipts were handled. count failed",
     ]);
     expect(h.orders).toHaveBeenCalled();
     expect(h.membership).toHaveBeenCalled();

@@ -43,7 +43,8 @@ function kindOf(sub: SubmissionRow): string {
  * Guide questions and contact messages. A waiting guide question can be:
  *   - Accepted: a link into that page's manager (?submission=id) where the admin
  *     writes the answer and publishes it (which marks the submission accepted).
- *   - Denied: kept for the record but removed from the queue.
+ *   - Denied: removed from the queue. The record is deleted 12 months later
+ *     by the cleanup in lib/guide/retention.ts.
  * A waiting contact message is answered by email and marked as handled; it has
  * no way to be published. Any row, waiting or handled, can be:
  *   - Deleted: removed permanently (guarded by an inline confirm).

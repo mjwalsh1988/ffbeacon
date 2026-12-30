@@ -7,7 +7,7 @@ import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { adminEmailFor } from "@/lib/commerce/notify";
 import { alertStuckReceipts } from "@/lib/donate/receipt-alerts";
 import { runMembershipMaintenance } from "@/lib/membership/maintenance";
-import { deleteExpiredContactMessages } from "@/lib/guide/retention";
+import { deleteExpiredSubmissions } from "@/lib/guide/retention";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,8 +34,9 @@ const MEMBERSHIP_DEADLINE_MS = 90_000;
  * Last, the owner is emailed once about each donation receipt still unsent after
  * an hour (lib/donate/receipt-alerts.ts). It is its own settled step too.
  *
- * So is the last step: contact messages handled 12 months ago are deleted
- * (lib/guide/retention.ts), and the run's result holds how many. When only that
+ * So is the last step: contact messages handled, and guide questions published or
+ * denied, 12 months ago are deleted (lib/guide/retention.ts), and the run's
+ * result holds how many. When only that
  * step fails, the run lists it in failedSteps, so the alert does not read as a
  * failure of the billing work.
  *
@@ -62,13 +63,13 @@ export async function GET(req: Request) {
           alertStuckReceipts(admin, adminEmailFor(settings)),
         ),
       ]);
-      const [messages] = await Promise.allSettled([deleteExpiredContactMessages(admin)]);
+      const [submissions] = await Promise.allSettled([deleteExpiredSubmissions(admin)]);
       if (
         orders.status === "rejected" ||
         membership.status === "rejected" ||
         donations.status === "rejected"
       ) {
-        const reasons = [orders, membership, donations, messages].flatMap((r) =>
+        const reasons = [orders, membership, donations, submissions].flatMap((r) =>
           r.status === "rejected"
             ? [r.reason instanceof Error ? r.reason.message : String(r.reason)]
             : [],
@@ -79,12 +80,14 @@ export async function GET(req: Request) {
         ...orders.value,
         membership: membership.value,
         donationReceipts: donations.value,
-        ...(messages.status === "fulfilled"
-          ? { contactMessages: messages.value }
+        ...(submissions.status === "fulfilled"
+          ? { guideSubmissions: submissions.value }
           : {
               failedSteps: [
-                `Old contact messages could not be deleted. Orders, memberships and receipts were handled. ${
-                  messages.reason instanceof Error ? messages.reason.message : String(messages.reason)
+                `Old questions and messages could not be deleted. Orders, memberships and receipts were handled. ${
+                  submissions.reason instanceof Error
+                    ? submissions.reason.message
+                    : String(submissions.reason)
                 }`,
               ],
             }),
