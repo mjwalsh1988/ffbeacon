@@ -355,7 +355,7 @@ function GameCard({
                   Value risers
                 </p>
                 {risers.length === 0 ? (
-                  <p className="mt-1 text-sm text-ink-muted">Nobody in this game gained value over the week.</p>
+                  <p className="mt-1 text-sm text-ink-muted">Nobody in this game gained value in the days this edition covers.</p>
                 ) : (
                   <ul aria-labelledby={`${anchor}-up`} role="list" className="mt-2 space-y-3">
                     {risers.map((r) => (
@@ -376,7 +376,7 @@ function GameCard({
                   Value fallers
                 </p>
                 {fallers.length === 0 ? (
-                  <p className="mt-1 text-sm text-ink-muted">Nobody in this game lost value over the week.</p>
+                  <p className="mt-1 text-sm text-ink-muted">Nobody in this game lost value in the days this edition covers.</p>
                 ) : (
                   <ul aria-labelledby={`${anchor}-down`} role="list" className="mt-2 space-y-3">
                     {fallers.map((r) => (

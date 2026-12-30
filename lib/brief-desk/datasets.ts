@@ -29,6 +29,7 @@ import { IDP_PRESETS } from "@/lib/idp/scoring-presets";
 import type { FaabSettings } from "@/lib/faab/types";
 import { calculateFaabRecommendation } from "@/lib/faab/calculate-faab";
 import type { BundleDataset, BundleRelay } from "./types";
+import { weekPhrase, weekTitle } from "./period";
 
 export const DATASET_POSITIONS = ["QB", "RB", "WR", "TE", "K", "DEF"] as const;
 export type DatasetPosition = (typeof DATASET_POSITIONS)[number];
@@ -409,10 +410,10 @@ export function buildTopScorersDataset(
   return {
     id: `top_scorers_${position.toLowerCase()}`,
     kind: "top_scorers",
-    title: `Top ${position} scorers, week ${week} (PPR)`,
+    title: `Top ${position} scorers, ${weekPhrase(week)} (PPR)`,
     columns: ["rank", "player_id", "name", "slug", "position", "team", "week", ...LINE_COLUMNS],
     rows,
-    source_note: `Week ${week} box scores, ranked by PPR points. Half PPR and standard totals are shown beside them.`,
+    source_note: `${weekTitle(week)} box scores, ranked by PPR points. Half PPR and standard totals are shown beside them.`,
     computed_at: computedAt,
   };
 }
@@ -443,7 +444,7 @@ export function buildBoxScoreLinesDataset(
   return {
     id: "box_score_lines",
     kind: "box_score_lines",
-    title: `Week ${week} lines for the players in this edition`,
+    title: `${weekTitle(week)} lines for the players in this edition`,
     columns: [
       "player_id",
       "name",
@@ -455,7 +456,7 @@ export function buildBoxScoreLinesDataset(
       ...(hasDefenders ? IDP_LINE_COLUMNS.filter((c) => c !== "opponent") : []),
     ],
     rows: [...rows, ...defenderRows],
-    source_note: `Week ${week} box scores for the players the period's Relays name. A player missing from the table has no box score for the week.${
+    source_note: `${weekTitle(week)} box scores for the players the period's Relays name. A player missing from the table has no box score for the week.${
       hasDefenders
         ? " Defensive players carry defensive columns only, scored in Sleeper's default IDP scoring; their offensive columns are empty on purpose."
         : ""
@@ -775,7 +776,7 @@ export function buildInjuryTimelineDataset(
     ],
     rows,
     source_note: `Players the period's Relays report as out, out for the season, expected to miss time, doubtful, on injured reserve, on PUP or designated to return, by their newest report. The status is from the report on the date shown. The expected return is the later end of the reported timeline, counted from ${
-      currentWeek === null ? "the report (no week is worked out in the off-season)" : `week ${currentWeek}`
+      currentWeek === null ? "the report (no week is worked out in the off-season)" : weekPhrase(currentWeek)
     }; a player whose report gave no return week is listed without one, and none is guessed.`,
     computed_at: computedAt,
   };
@@ -958,7 +959,7 @@ export function buildWeekStatTilesDataset(input: StatTilesInput): BundleDataset 
       const best = [...lines].filter((l) => l.pts_ppr !== null && players.has(l.player_id)).sort((a, b) => (b.pts_ppr ?? 0) - (a.pts_ppr ?? 0))[0];
       if (best) scorer = `${players.get(best.player_id)!.name}, ${round1(best.pts_ppr)}`;
     }
-    rows.push({ id: "top_scorer", label: `Top PPR scorer${week !== null ? `, week ${week}` : ""}`, value: scorer });
+    rows.push({ id: "top_scorer", label: `Top PPR scorer${week !== null ? `, ${weekPhrase(week)}` : ""}`, value: scorer });
   } else {
     rows.push({
       id: "top_faller",
@@ -978,7 +979,7 @@ export function buildWeekStatTilesDataset(input: StatTilesInput): BundleDataset 
   return {
     id: "week_stat_tiles",
     kind: "week_stat_tiles",
-    title: inSeason && week !== null ? `Week ${week} at a glance` : "The period at a glance",
+    title: inSeason && week !== null ? `${weekTitle(week)} at a glance` : "The period at a glance",
     columns: ["id", "label", "value"],
     rows,
     source_note: `Counts are the period's Relays. ${

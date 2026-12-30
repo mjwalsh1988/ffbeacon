@@ -120,6 +120,35 @@ describe("playoff week reads", () => {
     expect(lines).toMatchObject([{ home_team: "KC", away_team: "BUF", close_game_total: 47.5 }]);
   });
 
+  it("names week 22 for the Super Bowl over the round 4 rows", async () => {
+    vi.mocked(loadAdjustedProjections).mockResolvedValue({ source: "sleeper", byPlayer: new Map(), storedTeams: new Map() } as never);
+    const admin = fakeAdmin({
+      ...tables(),
+      player_stats: [
+        stat("def-kc", 4, { opponent: "BUF", metadata: { stats: { pts_allow: 17 }, date: "2027-02-14" } }),
+        stat("def-buf", 4, { opponent: "KC", metadata: { stats: { pts_allow: 24 }, date: "2027-02-14" } }),
+        stat("wr", 4, { team: "KC" }),
+      ],
+      nfl_game_odds: [
+        { season: 2026, season_type: "post", week: 4, source: "espn", home_team: "KC", away_team: "BUF", metadata: { id: "404" } },
+      ],
+    });
+    const out = await loadGameDatasets(admin, {
+      season: 2026,
+      seasonType: "post",
+      week: 22,
+      periodStart: "2027-02-02T14:00:00.000Z",
+      periodEnd: "2027-02-16T14:00:00.000Z",
+      lines: await loadWeekLines(admin, 2026, "post", 22),
+      results: await loadWeekResults(admin, 2026, "post", 22),
+      formatSlugs: [],
+      computedAt: "2027-02-16T14:00:00.000Z",
+    });
+    expect(out.datasets.week_games.title).toBe("Super Bowl, game by game");
+    expect(out.datasets.week_games.rows).toMatchObject([{ week: 22, away_score: 17, home_score: 24 }]);
+    expect(out.datasets.game_player_lines.source_note).toContain("No projection is published for the Super Bowl.");
+  });
+
   it("builds week 19 game cards, with no projection report when nobody is projected", async () => {
     vi.mocked(loadAdjustedProjections).mockResolvedValue({ source: "sleeper", byPlayer: new Map(), storedTeams: new Map() } as never);
     const admin = fakeAdmin(tables());

@@ -15,6 +15,7 @@ import type { JsonColumn } from "@/lib/json-column";
 import { formatEasternDate } from "@/lib/datetime";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { createAdminClient } from "@/lib/supabase/server";
+import { LAST_POST_SEASON_WEEK } from "@/lib/relays/week";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -158,7 +159,7 @@ function describePeriod(bundle: Bundle): string {
 
 function periodLabel(bundle: Bundle): string {
   const e = bundle.edition;
-  return e.week === null ? `${e.season} off-season period through ${formatEasternDate(e.period_end)}` : `${e.season}, week ${e.week}`;
+  return e.week === null ? `${e.season} off-season period through ${formatEasternDate(e.period_end)}` : `${e.season}, week ${e.week}${e.week === LAST_POST_SEASON_WEEK ? " (Super Bowl)" : ""}`;
 }
 
 type WriteResult = { ok: true; editionId: string } | { ok: false; error: string };

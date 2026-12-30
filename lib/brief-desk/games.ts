@@ -34,6 +34,7 @@
 import { OFFENSE_POSITIONS } from "@/lib/site";
 import type { BundleDataset, BundleWeekResult } from "./types";
 import type { WeekLine } from "./datasets";
+import { weekPhrase, weekTitle } from "./period";
 
 type Row = Record<string, string | number | null>;
 
@@ -283,7 +284,7 @@ export function buildWeekGamesDataset(input: WeekGamesInput): BundleDataset {
   return {
     id: "week_games",
     kind: "week_games",
-    title: `Week ${input.week}, game by game`,
+    title: `${weekTitle(input.week)}, game by game`,
     columns: [
       "game_key", "season", "week", "espn_event_id", "kickoff_at", "away", "home", "away_name", "home_name",
       "away_color", "home_color", "away_score", "home_score", "winner", "combined_points", "provider",
@@ -421,7 +422,7 @@ export function buildGamePlayerLinesDataset(input: GamePlayerLinesInput): Bundle
   return {
     id: "game_player_lines",
     kind: "game_player_lines",
-    title: `Week ${input.week} fantasy lines by game`,
+    title: `${weekTitle(input.week)} fantasy lines by game`,
     columns: [
       "game_key", "player_id", "name", "slug", "position", "team", "sleeper_id", "pts_ppr", "projected",
       "vs_projection", "beat_projection", "stat_line", "pass_yd", "pass_td", "rush_yd", "rush_td", "rec",
@@ -431,7 +432,7 @@ export function buildGamePlayerLinesDataset(input: GamePlayerLinesInput): Bundle
     source_note: `PPR points from the week's box scores. ${
       rows.some((r) => r.projected !== null)
         ? `Projected is the ${input.projectionDisplay} projection published for week ${input.week}, before any FF Beacon adjustment.`
-        : `No projection is published for week ${input.week}.`
+        : `No projection is published for ${weekPhrase(input.week)}.`
     } Value moves are ${formatsNote}, from the last value on or before ${input.periodStart.slice(0, 10)} to the last on or before ${input.periodEnd.slice(0, 10)}.`,
     computed_at: input.computedAt,
   };
@@ -590,7 +591,7 @@ export function buildWeekAwardsDataset(input: WeekAwardsInput): BundleDataset {
   return {
     id: "week_awards",
     kind: "week_awards",
-    title: `Week ${input.week} in numbers`,
+    title: `${weekTitle(input.week)} in numbers`,
     columns: ["id", "label", "value", "detail", "player_id", "name", "slug", "position", "team", "sleeper_id", "game_key"],
     rows,
     source_note: `Built from the game-by-game tables below.${

@@ -121,9 +121,13 @@ export const FAQ_RANGE: [number, number] = [2, 4];
  * In season the recaps on the game cards count toward the total, so the range
  * rose with them (plan section 23). The news sections are shorter than they
  * were; sixteen recaps of roughly 80 words are most of the difference.
+ *
+ * The playoffs have their own minimum: a late round has two games or one, so
+ * 3,000 words means padding.
  */
-export const WORD_RANGES: Record<"in_season" | "off_season", [number, number]> = {
+export const WORD_RANGES: Record<"in_season" | "playoffs" | "off_season", [number, number]> = {
   in_season: [3000, 5500],
+  playoffs: [1500, 5500],
   off_season: [1200, 2500],
 };
 
@@ -412,9 +416,11 @@ export function validateDraft(draft: Draft, ctx: ValidationContext): ValidationR
   }
 
   // Length.
-  const [min, max] = WORD_RANGES[inSeason ? "in_season" : "off_season"];
-  if (words < min) errors.push(`word count ${words} is under the ${inSeason ? "in-season" : "off-season"} minimum of ${min}`);
-  if (words > max) errors.push(`word count ${words} is over the ${inSeason ? "in-season" : "off-season"} maximum of ${max}`);
+  const playoffs = ctx.period.phase === "post";
+  const [min, max] = WORD_RANGES[playoffs ? "playoffs" : inSeason ? "in_season" : "off_season"];
+  const lengthName = playoffs ? "playoff" : inSeason ? "in-season" : "off-season";
+  if (words < min) errors.push(`word count ${words} is under the ${lengthName} minimum of ${min}`);
+  if (words > max) errors.push(`word count ${words} is over the ${lengthName} maximum of ${max}`);
 
   // Missing data goes first, so it is not lost among the other warnings.
   return {

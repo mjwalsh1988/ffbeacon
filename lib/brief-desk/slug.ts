@@ -9,11 +9,14 @@
  * picks one at approval; the provisional slug below only holds the in-review
  * row, which has no public URL.
  *
+ * The last playoff week is the Super Bowl edition and is named for the game:
+ * super-bowl-fantasy-football-news-injuries-{season}.
+ *
  * Pure.
  */
 
 import { formatEasternDate } from "@/lib/datetime";
-import type { RelayPhase } from "@/lib/relays/week";
+import { LAST_POST_SEASON_WEEK, type RelayPhase } from "@/lib/relays/week";
 
 export interface EditionPeriodLike {
   season: string;
@@ -28,6 +31,9 @@ export function suggestedEditionSlug(p: EditionPeriodLike): string {
   if (p.phase === "regular" && p.week !== null) {
     return `week-${p.week}-fantasy-football-news-injuries-${p.season}`;
   }
+  if (p.phase === "post" && p.week === LAST_POST_SEASON_WEEK) {
+    return `super-bowl-fantasy-football-news-injuries-${p.season}`;
+  }
   if (p.phase === "post" && p.week !== null) {
     return `playoffs-week-${p.week}-fantasy-football-news-injuries-${p.season}`;
   }
@@ -40,6 +46,9 @@ export function suggestedEditionSlug(p: EditionPeriodLike): string {
 export function suggestedEditionTitle(p: EditionPeriodLike): string {
   if (p.phase === "regular" && p.week !== null) {
     return `Week ${p.week} Fantasy Football News and Injuries (${p.season})`;
+  }
+  if (p.phase === "post" && p.week === LAST_POST_SEASON_WEEK) {
+    return `Super Bowl Fantasy Football News and Injuries (${p.season})`;
   }
   if (p.phase === "post" && p.week !== null) {
     // 58 characters at week 20; "NFL Playoffs" made it 62, past the 60 the
@@ -56,6 +65,7 @@ export function suggestedEditionTitle(p: EditionPeriodLike): string {
 /** The token an in-season slug must start with. */
 export function requiredSlugPrefix(p: EditionPeriodLike): string | null {
   if (p.phase === "regular" && p.week !== null) return `week-${p.week}-`;
+  if (p.phase === "post" && p.week === LAST_POST_SEASON_WEEK) return "super-bowl-";
   if (p.phase === "post" && p.week !== null) return `playoffs-week-${p.week}-`;
   if (p.phase === "pre" && p.preSeasonWeek !== null) return `preseason-${p.preSeasonWeek}-`;
   return null;

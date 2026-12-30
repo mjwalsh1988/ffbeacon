@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { easternEpoch, easternParts } from "@/lib/relays/eastern-time";
+import { usualSeasonStart } from "@/lib/relays/week";
 import { periodForOffSeasonClose, periodForWeek, resolveCadence } from "./cadence";
 
 const SETTINGS = { enabled: true, offSeasonMonthly: false, runWeekday: 2, runHourEt: 9 };
@@ -101,5 +102,131 @@ describe("overrides", () => {
   it("names an off-season close and rejects a date that is not one", () => {
     expect(periodForOffSeasonClose(STATE, SETTINGS, "2026-07-16")).toMatchObject({ phase: "off" });
     expect(periodForOffSeasonClose(STATE, SETTINGS, "2026-07-10")).toBeNull();
+  });
+});
+
+describe("the playoffs and the two-week Super Bowl edition", () => {
+  const S2026 = { season: "2026", season_type: "post", week: 3, season_start_date: "2026-09-09" };
+  /** Sleeper has already named the next season. */
+  const FLIPPED = { season: "2027", season_type: "off", week: 0, season_start_date: "2027-09-09" };
+  const S2027 = { season: "2027", season_type: "post", week: 3, season_start_date: "2027-09-09" };
+  const at = (y: number, m: number, d: number, h = 12, min = 0) => easternEpoch(y, m, d, h, min);
+  const open = (y: number, m: number, d: number) => new Date(easternEpoch(y, m, d, 9)).toISOString();
+
+  it("runs week 18 and the first three playoff rounds a week at a time", () => {
+    const cases = [
+      [at(2027, 1, 12, 9, 5), 18, "regular", open(2027, 1, 5), open(2027, 1, 12)],
+      [at(2027, 1, 19, 9, 5), 19, "post", open(2027, 1, 12), open(2027, 1, 19)],
+      [at(2027, 1, 26, 9, 5), 20, "post", open(2027, 1, 19), open(2027, 1, 26)],
+      [at(2027, 2, 2, 9, 5), 21, "post", open(2027, 1, 26), open(2027, 2, 2)],
+    ] as const;
+    for (const [now, week, phase, periodStart, periodEnd] of cases) {
+      expect(resolveCadence(S2026, SETTINGS, now).period).toMatchObject({ week, phase, periodStart, periodEnd });
+    }
+  });
+
+  describe.each([
+    ["Sleeper on the season that is ending", S2026],
+    ["Sleeper already on the next season", FLIPPED],
+  ])("%s", (_name, state) => {
+    const run = (now: number) => resolveCadence(state, SETTINGS, now);
+
+    it("offers nothing new on February 9", () => {
+      expect(run(at(2027, 2, 2, 9, 5)).nextClose).toBe(open(2027, 2, 16));
+      for (const now of [at(2027, 2, 9, 9, 5), at(2027, 2, 10), at(2027, 2, 16, 8, 59)]) {
+        const out = run(now);
+        expect(out.period).toMatchObject({ season: "2026", week: 21, periodEnd: open(2027, 2, 2) });
+        expect(out.nextClose).toBe(open(2027, 2, 16));
+      }
+    });
+
+    it("publishes one Super Bowl period on February 16 and keeps it until March 1", () => {
+      const superBowl = {
+        season: "2026",
+        week: 22,
+        phase: "post",
+        periodStart: open(2027, 2, 2),
+        periodEnd: open(2027, 2, 16),
+        suggestedSlug: "super-bowl-fantasy-football-news-injuries-2026",
+      };
+      const first = run(at(2027, 2, 16, 9, 0));
+      expect(first.period).toMatchObject(superBowl);
+      expect(first.nextClose).toBe(open(2027, 3, 1));
+      expect(run(at(2027, 2, 23)).period).toMatchObject(superBowl);
+      expect(run(at(2027, 3, 1, 8, 59)).period).toMatchObject(superBowl);
+    });
+
+    it("starts the off-season where the Super Bowl period ended", () => {
+      // The off-season label is unchanged: the season Sleeper names, or the calendar year after March.
+      expect(run(at(2027, 3, 2)).period).toMatchObject({
+        season: state === FLIPPED ? "2027" : "2026",
+        phase: "off",
+        week: null,
+        periodStart: open(2027, 2, 16),
+        periodEnd: open(2027, 3, 1),
+      });
+      expect(run(at(2027, 3, 16)).period).toMatchObject({ phase: "off", periodStart: open(2027, 3, 1), periodEnd: open(2027, 3, 16) });
+    });
+  });
+
+  it("follows the same rule a season later", () => {
+    const run = (now: number) => resolveCadence(S2027, SETTINGS, now).period;
+    expect(run(at(2028, 2, 8, 9, 5))).toMatchObject({ week: 21 });
+    expect(run(at(2028, 2, 15, 9, 5))).toMatchObject({ season: "2027", week: 22 });
+    expect(run(at(2028, 3, 7))).toMatchObject({ phase: "off", periodStart: open(2028, 2, 15), periodEnd: open(2028, 3, 1) });
+  });
+
+  it("keeps the overrides in step", () => {
+    expect(periodForWeek(S2026, SETTINGS, 22)).toMatchObject({ periodStart: open(2027, 2, 2), periodEnd: open(2027, 2, 16) });
+    for (const state of [S2026, FLIPPED]) {
+      expect(periodForOffSeasonClose(state, SETTINGS, "2027-02-01")).toBeNull();
+      expect(periodForOffSeasonClose(state, SETTINGS, "2027-02-16")).toBeNull();
+      expect(periodForOffSeasonClose(state, SETTINGS, "2027-03-01")).toMatchObject({ periodStart: open(2027, 2, 16) });
+    }
+  });
+});
+
+describe("the Super Bowl edition when Sleeper's state is incomplete", () => {
+  it.each([
+    ["the next season, off, no start date", { season: "2027", season_type: "off", season_start_date: null }],
+    ["the ending season, off, no start date", { season: "2026", season_type: "off", season_start_date: null }],
+    ["the season value moved before the date", { season: "2027", season_type: "off", season_start_date: "2026-09-09" }],
+  ])("is still offered and named for 2026: %s", (_name, state) => {
+    const out = resolveCadence(state, SETTINGS, easternEpoch(2027, 2, 16, 9, 5));
+    expect(out.period).toMatchObject({
+      season: "2026",
+      week: 22,
+      phase: "post",
+      suggestedSlug: "super-bowl-fantasy-football-news-injuries-2026",
+      suggestedTitle: "Super Bowl Fantasy Football News and Injuries (2026)",
+    });
+  });
+});
+
+describe("every edition from 2026 through 2032", () => {
+  it.each([
+    ["twice a month off-season", SETTINGS],
+    ["monthly off-season", { ...SETTINGS, offSeasonMonthly: true }],
+  ])("has a length and starts where the last one ended: %s", (_name, settings) => {
+    const bad: string[] = [];
+    let last: { periodStart: string; periodEnd: string } | null = null;
+    let count = 0;
+    for (let day = Date.UTC(2026, 0, 1); day < Date.UTC(2033, 0, 1); day += 86_400_000) {
+      const d = new Date(day);
+      // Sleeper names the new season from March.
+      const season = d.getUTCMonth() >= 2 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+      const state = { season: String(season), season_type: "off", season_start_date: usualSeasonStart(season) };
+      const at = easternEpoch(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), 9, 5);
+      const offered: { periodStart: string; periodEnd: string } = resolveCadence(state, settings, at).period!;
+      const periodStart = offered.periodStart;
+      const periodEnd = offered.periodEnd;
+      if (last !== null && periodEnd === last.periodEnd && periodStart === last.periodStart) continue;
+      if (periodStart >= periodEnd) bad.push(`empty: ${periodStart} to ${periodEnd}`);
+      if (last && periodStart !== last.periodEnd) bad.push(`after ${last.periodEnd} comes ${periodStart} to ${periodEnd}`);
+      last = { periodStart, periodEnd };
+      count += 1;
+    }
+    expect(bad).toEqual([]);
+    expect(count).toBeGreaterThan(200);
   });
 });

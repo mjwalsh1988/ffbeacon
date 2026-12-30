@@ -223,6 +223,37 @@ describe("validateDraft", () => {
   });
 });
 
+describe("the word limits by phase", () => {
+  const lengthErrors = (draft: Draft, phase: "pre" | "regular" | "post") =>
+    validateDraft(draft, { ...CTX, period: { ...PERIOD, phase } }).errors.filter((e) => e.startsWith("word count"));
+
+  /** The good draft with each section cut to n sentences, about nine words each. */
+  const sized = (n: number) => {
+    const d = goodDraft();
+    for (const s of d.sections) s.body_md = para(n);
+    return d;
+  };
+
+  it("lets a playoff edition run shorter than an in-season one", () => {
+    const d = sized(60);
+    const words = validateDraft(d, CTX).word_count;
+    expect(words).toBeGreaterThanOrEqual(1500);
+    expect(words).toBeLessThan(3000);
+    expect(lengthErrors(d, "post")).toEqual([]);
+    expect(lengthErrors(d, "regular")).toEqual([`word count ${words} is under the in-season minimum of 3000`]);
+    expect(lengthErrors(d, "pre")).toEqual([`word count ${words} is under the in-season minimum of 3000`]);
+  });
+
+  it("names the playoff limits", () => {
+    const short = sized(10);
+    const words = validateDraft(short, CTX).word_count;
+    expect(lengthErrors(short, "post")).toEqual([`word count ${words} is under the playoff minimum of 1500`]);
+    const long = sized(300);
+    const many = validateDraft(long, CTX).word_count;
+    expect(lengthErrors(long, "post")).toEqual([`word count ${many} is over the playoff maximum of 5500`]);
+  });
+});
+
 describe("a week whose game data is missing", () => {
   const run = (extra: Partial<ValidationContext>) => validateDraft(goodDraft(), { ...CTX, ...extra });
 

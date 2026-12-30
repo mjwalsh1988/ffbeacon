@@ -26,6 +26,16 @@ describe("suggested edition slug and title", () => {
     ).toBe("preseason-3-weeks-to-kickoff-fantasy-football-news-2026");
   });
 
+  it("names week 22 for the Super Bowl and leaves week 21 alone", () => {
+    const p = { season: "2026", week: 22, phase: "post" as const, preSeasonWeek: null, periodEnd: END };
+    expect(suggestedEditionSlug(p)).toBe("super-bowl-fantasy-football-news-injuries-2026");
+    expect(suggestedEditionTitle(p)).toBe("Super Bowl Fantasy Football News and Injuries (2026)");
+    expect(suggestedEditionTitle(p).length).toBeLessThanOrEqual(60);
+    expect(requiredSlugPrefix(p)).toBe("super-bowl-");
+    expect(suggestedEditionSlug({ ...p, week: 21 })).toBe("playoffs-week-21-fantasy-football-news-injuries-2026");
+    expect(requiredSlugPrefix({ ...p, week: 21 })).toBe("playoffs-week-21-");
+  });
+
   it("gives an off-season period a provisional dated slug and no required prefix", () => {
     const p = { season: "2026", week: null, phase: "off" as const, preSeasonWeek: null, periodEnd: "2026-07-16T13:00:00.000Z" };
     expect(suggestedEditionSlug(p)).toBe("offseason-fantasy-football-news-2026-07-16");

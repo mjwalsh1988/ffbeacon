@@ -29,8 +29,13 @@ export const WEEK_CLOSE_HOUR_ET = 9;
 
 /** How many regular-season weeks the NFL plays. */
 export const REGULAR_SEASON_WEEKS = 18;
-/** Weeks 19 to 22 are the playoffs through the Super Bowl. */
+/**
+ * Weeks 19 to 21 are the first three playoff rounds. Week 22 is the Super Bowl
+ * and covers two calendar weeks.
+ */
 export const LAST_POST_SEASON_WEEK = 22;
+/** The Super Bowl is played two weeks after the conference championships, so week 22 is two calendar weeks long and closes when this window opens. */
+export const POST_SEASON_CLOSE_INDEX = LAST_POST_SEASON_WEEK + 2;
 /** How many weeks before kickoff the pre-season phase begins. */
 export const PRE_SEASON_WEEKS = 6;
 
@@ -135,6 +140,40 @@ export function seasonWeekOneOpen(
   return seasonWeekOpen(seasonStartDate, 1, boundary);
 }
 
+/** The Thursday after Labor Day. Only its Tuesday matters, and that holds when the league opens on the Wednesday. */
+export function usualSeasonStart(year: number): string {
+  const firstWeekday = new Date(Date.UTC(year, 8, 1)).getUTCDay();
+  const laborDay = 1 + ((8 - firstWeekday) % 7);
+  return `${year}-09-${String(laborDay + 3).padStart(2, "0")}`;
+}
+
+/**
+ * Sleeper's state with a season and a start date that agree. When it says "off" and sends no
+ * date, the usual one stands in, so the season that is ending can still be found. When its season
+ * value moves before its date does, the date names the season being played.
+ */
+export function calendarState<T extends NflStateLike>(state: T): T {
+  const year = Number(state.season);
+  if (!Number.isInteger(year) || year <= 0) return state;
+  if (!state.season_start_date) {
+    return state.season_type === "off" ? { ...state, season_start_date: usualSeasonStart(year) } : state;
+  }
+  const dated = parseCalendarDate(state.season_start_date)?.year;
+  return dated === undefined || dated === year ? state : { ...state, season: String(dated) };
+}
+
+/**
+ * The state of the season an instant falls in. Sleeper may name the next season as soon as the
+ * Super Bowl is over; until that season's pre-season opens, the calendar is still the last one's.
+ */
+export function coveringSeason<T extends NflStateLike>(state: T, at: number, boundary: WeekBoundary = DEFAULT_WEEK_BOUNDARY): T {
+  const base = calendarState(state);
+  const own = base.season_start_date ? seasonWeekIndexAt(base.season_start_date, at, boundary) : null;
+  const year = Number(base.season);
+  if (own === null || own >= 1 - PRE_SEASON_WEEKS || !Number.isInteger(year)) return base;
+  return { ...base, season: String(year - 1), season_start_date: usualSeasonStart(year - 1) };
+}
+
 /**
  * Assign a season, phase and week to a post.
  *
@@ -154,11 +193,25 @@ export function assignRelayWeek(
     ? (state?.season ?? "")
     : seasonForInstant(posted);
 
-  const startDate = state?.season_start_date ?? null;
+  const base = state ? calendarState(state) : null;
+  const startDate = base?.season_start_date ?? null;
   const weekOneOpen = startDate ? seasonWeekOneOpen(startDate, boundary) : null;
 
   if (startDate && weekOneOpen !== null && !Number.isNaN(posted)) {
-    const season = state?.season && sameSeasonWindow(posted, weekOneOpen) ? state.season : fallbackSeason;
+    // Sleeper may already name the next season while this one is still ending.
+    const cal = coveringSeason(base!, posted, boundary);
+    if (cal !== base) {
+      const m = seasonWeekIndexAt(cal.season_start_date!, posted, boundary) as number;
+      if (m >= 1 && m < POST_SEASON_CLOSE_INDEX) {
+        return {
+          season: cal.season,
+          week: Math.min(m, LAST_POST_SEASON_WEEK),
+          phase: m <= REGULAR_SEASON_WEEKS ? "regular" : "post",
+          preSeasonWeek: null,
+        };
+      }
+    }
+    const season = base?.season && sameSeasonWindow(posted, weekOneOpen) ? base.season : fallbackSeason;
     const n = seasonWeekIndexAt(startDate, posted, boundary) as number;
     if (n <= 0) {
       if (n >= 1 - PRE_SEASON_WEEKS) {
@@ -169,8 +222,8 @@ export function assignRelayWeek(
     if (n <= REGULAR_SEASON_WEEKS) {
       return { season, week: n, phase: "regular", preSeasonWeek: null };
     }
-    if (n <= LAST_POST_SEASON_WEEK) {
-      return { season, week: n, phase: "post", preSeasonWeek: null };
+    if (n < POST_SEASON_CLOSE_INDEX) {
+      return { season, week: Math.min(n, LAST_POST_SEASON_WEEK), phase: "post", preSeasonWeek: null };
     }
     return { season, week: null, phase: "off", preSeasonWeek: null };
   }

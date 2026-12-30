@@ -46,7 +46,7 @@ import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { parseRelayFacts } from "@/lib/relays/types";
-import type { NflStateLike } from "@/lib/relays/week";
+import { coveringSeason, type NflStateLike } from "@/lib/relays/week";
 import { getNflState } from "@/lib/sleeper";
 import { describeSource, getActiveFormatsStrict, getAvailableSourcesStrict, resolveSourceForFormat } from "@/lib/source";
 import { logBeaconBrief } from "@/lib/beacon-brief/ai";
@@ -130,9 +130,19 @@ function toStateLike(state: Awaited<ReturnType<typeof getNflState>>): NflStateLi
 }
 
 /** The period an override names, or null when it names nothing real. */
-function periodForOverride(state: NflStateLike, settings: BriefDeskSettings, override: BundleOverride): EditionPeriod | null {
+function periodForOverride(
+  state: NflStateLike,
+  settings: BriefDeskSettings,
+  override: BundleOverride,
+  now: Date,
+): EditionPeriod | null {
+  if ("week" in override) {
+    // A week of the season that is ending stays nameable after Sleeper moves on.
+    const cal = coveringSeason(state, now.getTime(), { runWeekday: settings.runWeekday, runHourEt: settings.runHourEt });
+    if (override.season !== cal.season) return null;
+    return periodForWeek(cal, settings, override.week);
+  }
   if (override.season !== state.season) return null;
-  if ("week" in override) return periodForWeek(state, settings, override.week);
   return periodForOffSeasonClose(state, settings, override.periodEnd);
 }
 
@@ -143,7 +153,8 @@ async function loadPeriodEditions(admin: Admin, period: EditionPeriod): Promise<
   const { data: editions, error: editionsError } = await admin
     .from("brief_editions")
     .select("id, article_id, review_notes, reviewed_at, draft_payload, created_at")
-    .eq("season", period.season)
+    // Each close is one instant. The season label can change after an edition
+    // is filed, so it is not part of the match.
     .eq("period_end", period.periodEnd)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -869,7 +880,7 @@ export async function buildBundle(
   if (override) {
     if (!settings.enabled) return { due: false, reason: cadence.reason, next_close: cadence.nextClose, next_period: null };
     if (!state) return { due: false, reason: cadence.reason, next_close: null, next_period: null };
-    period = periodForOverride(state, settings, override);
+    period = periodForOverride(state, settings, override, now);
     if (!period) {
       return { due: false, reason: "the override names no period this season", next_close: cadence.nextClose, next_period: cadence.period };
     }

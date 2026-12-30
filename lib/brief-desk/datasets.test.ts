@@ -401,6 +401,13 @@ describe("injury timeline", () => {
     expect(d.rows[1]).toMatchObject({ availability: "ir", expected_return_week: null, no_timeline: "yes", timeline_class: "none" });
   });
 
+  it("names the Super Bowl in the footnote in place of week 22", () => {
+    const d = buildInjuryTimelineDataset(relays, players, 22, AT);
+    expect(d.source_note).toContain("counted from the Super Bowl;");
+    expect(d.source_note).not.toContain("week 22");
+    expect(buildInjuryTimelineDataset(relays, players, 21, AT).source_note).toContain("counted from week 21;");
+  });
+
   it("does no week arithmetic off-season", () => {
     const d = buildInjuryTimelineDataset(relays, players, null, AT);
     expect(d.rows[0]).toMatchObject({ weeks_max: 6, expected_return_week: null });

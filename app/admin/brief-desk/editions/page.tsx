@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { createAdminClient } from "@/lib/supabase/server";
 import { BriefDeskPageShell } from "@/components/admin/brief-desk-page-shell";
 import { formatEastern } from "@/lib/datetime";
+import { LAST_POST_SEASON_WEEK } from "@/lib/relays/week";
 
 export const metadata: Metadata = { title: "Editions" };
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 function periodLabel(e: { season: string; week: number | null; period_start: string; period_end: string }): string {
-  if (e.week !== null) return `${e.season} week ${e.week}`;
+  if (e.week !== null) return `${e.season} week ${e.week}${e.week === LAST_POST_SEASON_WEEK ? " (Super Bowl)" : ""}`;
   return `${e.season} off-season, ${formatEastern(e.period_start)} to ${formatEastern(e.period_end)}`;
 }
 

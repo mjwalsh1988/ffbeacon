@@ -7,6 +7,17 @@
  */
 
 import { formatEasternDate, formatEasternShortDate } from "@/lib/datetime";
+import { LAST_POST_SEASON_WEEK } from "@/lib/relays/week";
+
+/** "Week 19" at the start of a label; the last playoff week is the Super Bowl. */
+export function weekTitle(week: number): string {
+  return week === LAST_POST_SEASON_WEEK ? "Super Bowl" : `Week ${week}`;
+}
+
+/** "week 19" inside a sentence. */
+export function weekPhrase(week: number): string {
+  return week === LAST_POST_SEASON_WEEK ? "the Super Bowl" : `week ${week}`;
+}
 
 /** "Sep 9 to Sep 15, 2026", or both dates in full when the year changes. */
 export function formatPeriod(start: string | null | undefined, end: string | null | undefined): string | null {
@@ -44,7 +55,7 @@ export function isEditionPhase(value: unknown): value is EditionPhase {
  * none, and the week column alone is still the best answer for those.
  */
 export function periodLabel(week: number | null | undefined, phase?: string | null): string {
-  if (typeof week === "number") return `Week ${week}`;
+  if (typeof week === "number") return weekTitle(week);
   if (phase === "pre") return "Pre-season";
   return "Off-season";
 }

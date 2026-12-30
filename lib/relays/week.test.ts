@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { assignRelayWeek, seasonForInstant, seasonWeekOneOpen, seasonWeekOpen } from "./week";
+import {
+  assignRelayWeek,
+  coveringSeason,
+  seasonForInstant,
+  seasonWeekOneOpen,
+  seasonWeekOpen,
+  usualSeasonStart,
+} from "./week";
 import { easternEpoch, easternParts } from "./eastern-time";
 
 // The 2026 season kicks off Thursday 2026-09-10 (Sleeper season_start_date).
@@ -141,5 +148,49 @@ describe("assignRelayWeek without a start date", () => {
 
   it("derives the season from the date when the state is missing entirely", () => {
     expect(assignRelayWeek(null, "2026-07-01T12:00:00Z").season).toBe("2026");
+  });
+});
+
+describe("the two-week Super Bowl week", () => {
+  const S2026 = { season: "2026", season_type: "post", week: 4, season_start_date: "2026-09-09" };
+  const FLIPPED = { season: "2027", season_type: "off", week: 0, season_start_date: "2027-09-09" };
+
+  it.each([
+    ["Sleeper on the season that is ending", S2026],
+    ["Sleeper already on the next season", FLIPPED],
+  ])("files both weeks under week 22: %s", (_name, state) => {
+    const superBowl = { season: "2026", week: 22, phase: "post", preSeasonWeek: null };
+    expect(assignRelayWeek(state, easternEpoch(2027, 2, 12, 12))).toEqual(superBowl);
+    expect(assignRelayWeek(state, easternEpoch(2027, 2, 16, 8, 59))).toEqual(superBowl);
+    expect(assignRelayWeek(state, easternEpoch(2027, 2, 16, 9, 0))).toEqual({
+      season: "2026",
+      week: null,
+      phase: "off",
+      preSeasonWeek: null,
+    });
+  });
+
+  it("finds the usual Thursday after Labor Day", () => {
+    expect([2024, 2025, 2027].map(usualSeasonStart)).toEqual(["2024-09-05", "2025-09-04", "2027-09-09"]);
+  });
+
+  it("leaves the state alone in season", () => {
+    expect(coveringSeason(S2026, easternEpoch(2026, 10, 1, 12))).toBe(S2026);
+    expect(coveringSeason(S2026, easternEpoch(2027, 2, 12, 12))).toBe(S2026);
+  });
+});
+
+describe("a Super Bowl post when Sleeper's state is incomplete", () => {
+  it.each([
+    ["no start date, next season", { season: "2027", season_type: "off", season_start_date: null }],
+    ["no start date, ending season", { season: "2026", season_type: "off", season_start_date: null }],
+    ["the season value moved before the date", { season: "2027", season_type: "off", season_start_date: "2026-09-09" }],
+  ])("is week 22 of 2026: %s", (_name, state) => {
+    expect(assignRelayWeek(state, easternEpoch(2027, 2, 12, 12))).toEqual({
+      season: "2026",
+      week: 22,
+      phase: "post",
+      preSeasonWeek: null,
+    });
   });
 });

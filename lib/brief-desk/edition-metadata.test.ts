@@ -110,6 +110,8 @@ describe("period", () => {
 
   it("names the period and the formats", () => {
     expect(periodChipLabel("2026", 2)).toBe("Week 2, 2026");
+    expect(periodChipLabel("2026", 21, "post")).toBe("Week 21, 2026");
+    expect(periodChipLabel("2026", 22, "post")).toBe("Super Bowl, 2026");
     expect(periodChipLabel("2026", null)).toBe("Off-season, 2026");
     expect(formatsPhrase([{ display: "A" }, { display: "B" }])).toBe("A and B");
     expect(formatsPhrase([])).toBeNull();
