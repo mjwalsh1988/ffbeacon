@@ -228,6 +228,15 @@ function nextGameShare(
   return aIdle ? 0 : 1;
 }
 
+/**
+ * The role to score. Null for a player who is not playing, and Health already
+ * counts his absence. It usually moves him down the chart, and we cannot tell a
+ * displaced slot from a real one. Some still hold the Starter slot; their cell
+ * shows the status and no role, so none is scored for them either.
+ */
+const scoredRole = (side: MetricSide) =>
+  notPlayingWords(side.player.injuryStatus) ? null : side.player.depthRole;
+
 export const METRICS: Metric[] = [
   /* ---------------------------------------------------------------- */
   /* Market                                                            */
@@ -350,8 +359,8 @@ export const METRICS: Metric[] = [
     share: (a, b, lens) =>
       anyUnconfirmed([a, b], lens)
         ? null
-        : shareHigh(roleWeight(a.player.depthRole), roleWeight(b.player.depthRole)),
-    scalar: (s, lens) => (unconfirmed(s, lens) ? null : roleWeight(s.player.depthRole)),
+        : shareHigh(roleWeight(scoredRole(a)), roleWeight(scoredRole(b))),
+    scalar: (s, lens) => (unconfirmed(s, lens) ? null : roleWeight(scoredRole(s))),
     weights: { dynasty: 0.03, "win-now": 0.08, "this-week": 0.12 },
   },
   {

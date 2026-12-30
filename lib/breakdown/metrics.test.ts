@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { METRICS } from "./metrics";
 import { makeSide } from "./_test-kit";
+import { roleWeight } from "./scoring";
 
 /**
  * scalar() exists so computeGroupEdge can rank N sides without calling share()
@@ -250,6 +251,24 @@ describe("the depth chart slot", () => {
     expect(row.note!(at("IR"))).toBeUndefined();
     expect(row.note!(at())).toBe("Depth chart slot 4");
     expect(row.note!(at("Questionable"))).toBe("Depth chart slot 4");
+  });
+
+  it.each(["Out", "IR", "PUP", "NA", "DNR", "Sus", "COV"])(
+    "is not scored for a player listed %s, in any lens",
+    (status) => {
+      for (const lens of ["dynasty", "win-now", "this-week"] as const) {
+        expect(row.scalar!(at(status), lens)).toBeNull();
+        expect(row.share(at(status), at(), lens)).toBeNull();
+        expect(row.share(at(), at(status), lens)).toBeNull();
+      }
+    },
+  );
+
+  it("is still scored for Questionable, Doubtful and no status", () => {
+    for (const status of ["Questionable", "Doubtful", undefined]) {
+      expect(row.scalar!(at(status), "win-now")).toBe(roleWeight("Depth Piece"));
+      expect(row.share(at(status), at(), "win-now")).toBe(0.5);
+    }
   });
 
   it("follows the status for a Questionable player who is not confirmed", () => {

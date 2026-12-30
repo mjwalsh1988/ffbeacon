@@ -37,6 +37,41 @@ function render(sides: MetricSide[]) {
   );
 }
 
+describe("an Opportunity row that is not counted for one player", () => {
+  const NOTE = 'Context only<span class="sr-only">, not counted toward the verdict</span>';
+  const role = (name: string, depthRole: string, injuryStatus?: string) =>
+    makeSide({ name, value: 5000, depthRole, injuryStatus });
+
+  /** The Opportunity row's cells in the wide table. */
+  function cells(sides: MetricSide[]) {
+    const row = render(sides)
+      .split("<tr>")
+      .find((r) => r.includes(">Opportunity<"))!;
+    return row.split("<td").slice(1);
+  }
+
+  it("says so on the unavailable player's cell in a group, in both layouts", () => {
+    const sides = [role("Alpha", "Starter"), role("Bravo", "Starter", "IR"), role("Charlie", "Backup")];
+    const [a, b, c] = cells(sides);
+    expect(b).toContain("On injured reserve");
+    expect(b).toContain(NOTE);
+    expect(a).not.toContain("Context only");
+    expect(c).not.toContain("Context only");
+    // The phone block for this row, up to the next category's block.
+    const phone = render(sides)
+      .split("sm:hidden")[1]
+      .split(">Opportunity</p>")[1]
+      .split(">Health</p>")[0];
+    expect(phone.split(NOTE)).toHaveLength(2);
+  });
+
+  it("leaves a pair to the row header, which already says it", () => {
+    for (const cell of cells([role("Alpha", "Starter"), role("Bravo", "Starter", "IR")])) {
+      expect(cell).not.toContain("Context only");
+    }
+  });
+});
+
 describe("in-progress finish mark", () => {
   it("is defined only for a season still being played", () => {
     const production = METRIC_BY_KEY.get("production")!;

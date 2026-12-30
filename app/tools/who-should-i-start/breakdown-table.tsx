@@ -29,6 +29,7 @@
 import { BeaconValue } from "@/components/beacon-value-icon";
 import { METRICS, type MetricSide } from "@/lib/breakdown/metrics";
 import type { GroupEdge } from "@/lib/beacon-breakdown";
+import { notPlayingWords } from "@/lib/injury-reserve";
 import { InProgressMark } from "./in-progress-mark";
 
 export function BreakdownTable({
@@ -53,6 +54,13 @@ export function BreakdownTable({
         note: metric.note?.(side, edge.lens),
         mark: metric.mark?.(side),
         isBest: contribution?.isBest ?? false,
+        // The row can count for the others and not for a player who is not
+        // playing (lib/breakdown/metrics.ts), so his cell says so itself.
+        notCounted:
+          metric.key === "opportunity" &&
+          !contribution &&
+          notPlayingWords(side.player.injuryStatus) !== null &&
+          edge.sides.some((s) => s.contributions.some((c) => c.key === metric.key)),
       };
     });
     // Renormalized weight can differ slightly per side (each side renormalizes
@@ -135,6 +143,7 @@ export function BreakdownTable({
                       note={cell.note}
                       mark={cell.mark}
                       isBest={cell.isBest && !isEven}
+                      notCounted={cell.notCounted}
                       valueIsBeacon={Boolean(metric.isBeaconValue) && valueIsBeacon}
                     />
                   </td>
@@ -183,6 +192,7 @@ export function BreakdownTable({
                   note={cell.note}
                   mark={cell.mark}
                   isBest={cell.isBest && !isEven}
+                  notCounted={cell.notCounted}
                   valueIsBeacon={Boolean(metric.isBeaconValue) && valueIsBeacon}
                 />
               ))}
@@ -221,12 +231,22 @@ function Figure({
   );
 }
 
+/** The row header's own words for a figure that does not count, on one cell. */
+function NotCounted() {
+  return (
+    <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-subtle">
+      Context only<span className="sr-only">, not counted toward the verdict</span>
+    </p>
+  );
+}
+
 function Cell({
   playerName,
   display,
   note,
   mark,
   isBest,
+  notCounted,
   valueIsBeacon,
 }: {
   playerName: string;
@@ -234,6 +254,7 @@ function Cell({
   note?: string;
   mark?: string;
   isBest: boolean;
+  notCounted: boolean;
   valueIsBeacon: boolean;
 }) {
   const showBeacon = valueIsBeacon && display !== "-";
@@ -251,6 +272,7 @@ function Cell({
         </span>
       )}
       {note && <p className="text-[11px] text-ink-subtle">{note}</p>}
+      {notCounted && <NotCounted />}
     </div>
   );
 }
@@ -261,6 +283,7 @@ function MobileCell({
   note,
   mark,
   isBest,
+  notCounted,
   valueIsBeacon,
 }: {
   playerName: string;
@@ -268,6 +291,7 @@ function MobileCell({
   note?: string;
   mark?: string;
   isBest: boolean;
+  notCounted: boolean;
   valueIsBeacon: boolean;
 }) {
   const showBeacon = valueIsBeacon && display !== "-";
@@ -290,6 +314,7 @@ function MobileCell({
         </span>
       )}
       {note && <p className="text-[11px] text-ink-subtle">{note}</p>}
+      {notCounted && <NotCounted />}
     </div>
   );
 }

@@ -726,11 +726,48 @@ describe("a status not confirmed for this week", () => {
     }
   });
 
-  it("still scores both rows for a player who is not pending", () => {
+  it.each(["dynasty", "win-now"] as const)(
+    "does not score the depth slot of a pending player listed Out, %s",
+    (lens) => {
+      const { edge, rows } = computeEdge(pending, healthy, lens, false);
+      expect(edge.contributions.map((c) => c.key)).not.toContain("opportunity");
+      expect(rows.find((r) => r.key === "opportunity")).toMatchObject({
+        share: null,
+        weight: 0,
+        winner: "na",
+        aDisplay: "Listed as out",
+      });
+      const group = computeGroupEdge([pending, healthy, doubtful], lens);
+      expect(group.sides[0].contributions.map((c) => c.key)).not.toContain("opportunity");
+    },
+  );
+
+  it("scores Health but not the depth slot for a player who is out and not pending", () => {
     const { edge, rows } = computeEdge(tagged, healthy, "this-week", false);
     const keys = edge.contributions.map((c) => c.key);
-    for (const key of LEFT_OUT) expect(keys).toContain(key);
+    expect(keys).toContain("health");
+    expect(keys).not.toContain("opportunity");
     expect(rows.find((r) => r.key === "health")!.share).toBeCloseTo(0.05 / 1.05, 10);
+    expect(rows.find((r) => r.key === "opportunity")).toMatchObject({
+      share: null,
+      weight: 0,
+      winner: "na",
+      aDisplay: "Listed as out",
+      bDisplay: "Starter",
+    });
     expect(edge.basis).toContain("health");
   });
+
+  it.each(["dynasty", "win-now", "this-week"] as const)(
+    "gives a player on IR no Opportunity score and no Best badge in a group, %s",
+    (lens) => {
+      const out = full("Stashed", { injuryStatus: "IR", depthRole: "Starter" });
+      const backup = full("Second", { depthRole: "Backup" });
+      const group = computeGroupEdge([healthy, out, backup], lens);
+      const found = group.sides.map((s) => s.contributions.find((c) => c.key === "opportunity"));
+      expect(found[0]).toMatchObject({ isBest: true });
+      expect(found[1]).toBeUndefined();
+      expect(found[2]).toMatchObject({ isBest: false });
+    },
+  );
 });
