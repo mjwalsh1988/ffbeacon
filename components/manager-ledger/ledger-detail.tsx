@@ -26,6 +26,7 @@
  */
 
 import type { LedgerViewTeam } from "@/lib/league-manager-ledger-data";
+import { setScoreWeeksNote } from "@/lib/matchup-score";
 import {
   games,
   pct,
@@ -132,6 +133,7 @@ export function LedgerDetail({
     (w) => w.outcome === "loss" && w.bestLineupOutcome === "win",
   );
   const hasMedian = team.weeks.some((w) => w.medianOutcome !== undefined);
+  const setNote = setScoreWeeksNote(team.weeks.filter((w) => w.scoreOverridden).map((w) => w.week));
   const outcomeWord = (outcome: "win" | "loss" | "tie" | null | undefined): string =>
     outcome === "win" ? words.win : outcome === "loss" ? words.loss : outcome === "tie" ? "Tied" : "No game";
 
@@ -310,6 +312,9 @@ export function LedgerDetail({
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">
                 Each swap is priced against the lineup as it stood, so swaps do not add up.
               </p>
+            ) : null}
+            {setNote !== null ? (
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">{setNote}</p>
             ) : null}
             {hasMedian ? (
               <p className="mt-1 text-sm leading-relaxed text-ink-muted">

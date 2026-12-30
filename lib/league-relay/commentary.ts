@@ -375,6 +375,8 @@ export function playerLines(
   name: string,
   result: "won" | "lost" | "tied",
   margin: number,
+  /** A commissioner set a score in this game, so no miss decided it. */
+  scoreSet = false,
 ): string[] {
   const lines: string[] = [];
   const hero = overPerformer(side);
@@ -414,7 +416,7 @@ export function playerLines(
       margin: pts(margin),
     };
     if (bust.actual < ZERO_LINE) return say(voice, ZERO_LINES, vars);
-    if (result === "lost" && miss > margin) return say(voice, BUST_COST_GAME, vars);
+    if (!scoreSet && result === "lost" && miss > margin) return say(voice, BUST_COST_GAME, vars);
     return say(voice, result === "won" ? BUST_ON_WINNER : BUST_ON_LOSER, vars);
   };
 
@@ -529,6 +531,8 @@ export function oddityLines(
     }
   }
   for (const { side, name, result } of sides) {
+    // A set score says nothing about how the team did against its projection.
+    if (side.scoreOverridden) continue;
     if (side.actualTotal === null || side.projectedTotal === null) continue;
     const swing = side.actualTotal - side.projectedTotal;
     const vars = {

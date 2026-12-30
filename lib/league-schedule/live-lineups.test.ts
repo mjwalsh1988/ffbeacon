@@ -65,6 +65,13 @@ describe("which copy of the lineups is used once games begin", () => {
     expect(sleeper.get).not.toHaveBeenCalled();
   });
 
+  it("shows the commissioner's override, rounded", async () => {
+    sleeper.get.mockResolvedValue([
+      { roster_id: 1, matchup_id: 2, points: 5, custom_points: 88.41000366210938 },
+    ]);
+    expect((await load([], NOW - 60 * MINUTE))?.[0].points).toBe(88.41);
+  });
+
   it("falls back to a stored copy only when it is from after the kickoff", async () => {
     sleeper.get.mockResolvedValue(null);
     expect(startersOf(await load([stored(30)], NOW - 60 * MINUTE))).toEqual(["stored"]);

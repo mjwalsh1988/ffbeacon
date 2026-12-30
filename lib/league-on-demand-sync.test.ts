@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/league-pulse", async (importOriginal) => ({
   captureIsOwed: (await importOriginal<typeof import("@/lib/league-pulse")>()).captureIsOwed,
+  scoresAreMissing: (await importOriginal<typeof import("@/lib/league-pulse")>()).scoresAreMissing,
   readCaptureState: vi.fn(async () => null),
   isLeaguePulseFresh: vi.fn(() => false),
   pulseLeagueCore: vi.fn(),
-  pulseLeagueDerived: vi.fn(async () => ({ transactions: 0 })),
+  pulseLeagueDerived: vi.fn(async () => ({ transactions: 0, scoresFailed: false })),
 }));
 
 vi.mock("@/lib/rate-limit-claim", () => ({
@@ -323,5 +324,55 @@ describe("refreshStaleLeagues, what it could not bring up to date", () => {
     } as never;
     const result = await refreshStaleLeagues(admin, ["L1"], { derived: false, max: 5, concurrency: 1 });
     expect(result.checkFailed).toBe(true);
+  });
+});
+
+describe("syncLeagueOnDemand when the scores did not come back", () => {
+  it("is a temporary failure, not a sync that worked", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: true,
+      leagueRowId: "row",
+      sleeperLeagueId: "L1",
+      season: 2026,
+      cached: false,
+      counts: { rosters: 0, users: 0 },
+      league: null,
+    });
+    vi.mocked(pulseLeagueDerived).mockResolvedValueOnce({ transactions: 0, scoresFailed: true });
+    const outcome = await syncLeagueOnDemand(fakeAdmin(null), "L1", "user:u1");
+    expect(outcome).toMatchObject({ ok: false, reason: "failed" });
+  });
+});
+
+describe("a press after the scores were missed", () => {
+  const capture = (capture_error: string | null) => ({
+    last_pulsed_at: new Date().toISOString(),
+    capture_completed_at: null,
+    // Tried just now, so the page-view retry gap would say wait.
+    capture_attempted_at: new Date().toISOString(),
+    frozen_at: null,
+    capture_error,
+  });
+  const press = () => {
+    vi.mocked(isLeaguePulseFresh).mockReturnValueOnce(true);
+    const admin = fakeAdmin({ id: "row", frozen_at: null, power_pulse_status: "ok" });
+    const rpc = vi.spyOn(admin as { rpc: (name: string) => unknown }, "rpc");
+    return { admin, rpc, outcome: syncLeagueOnDemand(admin, "L1", "user:u1", { calculateIfMissing: true }) };
+  };
+
+  it("pulls again at once, and says so when the scores fail again", async () => {
+    vi.mocked(readCaptureState).mockResolvedValueOnce(capture("incomplete: matchups"));
+    vi.mocked(pulseLeagueDerived).mockResolvedValueOnce({ transactions: 0, scoresFailed: true });
+    const { admin, outcome } = press();
+    expect(await outcome).toMatchObject({ ok: false, reason: "failed" });
+    expect(pulseLeagueDerived).toHaveBeenCalledWith(admin, "row", { resynced: true });
+  });
+
+  it("answers from storage with no claim when nothing is recorded", async () => {
+    vi.mocked(readCaptureState).mockResolvedValueOnce(capture(null));
+    const { rpc, outcome } = press();
+    expect(await outcome).toEqual({ ok: true, cached: true });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(pulseLeagueDerived).not.toHaveBeenCalled();
   });
 });

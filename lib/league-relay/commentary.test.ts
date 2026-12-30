@@ -181,6 +181,31 @@ const SEEDS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 /* Picking the players                                                        */
 /* -------------------------------------------------------------------------- */
 
+describe("a recap of a score the commissioner set", () => {
+  const home = { ...side("home", 1, [player("Bust", "RB", 30, 2)]), scoreOverridden: true };
+  const away = side("away", 2, [player("Hero", "WR", 10, 31)]);
+
+  it("opens with a plain line and no take on the manager, in a blowout too", () => {
+    for (const seed of SEEDS) {
+      const text = recapText({ ...home, actualTotal: 0 }, { ...away, actualTotal: 131 }, seed, 1);
+      const [hook] = text.split("\n");
+      expect(hook).toMatch(/point win\.|^Final: /);
+      expect(text).not.toContain("set a lineup");
+      expect(text).not.toContain("clocked out");
+    }
+  });
+
+  it("says who set it and blames no lineup", () => {
+    for (const seed of SEEDS) {
+      const text = recapText(home, away, seed);
+      expect(text).toContain("The commissioner set the score for");
+      expect(text).not.toContain("over projection");
+      expect(text).not.toContain("lineup screen");
+      expect(text).not.toContain("points on the bench");
+    }
+  });
+});
+
 describe("over- and under-performers", () => {
   const team = side("t", 1, [
     player("Hero", "WR", 10, 31),

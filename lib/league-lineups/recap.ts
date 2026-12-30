@@ -61,6 +61,12 @@ export type WeekRecap = {
    * excluded at both ends, matching the Manager Ledger's `winsLeftOnBench`.
    */
   costTheGame: boolean;
+  /**
+   * The commissioner set `scored`, so it is not what the lineup produced. The
+   * best possible figure and the efficiency are then from the players' points,
+   * and nothing is said about the bench winning the game.
+   */
+  scoreOverridden?: boolean;
   /** Margin against the opponent, positive for a win. Null with no opponent. */
   margin: number | null;
   /**
@@ -140,13 +146,24 @@ export function buildWeekRecap(input: {
   opponentActual: number | null;
   /** The other leg of a two-week playoff round, when this is leg 2. */
   legs?: { ownOther: number; opponentOther: number } | null;
+  /** True when a commissioner set actualTotal (lib/matchup-score.ts). */
+  scoreOverridden?: boolean;
+  /** Sleeper's calculated total, read only beside scoreOverridden. */
+  calculatedTotal?: number | null;
 }): WeekRecap {
-  const { groups, optimization, actualTotal, opponentActual } = input;
+  const { groups, optimization, actualTotal, opponentActual, scoreOverridden = false } = input;
   const legs = input.legs && opponentActual !== null ? input.legs : null;
 
   const leftOnBench = optimization.pointsLeftOnBench;
   const bestPossible =
-    actualTotal === null || leftOnBench === null ? null : round2(actualTotal + leftOnBench);
+    actualTotal === null || leftOnBench === null
+      ? null
+      : scoreOverridden
+        ? // Counts every slot, the ungraded ones too, as the official path does.
+          typeof input.calculatedTotal === "number"
+          ? round2(input.calculatedTotal + leftOnBench)
+          : optimization.optimalTotal
+        : round2(actualTotal + leftOnBench);
 
   // A two-week round is decided on both weeks added. The other leg is fixed,
   // so the best-lineup question is still about this week's bench alone.
@@ -157,8 +174,11 @@ export function buildWeekRecap(input: {
 
   const outcome =
     actualTotal === null ? null : resultOf(actualTotal + ownBase, opponentForResult);
+  // No "what if" on a set score: a different lineup would not have changed it.
   const bestOutcome =
-    bestPossible === null ? null : resultOf(bestPossible + ownBase, opponentForResult);
+    bestPossible === null || scoreOverridden
+      ? null
+      : resultOf(bestPossible + ownBase, opponentForResult);
 
   const swings = playerSwings(groups);
   const measurable = swings.filter((s) => Math.abs(s.diff) >= SWING_THRESHOLD);
@@ -167,10 +187,12 @@ export function buildWeekRecap(input: {
     scored: actualTotal,
     bestPossible,
     leftOnBench,
-    efficiency:
-      actualTotal === null || bestPossible === null || bestPossible <= 0
+    efficiency: scoreOverridden
+      ? optimization.efficiency
+      : actualTotal === null || bestPossible === null || bestPossible <= 0
         ? null
         : Math.min(1, Math.round((actualTotal / bestPossible) * 10000) / 10000),
+    ...(scoreOverridden ? { scoreOverridden } : {}),
     outcome,
     bestOutcome,
     costTheGame: outcome === "loss" && bestOutcome === "win",

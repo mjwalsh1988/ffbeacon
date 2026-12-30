@@ -24,6 +24,7 @@ import {
   MAX_MATCHUP_WEEK,
   resolveCurrentWeek,
   syncLeagueMatchups,
+  type LeagueSlateSync,
 } from "@/lib/league-matchups";
 import { computePowerPulse, type PowerPulseTeamResult } from "@/lib/power-pulse/engine";
 import {
@@ -418,6 +419,10 @@ export async function powerPulseIsStale(
     const status = backoffRow.power_pulse_status;
     if (status === "error" || status === "skipped") {
       if (withinRetryBackoff(backoffRow)) return false;
+      // The run that did not finish may have been the one a corrected score
+      // asked for, so a cached row is not trusted on its age. A frozen league
+      // has no score left to correct.
+      if (!backoffRow.frozen_at) return true;
     } else if (status === "settled") {
       const stored = parseSettledTriple(backoffRow.power_pulse_detail);
       if (stored) {
@@ -554,6 +559,35 @@ async function writeVerdict(
 }
 
 /**
+ * For a sync outside the derived pass that changed a finished week's score and
+ * runs no model itself (the league relay's check, the Manager Pulse capture).
+ * Nothing else would notice: the next pass finds the new score already stored.
+ * A 'skipped' verdict with no attempt time is what powerPulseIsStale reads as
+ * owed now. Never throws.
+ */
+export async function markPowerPulseOutdated(
+  supabase: ServiceClient,
+  leagueRowId: string,
+): Promise<void> {
+  try {
+    const { error } = await supabase
+      .from("leagues")
+      .update({
+        power_pulse_status: "skipped",
+        power_pulse_detail: "a finished week's score changed, recompute owed",
+        power_pulse_attempted_at: null,
+      })
+      .eq("id", leagueRowId);
+    if (error) throw new Error(error.message);
+  } catch (err) {
+    // The row then ages out on its own.
+    console.warn(
+      `[power-pulse] could not mark league ${leagueRowId} outdated: ${(err as Error).message}`,
+    );
+  }
+}
+
+/**
  * Recompute Power Pulse for a league if it is stale, swallowing every failure.
  *
  * This is what pulseLeague calls. Power Pulse is a bonus surface: a league page
@@ -572,6 +606,8 @@ async function writeVerdict(
  * | Last status      | Retried immediately when                              |
  * | ---------------- | ------------------------------------------------------ |
  * | error, skipped    | force:true, OR last_pulsed_at advanced since the attempt |
+ * |                   | (once the retry gap has passed, the league recomputes    |
+ * |                   | however fresh its cached row is, unless it is frozen)    |
  * | settled           | force:true, OR (season, currentWeek, playoffWeekStart) changed |
  * |                   | (before the draft or the schedule, also a sync or a roster    |
  * |                   | change since the attempt: preDraftVerdictIsReopened)          |
@@ -599,6 +635,12 @@ export async function refreshPowerPulse(
      * change recomputes exactly as often as before.
      */
     rostersChangedAt?: string | null;
+    /**
+     * The slate the caller synced in this pass, when it did one. It is used in
+     * place of a second fetch, and a final score it changed or a week it
+     * finalized recomputes the league even when the cached row is fresh.
+     */
+    slate?: LeagueSlateSync | null;
   } = {},
 ): Promise<void> {
   let attemptedAt: string | null = null;
@@ -622,16 +664,18 @@ export async function refreshPowerPulse(
           if (week === null) throw new Error("NFL week unknown: Sleeper state did not answer");
           return week;
         });
-      const stale = await powerPulseIsStale(
-        supabase,
-        leagueRowId,
-        league.season,
-        league.playoffWeekStart,
-        getCurrentWeek,
-        async () =>
-          resolvePowerPulseCacheVersion(supabase, league, settings, await getCurrentWeek()),
-        options.rostersChangedAt ?? null,
-      );
+      const stale =
+        (options.slate?.finalWeeksChanged.length ?? 0) > 0 ||
+        (await powerPulseIsStale(
+          supabase,
+          leagueRowId,
+          league.season,
+          league.playoffWeekStart,
+          getCurrentWeek,
+          async () =>
+            resolvePowerPulseCacheVersion(supabase, league, settings, await getCurrentWeek()),
+          options.rostersChangedAt ?? null,
+        ));
       if (!stale) return;
     }
 
@@ -640,6 +684,7 @@ export async function refreshPowerPulse(
 
     const result = await calculateLeaguePowerPulse(supabase, leagueRowId, {
       force: options.force,
+      slate: options.slate,
     });
     await writeVerdict(supabase, leagueRowId, result);
 
@@ -697,7 +742,7 @@ async function loadMeasuredEfficiency(
 export async function calculateLeaguePowerPulse(
   supabase: ServiceClient,
   leagueRowId: string,
-  options: { force?: boolean } = {},
+  options: { force?: boolean; slate?: LeagueSlateSync | null } = {},
 ): Promise<PowerPulseResult> {
   const league = await loadLeague(supabase, leagueRowId);
   if (!league) return { ok: false, error: "league row not found" };
@@ -726,15 +771,23 @@ export async function calculateLeaguePowerPulse(
     };
   }
 
-  // Refresh the head-to-head slate before reading it.
-  const matchupSync = await syncLeagueMatchups(
-    supabase,
-    league.id,
-    league.sleeperLeagueId,
-    league.season,
-    currentWeek,
-    { force: options.force },
-  );
+  // Refresh the head-to-head slate before reading it, unless the caller's sync
+  // in this pass was made against the same week.
+  // A slate past the last week is a finished season's, whole, and is used as it
+  // is: Sleeper's NFL state can still name the old season for a while after
+  // the site has moved on, and the two weeks would then differ.
+  const slateWeek = options.slate?.currentWeek ?? null;
+  const matchupSync =
+    options.slate && (slateWeek === currentWeek || (slateWeek ?? 0) > MAX_MATCHUP_WEEK)
+      ? options.slate
+      : await syncLeagueMatchups(
+          supabase,
+          league.id,
+          league.sleeperLeagueId,
+          league.season,
+          currentWeek,
+          { force: options.force },
+        );
   // A failed database read or write inside the sync (no Sleeper week missing)
   // is an error, not an empty slate: stop, write nothing, keep the cache. The
   // Sleeper-side misses are the failedWeeks case just below.

@@ -25,6 +25,7 @@ import {
   type RosterRow,
 } from "@/lib/power-pulse/load";
 import { normalizeIdList } from "@/lib/league-matchups";
+import { scoreSetByCommissioner } from "@/lib/matchup-score";
 import type { LedgerPlayer } from "./lineup";
 import type { DraftPickInput, TransactionInput } from "./moves";
 import type { WeekInput } from "./lineup";
@@ -167,7 +168,7 @@ export async function loadSettledWeeks(
   const { data, error } = await supabase
     .from("league_matchups")
     .select(
-      "week, sleeper_roster_id, matchup_id, points, starter_ids, player_ids, player_points",
+      "week, sleeper_roster_id, matchup_id, points, starter_ids, player_ids, player_points, sleeper_points:metadata->points, custom_points:metadata->custom_points",
     )
     .eq("league_id", leagueRowId)
     .eq("season", season)
@@ -224,10 +225,24 @@ export async function loadSettledWeeks(
     // Verbatim, placeholders included: the index into this array IS the slot.
     const starterIds = normalizeIdList(row.starter_ids);
 
+    const sleeper = row as unknown as { sleeper_points?: unknown; custom_points?: unknown };
+    const overridden = scoreSetByCommissioner(
+      { points: sleeper.sleeper_points, custom_points: sleeper.custom_points },
+      row.points,
+    );
+
     return {
       week,
       sleeperRosterId: rosterId,
       officialPoints: Number(row.points ?? 0),
+      ...(overridden
+        ? {
+            scoreOverridden: true,
+            ...(typeof sleeper.sleeper_points === "number"
+              ? { calculatedPoints: sleeper.sleeper_points }
+              : {}),
+          }
+        : {}),
       starterIds,
       playerPoints: pointsMap(row.player_points),
       opponentPoints,

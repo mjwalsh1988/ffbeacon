@@ -29,6 +29,7 @@
 
 import { ArrowDownRight, ArrowUpRight, Flame, Trophy, XCircle, MinusCircle } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
+import { SET_SCORE_NOTE } from "./format";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { fmtPoints, fmtSigned } from "@/components/league-schedule/format";
 import type { PlayerSwing, WeekRecap } from "@/lib/league-lineups/recap";
@@ -133,6 +134,10 @@ export function WeekRecapPanel({
         </p>
       )}
 
+      {recap.scoreOverridden && (
+        <p className="mt-4 text-sm leading-relaxed text-ink">{SET_SCORE_NOTE}</p>
+      )}
+
       {/* THE FINDING, and it only appears when there is one. */}
       {recap.costTheGame && (
         <div
@@ -151,7 +156,10 @@ export function WeekRecapPanel({
         </div>
       )}
 
-      {recap.outcome === "loss" && !recap.costTheGame && recap.bestPossible !== null && (
+      {recap.outcome === "loss" &&
+        !recap.costTheGame &&
+        !recap.scoreOverridden &&
+        recap.bestPossible !== null && (
         <p className="mt-4 border-t border-line-soft py-4 text-sm leading-relaxed text-ink-muted">
           Your best possible lineup scored {fmtPoints(recap.bestPossible)}, which still would
           not have caught {opponent?.teamName ?? "your opponent"}. This one was not about the

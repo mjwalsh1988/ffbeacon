@@ -56,6 +56,7 @@ import {
   leagueResultFingerprint,
   powerPulseCacheModelVersion,
   powerPulseIsStale,
+  markPowerPulseOutdated,
   powerPulseRowAgedOut,
   refreshPowerPulse,
   POWER_PULSE_RETRY_MS,
@@ -254,6 +255,20 @@ function makeFakeClient(
       if (table === "leagues") return leaguesBuilder();
       if (table === "league_power_pulse_cache") return cacheBuilder();
       if (table === "league_matchups") return matchupBuilder();
+      // The matchup sync's recheck reads: no season points, no scoring change.
+      if (table === "rosters") {
+        return { select: () => ({ eq: async () => ({ data: [], error: null }) }) };
+      }
+      if (table === "league_activity") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: async () => ({ data: null, error: null }),
+        };
+        return chain;
+      }
       if (table === "nfl_game_odds") {
         const chain = {
           select: () => chain,
@@ -1333,6 +1348,82 @@ describe("the Power Pulse cache version", () => {
   });
 });
 
+describe("a slate the caller already synced", () => {
+  const slate = (over: Record<string, unknown> = {}) =>
+    ({
+      ok: true,
+      weeksFetched: [5],
+      rowsWritten: 2,
+      failedWeeks: [],
+      noScheduleYet: false,
+      recheckFailedWeeks: [],
+      finalWeeksChanged: [],
+      currentWeek: 5,
+      ...over,
+    }) as never;
+
+  /** A settled verdict for this week: the row is fresh, so nothing else reruns it. */
+  const fresh = () =>
+    makeFakeClient({
+      leaguesRow: {
+        last_pulsed_at: null,
+        power_pulse_status: "settled",
+        power_pulse_detail:
+          "no regular season games remaining from week 5 [settled season=2026 week=5 playoffStart=15]",
+        power_pulse_attempted_at: new Date().toISOString(),
+      },
+    });
+
+  it("is used in place of a second sync", async () => {
+    wireOkPipeline();
+    const { client, calls } = makeFakeClient();
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { force: true, slate: slate() });
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+    expect(calls).toContain("cache.upsert");
+  });
+
+  it.each([
+    ["another week", 4],
+    ["an unknown week", null],
+  ])("is not used when made against %s", async (_label, currentWeek) => {
+    wireOkPipeline();
+    const { client } = makeFakeClient();
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { force: true, slate: slate({ currentWeek }) });
+    expect(syncLeagueMatchups).toHaveBeenCalledTimes(1);
+  });
+
+  it("is used for a finished season's slate, whatever week the state still names", async () => {
+    wireOkPipeline();
+    const { client } = makeFakeClient();
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { force: true, slate: slate({ currentWeek: 19 }) });
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["recomputes a fresh row when a final week changed", [3], true],
+    ["leaves a fresh row alone when none did", [], false],
+  ])("%s", async (_label, finalWeeksChanged, recomputed) => {
+    wireOkPipeline();
+    const { client, calls } = fresh();
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, { slate: slate({ finalWeeksChanged }) });
+    expect(calls.includes("cache.upsert")).toBe(recomputed);
+  });
+
+  it("writes no rows when the slate missed a week", async () => {
+    wireOkPipeline();
+    const { client, calls, leagueUpdates } = makeFakeClient();
+    await refreshPowerPulse(client, LEAGUE_ROW_ID, {
+      force: true,
+      slate: slate({ ok: false, failedWeeks: [6] }),
+    });
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+    expect(calls).not.toContain("cache.upsert");
+    expect(
+      leagueUpdates.some((u) => String(u.power_pulse_detail).includes("incomplete schedule fetch")),
+    ).toBe(true);
+  });
+});
+
 describe("a failed matchup sync read", () => {
   it("is an error that writes nothing, not an empty slate", async () => {
     wireOkPipeline();
@@ -1349,5 +1440,62 @@ describe("a failed matchup sync read", () => {
     expect(calls).not.toContain("cache.upsert");
     expect(calls).not.toContain("cache.delete");
     expect(leagueUpdates.some((u) => u.power_pulse_status === "error")).toBe(true);
+  });
+});
+
+describe("powerPulseIsStale after a run that did not finish", () => {
+  const stale = (status: string, frozenAt: string | null) =>
+    powerPulseIsStale(
+      makeFakeClient({
+        leaguesRow: {
+          last_pulsed_at: null,
+          frozen_at: frozenAt,
+          power_pulse_status: status,
+          power_pulse_detail: null,
+          power_pulse_attempted_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        },
+        cacheRow: { generated_at: new Date().toISOString(), through_week: 5, model_version: "v1" },
+      }).client,
+      LEAGUE_ROW_ID,
+      2026,
+      15,
+      async () => 5,
+      async () => "v1",
+    );
+
+  it.each(["skipped", "error"])("recomputes a fresh row once a %s run's retry gap has passed", async (status) => {
+    expect(await stale(status, null)).toBe(true);
+  });
+
+  it("leaves a frozen league to the age of its row", async () => {
+    expect(await stale("skipped", "2026-11-13T00:00:00Z")).toBe(false);
+  });
+});
+
+describe("markPowerPulseOutdated", () => {
+  it("leaves a verdict that powerPulseIsStale reads as owed", async () => {
+    let written: Record<string, unknown> = {};
+    const client = {
+      from: () => ({
+        update: (row: Record<string, unknown>) => {
+          written = row;
+          return { eq: async () => ({ error: null }) };
+        },
+      }),
+    };
+    await markPowerPulseOutdated(client as never, LEAGUE_ROW_ID);
+    expect(written).toMatchObject({ power_pulse_status: "skipped", power_pulse_attempted_at: null });
+    const stale = await powerPulseIsStale(
+      makeFakeClient({
+        leaguesRow: { ...written, last_pulsed_at: null, frozen_at: null },
+        cacheRow: { generated_at: new Date().toISOString(), through_week: 5, model_version: "v1" },
+      }).client,
+      LEAGUE_ROW_ID,
+      2026,
+      15,
+      async () => 5,
+      async () => "v1",
+    );
+    expect(stale).toBe(true);
   });
 });

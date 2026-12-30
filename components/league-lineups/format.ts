@@ -214,3 +214,7 @@ export function efficiencyLabel(efficiency: number | null): string | null {
   if (efficiency === null) return null;
   return `${Math.round(efficiency * 100)}%`;
 }
+
+/** Said wherever a team total and its players' points disagree. */
+export const SET_SCORE_NOTE =
+  "The commissioner set this week's score on Sleeper, so it does not match the players' points.";

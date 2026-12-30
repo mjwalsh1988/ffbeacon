@@ -55,3 +55,27 @@ describe("MatchupTable before a player's game", () => {
     expect(html).not.toContain(">0.0<");
   });
 });
+
+describe("MatchupTable with a score the commissioner set", () => {
+  const render = (home: boolean, away: boolean) => {
+    const side = (teamName: string, scoreOverridden: boolean) => ({
+      ...view.home,
+      optimalTotal: null,
+      pointsLeftOnBench: null,
+      teamName,
+      ...(scoreOverridden ? { scoreOverridden: true } : {}),
+    });
+    return renderToStaticMarkup(
+      createElement(MatchupTable, {
+        view: { ...view, isFinal: true, home: side("Team One", home), away: side("Team Two", away) },
+        playoffs: false,
+      } as unknown as ComponentProps<typeof MatchupTable>),
+    );
+  };
+
+  it("names the team, or both, and is silent otherwise", () => {
+    expect(render(false, true)).toContain("The commissioner set the score for Team Two on Sleeper");
+    expect(render(true, true)).toContain("The commissioner set both scores on Sleeper");
+    expect(render(false, false)).not.toContain("commissioner");
+  });
+});

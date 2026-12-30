@@ -11,7 +11,7 @@ vi.mock("@/lib/league-pulse", () => ({
     leagueRowId: "lg",
     syncFailed: "Sleeper did not answer for: rosters",
   })),
-  pulseLeagueDerived: vi.fn(),
+  pulseLeagueDerived: vi.fn(async () => ({ transactions: 0, scoresFailed: false })),
 }));
 vi.mock("@/lib/sleeper", () => ({ getNflState: vi.fn() }));
 vi.mock("@/lib/league-schedule/data", () => ({}));
@@ -29,7 +29,7 @@ vi.mock("./post", () => ({
   releaseStaleClaims: vi.fn(async () => ({ released: 0, closed: 0 })),
 }));
 
-import { pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
 import { claimAndSend } from "./post";
 import { runLeagueRelay } from "./relay";
 
@@ -65,5 +65,37 @@ describe("runLeagueRelay: a partial sync", () => {
     expect(result.failedSteps).toEqual([expect.stringContaining("sync failed")]);
     expect(pulseLeagueDerived).not.toHaveBeenCalled();
     expect(claimAndSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("runLeagueRelay: scores that did not come back", () => {
+  it("records an error for the league", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValueOnce({ ok: true, leagueRowId: "lg" } as never);
+    vi.mocked(pulseLeagueDerived).mockResolvedValueOnce({ transactions: 0, scoresFailed: true });
+    const updates: Array<Record<string, unknown>> = [];
+    const row = { id: "c", league_id: "lg", sleeper_league_id: "sl", watermark_at: "" };
+    const builder: unknown = new Proxy(
+      {},
+      {
+        get: (_target, name: string) =>
+          name === "then"
+            ? (resolve: (value: unknown) => unknown) => resolve({ data: [row], error: null })
+            : (...args: unknown[]) => {
+                if (name === "update") updates.push(args[0] as Record<string, unknown>);
+                return builder;
+              },
+      },
+    );
+
+    await runLeagueRelay({ from: () => builder } as never, {
+      now: new Date("2026-09-23T12:00:00.000Z"),
+    });
+
+    expect(updates.filter((u) => "sync_status" in u)).toEqual([
+      expect.objectContaining({
+        sync_status: "error",
+        sync_detail: "The league synced, but Sleeper did not return all of its scores.",
+      }),
+    ]);
   });
 });

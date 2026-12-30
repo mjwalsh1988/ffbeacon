@@ -42,7 +42,7 @@ import {
   recordLabel,
 } from "@/components/league-schedule/format";
 import type { LineupView } from "@/lib/league-lineups/types";
-import { STATUS_TONE, efficiencyLabel } from "./format";
+import { SET_SCORE_NOTE, STATUS_TONE, efficiencyLabel } from "./format";
 
 export function LineupSummary({ view }: { view: LineupView }) {
   const { optimization, recap } = view;
@@ -58,7 +58,9 @@ export function LineupSummary({ view }: { view: LineupView }) {
       ? view.liveTotal
       : optimization.setTotal;
   const headlineTerm = settled ? "Scored" : showsResults ? "Scored so far" : "Your lineup";
-  const headlineWords = settled
+  const headlineWords = view.scoreOverridden
+    ? "points, the score the commissioner set"
+    : settled
     ? "points scored by the lineup you set"
     : showsResults
       ? "points on the board so far from the lineup you set"
@@ -156,6 +158,10 @@ export function LineupSummary({ view }: { view: LineupView }) {
           tone={gap !== null && gap < 0.05 ? "good" : gap !== null && gap >= 1 ? "warn" : "plain"}
         />
       </dl>
+
+      {view.scoreOverridden && (
+        <p className="mt-4 text-sm leading-relaxed text-ink">{SET_SCORE_NOTE}</p>
+      )}
 
       {efficiency !== null && (
         <p className="mt-4 text-sm leading-relaxed text-ink-muted">

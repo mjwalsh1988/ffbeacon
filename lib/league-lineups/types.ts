@@ -263,6 +263,8 @@ export type LineupView = {
    * read from its cache rather than recomputed (see ./season-data.ts).
    */
   recap: WeekRecap | null;
+  /** The commissioner set this week's team score, so the players do not add up to it. */
+  scoreOverridden?: boolean;
   /** True when `week` is the live week. */
   isCurrent: boolean;
   /**

@@ -154,6 +154,13 @@ export async function POST(
   const result = await pulseLeague(adminClient, sleeperLeagueId, { force: true });
   if (!result.ok) {
     console.error("[refresh] pulseLeague failed", result.error);
+    // Only the scores are missing: the rest was saved, so the page reloads.
+    if (result.leagueRowId) {
+      return NextResponse.json(
+        { error: "That sync did not finish. Try again in a minute.", reload: true },
+        { status: 500 },
+      );
+    }
     return NextResponse.json({ error: "Refresh failed" }, { status: 500 });
   }
 

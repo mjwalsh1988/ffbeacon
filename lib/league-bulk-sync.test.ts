@@ -10,7 +10,9 @@ vi.mock("@/lib/sleeper", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/league-pulse", () => ({
+vi.mock("@/lib/league-pulse", async (importOriginal) => ({
+  scoresAreMissing: (await importOriginal<typeof import("@/lib/league-pulse")>()).scoresAreMissing,
+  readCaptureState: vi.fn(async () => null),
   pulseLeagueCore: vi.fn(),
   pulseLeagueDerived: vi.fn(),
   pulseLeagueFootprint: vi.fn(),
@@ -38,7 +40,7 @@ vi.mock("@/lib/request-coalesce", () => ({
   coalesce: vi.fn((_key: string, run: () => Promise<unknown>) => run()),
 }));
 
-import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { pulseLeagueCore, pulseLeagueDerived, readCaptureState } from "@/lib/league-pulse";
 import { loadManagerPulseSettings } from "@/lib/manager-pulse/settings";
 import { DEFAULT_MANAGER_PULSE_SETTINGS } from "@/lib/manager-pulse/default-settings";
 import type { ManagerPulseSyncSettings } from "@/lib/manager-pulse/default-settings";
@@ -185,7 +187,7 @@ function makeJob(overrides: Partial<LeagueSyncJob> = {}): LeagueSyncJob {
 
 beforeEach(() => {
   _resetSleeperBudgetForTests(100_000);
-  mockPulseLeagueDerived.mockResolvedValue({ transactions: 0 });
+  mockPulseLeagueDerived.mockResolvedValue({ transactions: 0, scoresFailed: false });
 });
 
 afterEach(() => {
@@ -480,6 +482,40 @@ describe("runLeagueSyncWorker", () => {
     expect(summary.retried).toBe(1);
     expect(summary.done).toBe(0);
     expect(mockPulseLeagueDerived).not.toHaveBeenCalled();
+    expect(updateCalls.map((c) => c.payload.last_error)).toContain("This league could not be synced in full");
+  });
+
+  it.each([
+    ["nothing recorded", null, false],
+    ["the last sync missed them", "incomplete: matchups", true],
+  ])("retries a league whose scores did not come back (%s)", async (_label, captureError, resynced) => {
+    vi.mocked(readCaptureState).mockResolvedValueOnce({
+      last_pulsed_at: new Date().toISOString(),
+      capture_completed_at: null,
+      capture_attempted_at: new Date().toISOString(),
+      frozen_at: null,
+      capture_error: captureError,
+    });
+    mockLoadSettings.mockResolvedValue(buildSettings({ jobConcurrency: 1, jobsPerClaim: 12, passBudgetSeconds: 60, maxCallsPerPass: 2400 }));
+    mockPulseLeagueCore.mockResolvedValue({
+      ok: true,
+      leagueRowId: "row",
+      sleeperLeagueId: "L1",
+      season: 2026,
+      cached: true,
+      counts: { rosters: 0, users: 0 },
+      league: null,
+    });
+    mockPulseLeagueDerived.mockResolvedValue({ transactions: 0, scoresFailed: true });
+    const { admin, updateCalls } = makeFakeAdmin({
+      tableHandlers: baseTableHandlers(),
+      rpcHandler: makeRpcHandler({ leaseOk: true, jobs: [makeJob()] }),
+    });
+
+    const summary = await runLeagueSyncWorker(admin, { holder: "test-holder" });
+
+    expect(summary.done).toBe(0);
+    expect(mockPulseLeagueDerived).toHaveBeenCalledWith(admin, "row", { resynced });
     expect(updateCalls.map((c) => c.payload.last_error)).toContain("This league could not be synced in full");
   });
 

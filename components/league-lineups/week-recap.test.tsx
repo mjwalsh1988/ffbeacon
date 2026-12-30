@@ -30,3 +30,50 @@ describe("a settled week with no result", () => {
     expect(render(null)).toContain("Sleeper published no opponent for this week");
   });
 });
+
+describe("a week whose score the commissioner set", () => {
+  const set = buildWeekRecap({
+    groups: [],
+    optimization: { pointsLeftOnBench: 12.4, optimalTotal: 145.85, efficiency: 0.915 } as LineupOptimization,
+    actualTotal: 0,
+    opponentActual: 120,
+    scoreOverridden: true,
+  });
+
+  it("counts ungraded slots in the best lineup through Sleeper's own total", () => {
+    const idp = buildWeekRecap({
+      groups: [],
+      optimization: { pointsLeftOnBench: 5, optimalTotal: 135, efficiency: 0.96 } as LineupOptimization,
+      actualTotal: 150,
+      opponentActual: null,
+      scoreOverridden: true,
+      calculatedTotal: 160,
+    });
+    expect(idp.bestPossible).toBe(165);
+  });
+
+  it("takes the best lineup and efficiency from the players' points", () => {
+    expect(set).toMatchObject({
+      scored: 0,
+      bestPossible: 145.85,
+      efficiency: 0.915,
+      outcome: "loss",
+      bestOutcome: null,
+      costTheGame: false,
+    });
+  });
+
+  it("says who set the score and says nothing about the bench", () => {
+    const html = renderToStaticMarkup(
+      <WeekRecapPanel
+        recap={set}
+        opponent={{ teamName: "Team B", actual: 120 } as LineupOpponent}
+        week={2}
+        decisionsHref="/d"
+      />,
+    );
+    expect(html).toContain("The commissioner set this week");
+    expect(html).not.toContain("Your bench would have won");
+    expect(html).not.toContain("still would");
+  });
+});

@@ -122,6 +122,18 @@ function view(overrides: Partial<MatchupView> = {}): MatchupView {
   };
 }
 
+describe("buildShareCard with a score the commissioner set", () => {
+  it("says so in the footnote", () => {
+    const base = view({ resultsVisible: true, isFinal: true });
+    const card = buildShareCard(
+      { ...base, home: { ...base.home, scoreOverridden: true } },
+      "L",
+    );
+    expect(card.footnote).toContain("The commissioner set the score for");
+    expect(buildShareCard(base, "L").footnote).not.toContain("commissioner");
+  });
+});
+
 describe("buildShareCard before the games start", () => {
   it("leads with projections and offers a win chance", () => {
     const card = buildShareCard(view(), "Test League");

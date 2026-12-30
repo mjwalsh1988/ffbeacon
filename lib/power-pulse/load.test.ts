@@ -111,6 +111,24 @@ describe("loadCompletedResults", () => {
     expect(out.has(1)).toBe(false);
     expect(out.get(2)).toEqual([{ week: 15, points: 0 }]);
   });
+
+  it("keeps a score the commissioner entered where Sleeper calculated none", async () => {
+    const builder: Record<string, unknown> = {
+      select: () => builder,
+      eq: () => builder,
+      order: () =>
+        Promise.resolve({
+          data: [
+            { week: 15, sleeper_roster_id: 1, points: 95, raw_points: null, custom_points: 95 },
+            { week: 15, sleeper_roster_id: 2, points: 0, raw_points: null, custom_points: null },
+          ],
+          error: null,
+        }),
+    };
+    const out = await loadCompletedResults({ from: () => builder } as never, "league-1", 2026);
+    expect(out.get(1)).toEqual([{ week: 15, points: 95 }]);
+    expect(out.has(2)).toBe(false);
+  });
 });
 
 /**

@@ -60,7 +60,9 @@ export const MANAGER_LEDGER_RETRY_MS = 15 * 60 * 1000;
 // ledger-8 (2026-12-26): a player added, dropped and added again by one team
 // inside one week is credited to the later move only. Before, both moves got
 // his points.
-export const MANAGER_LEDGER_MODEL_VERSION = "ledger-8";
+// ledger-9 (2026-12-30): a week whose score the commissioner set is marked, and
+// its bench changes no result.
+export const MANAGER_LEDGER_MODEL_VERSION = "ledger-9";
 
 /** How many waiver moves are kept per roster in the stored detail. */
 export const MAX_STORED_WAIVER_MOVES = 12;

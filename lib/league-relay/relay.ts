@@ -4,6 +4,7 @@ import type { Database, Json } from "@/lib/database.types";
 import { fetchAllRows, fetchAllRowsInChunks } from "@/lib/supabase/fetch-all";
 import { readLastKickoffByWeek } from "@/lib/nfl-week";
 import { pulseLeagueCore, pulseLeagueDerived } from "@/lib/league-pulse";
+import { markPowerPulseOutdated } from "@/lib/league-power-pulse";
 import { syncLeagueMatchups, resolveCurrentWeek } from "@/lib/league-matchups";
 import { getNflState, type SleeperLeague } from "@/lib/sleeper";
 import { loadScheduleBoard, loadMatchupDetail } from "@/lib/league-schedule/data";
@@ -320,15 +321,21 @@ async function relayOneLeague(
     return reason;
   }
   // Transactions get refreshed; every derived model keeps its own TTL gate.
-  await pulseLeagueDerived(admin, core.leagueRowId, { force: false, resynced: true });
+  const derived = await pulseLeagueDerived(admin, core.leagueRowId, {
+    force: false,
+    resynced: true,
+  });
   result.leaguesSynced += 1;
 
   await admin
     .from("community_leagues")
     .update({
       last_synced_at: now.toISOString(),
-      sync_status: "ok",
-      sync_detail: null,
+      // Moves are still relayed below: only the scores are missing.
+      sync_status: derived.scoresFailed ? "error" : "ok",
+      sync_detail: derived.scoresFailed
+        ? "The league synced, but Sleeper did not return all of its scores."
+        : null,
       updated_at: now.toISOString(),
     })
     .eq("id", row.id);
@@ -389,10 +396,11 @@ async function relayOneLeague(
 
   if (wantsPreview || wantsRecap) {
     try {
-      // The schedule has to be current before either can be written, and the
-      // matchup sync is gated behind the two windows on purpose: it is a Sleeper
-      // round trip per volatile week, and the other ninety-odd ticks of the week
-      // have no use for it.
+      // The schedule has to be current before either can be written. The
+      // derived pass now syncs matchups on every tick that pulls, so this second
+      // call is the check: it stops a post from being built on a failed sync. It
+      // stays behind the two windows because the other ticks post nothing that
+      // needs it.
       const synced = await syncLeagueMatchups(
         admin,
         league.id,
@@ -400,6 +408,7 @@ async function relayOneLeague(
         league.season,
         currentWeek,
       );
+      if (synced.finalWeeksChanged?.length) await markPowerPulseOutdated(admin, league.id);
       // A schedule that did not sync would preview last week's slate or miss a
       // final, so both wait for a later run.
       if (!synced.ok) {

@@ -22,6 +22,7 @@ import { projectPlayerWeek, reliabilityMultiplier } from "@/lib/power-pulse/proj
 import { defenseSeasonsFor } from "@/lib/projections/defense-seasons";
 import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
+import { scoreSetByCommissioner } from "@/lib/matchup-score";
 import { readSos } from "@/lib/power-pulse/sos";
 import { getNflHomeAwayMap } from "@/lib/sleeper";
 import { eliminatedWeek } from "@/lib/chopped/league";
@@ -860,6 +861,9 @@ export async function loadMatchupDetail(
       // way. `actualTotal` above stays final-only because the retrospective
       // hangs off it.
       officialPoints: Number(row.points ?? 0),
+      ...(scoreSetByCommissioner(row.metadata, row.points)
+        ? { scoreOverridden: true as const }
+        : {}),
       actualByPlayer: readRosteredPlayerPoints(raw),
     };
     return out
@@ -872,6 +876,7 @@ export async function loadMatchupDetail(
           taxiSleeperIds: [],
           actualTotal: null,
           officialPoints: null,
+          scoreOverridden: undefined,
           actualByPlayer: new Map(),
         }
       : input;

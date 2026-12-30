@@ -19,7 +19,7 @@ const state = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/league-pulse", () => ({
   pulseLeagueCore: vi.fn(async () => ({ ok: true, leagueRowId: "lg" })),
-  pulseLeagueDerived: vi.fn(),
+  pulseLeagueDerived: vi.fn(async () => ({ transactions: 0, scoresFailed: false })),
 }));
 vi.mock("@/lib/league-matchups", () => ({
   syncLeagueMatchups: vi.fn(async () => state.matchupSync),

@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import { getSleeperMatchups } from "@/lib/sleeper";
+import { matchupScore } from "@/lib/matchup-score";
 import { GAME_LENGTH_MS } from "./win-chance";
 
 /**
@@ -83,7 +84,7 @@ export async function loadLiveLineups(
           (m): LiveLineupRow => ({
             sleeper_roster_id: Number(m.roster_id),
             matchup_id: m.matchup_id ?? null,
-            points: m.custom_points ?? m.points ?? null,
+            points: matchupScore(m),
             is_final: false,
             starter_ids: (m.starters ?? []) as Json,
             starter_points: (m.starters_points ?? []) as Json,

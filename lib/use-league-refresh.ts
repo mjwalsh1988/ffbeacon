@@ -44,13 +44,17 @@ export function useLeagueRefresh(sleeperLeagueId: string) {
         });
         if (!res.ok) {
           let message = `Refresh failed (${res.status})`;
+          let reload = false;
           try {
             const body = await res.json();
             if (body && typeof body.error === "string") message = body.error;
+            reload = body?.reload === true;
           } catch {
             /* the status line is the message when the body is not JSON */
           }
           setStatus({ kind: "error", message });
+          // Part of the league was saved, so it is shown.
+          if (reload) router.refresh();
           return;
         }
         setStatus({ kind: "success" });

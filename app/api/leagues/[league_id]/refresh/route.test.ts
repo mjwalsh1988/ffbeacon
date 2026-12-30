@@ -86,3 +86,22 @@ describe("POST /api/leagues/[id]/refresh", () => {
     expect(pulseLeague).toHaveBeenCalledWith(expect.anything(), "123", { force: true });
   });
 });
+
+describe("a refresh that only missed the scores", () => {
+  it("says the sync did not finish and asks for a reload", async () => {
+    pulseLeague.mockResolvedValue({ ok: false, error: "scores", leagueRowId: "row-1" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await call("123");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: "That sync did not finish. Try again in a minute.",
+      reload: true,
+    });
+  });
+
+  it("asks for no reload when nothing was saved", async () => {
+    pulseLeague.mockResolvedValue({ ok: false, error: "core" });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await (await call("123")).json()).toEqual({ error: "Refresh failed" });
+  });
+});

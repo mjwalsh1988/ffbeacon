@@ -63,6 +63,10 @@ export type WeekInput = {
   week: number;
   /** Sleeper's official total for the week. */
   officialPoints: number;
+  /** A commissioner set officialPoints (lib/matchup-score.ts). */
+  scoreOverridden?: boolean;
+  /** Sleeper's calculated total, given only beside scoreOverridden. */
+  calculatedPoints?: number;
   /** Positional, placeholders included. starterIds[i] fills alignedSlots[i]. */
   starterIds: string[];
   /** Actual points keyed by Sleeper player id, for every rostered player. */
@@ -311,10 +315,12 @@ export function gradeWeek(
   // parts. Identical arithmetic, and immune to the rounding difference between
   // Sleeper's own total and our sum of its per-player points.
   const outcome = resultOf(input.officialPoints, opponentPoints);
-  const bestLineupOutcome = resultOf(
-    round2(input.officialPoints + pointsLeft),
-    opponentPoints,
-  );
+  // A score the commissioner set does not move with the lineup, so the best
+  // lineup gets the same result and nothing is counted as left on the bench.
+  const bestPoints = input.scoreOverridden
+    ? input.officialPoints
+    : round2(input.officialPoints + pointsLeft);
+  const bestLineupOutcome = resultOf(bestPoints, opponentPoints);
 
   // The median game, one-sided like the head-to-head one: the median stays as
   // it happened and only this roster's lineup is improved.
@@ -328,13 +334,16 @@ export function gradeWeek(
       : {
           medianPoints: median,
           medianOutcome: resultOf(input.officialPoints, median) ?? undefined,
-          bestLineupMedianOutcome:
-            resultOf(round2(input.officialPoints + pointsLeft), median) ?? undefined,
+          bestLineupMedianOutcome: resultOf(bestPoints, median) ?? undefined,
         };
 
   return {
     // Set only when true, so a league with no playoffs stores what it always did.
     ...(input.playoff ? { playoff: true } : {}),
+    ...(input.scoreOverridden ? { scoreOverridden: true } : {}),
+    ...(input.scoreOverridden && input.calculatedPoints !== undefined
+      ? { calculatedPoints: round2(input.calculatedPoints) }
+      : {}),
     ...medianFields,
     week: input.week,
     officialPoints: round2(input.officialPoints),

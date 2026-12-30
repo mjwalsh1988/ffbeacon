@@ -37,6 +37,8 @@ export type SeasonWeekPoint = {
   week: number;
   /** Sleeper's official total. Null for a week that has not settled. */
   scored: number | null;
+  /** The commissioner set `scored`. Present only when true. */
+  scoreOverridden?: boolean;
   /**
    * What the best legal lineup would have scored, on the same official basis.
    * Null alongside `scored`.
@@ -124,7 +126,16 @@ export function buildSeasonSeries(input: {
     byWeek.set(week, {
       week,
       scored: official,
-      bestPossible: official === null || left === null ? null : round2(official + left),
+      ...(w.scoreOverridden ? { scoreOverridden: true } : {}),
+      // A set score is not what the lineup produced, so the bench is added to
+      // what Sleeper calculated.
+      bestPossible: w.scoreOverridden
+        ? numberOrNull(w.calculatedPoints) !== null && left !== null
+          ? round2((w.calculatedPoints as number) + left)
+          : optimalPoints
+        : official === null || left === null
+          ? null
+          : round2(official + left),
       leftOnBench: left,
       // A row written before the ledger stored these carries neither, and an
       // absent efficiency is honest where a derived one would not be.

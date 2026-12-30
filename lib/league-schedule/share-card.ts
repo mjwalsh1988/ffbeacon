@@ -46,6 +46,7 @@ import { opponentLabel } from "@/components/league-schedule/format";
 // and a face wide enough to overflow it. One copy, so a name shortens the same
 // way whichever picture it lands on.
 import { displayName } from "@/lib/og/display-name";
+import { commissionerScoreNote } from "@/lib/matchup-score";
 
 export { displayName };
 
@@ -351,10 +352,16 @@ function buildFootnote(view: MatchupView): string {
       ? "Live scores from Sleeper, with each projection beside it"
       : "Projected in this league's own scoring";
 
-  if (!view.hasUnprojectableSlots || unprojectable === 0) return base;
-  return `${base}. Totals exclude ${unprojectable} ${
-    unprojectable === 1 ? "slot" : "slots"
-  } League Pulse does not project`;
+  const text =
+    !view.hasUnprojectableSlots || unprojectable === 0
+      ? base
+      : `${base}. Totals exclude ${unprojectable} ${
+          unprojectable === 1 ? "slot" : "slots"
+        } League Pulse does not project`;
+  // The starters' points are on the card, above a total they may not add up to.
+  const setNote = commissionerScoreNote(view.home, view.away);
+  // No closing period: the caller may add a sentence.
+  return setNote === null ? text : `${text}. ${setNote.slice(0, -1)}`;
 }
 
 function leadingSide(home: number | null, away: number | null): "home" | "away" | null {

@@ -29,6 +29,7 @@ import { resolveProjectionSourceForWindow } from "@/lib/projections/source";
 import { loadShownAvailability } from "@/lib/projections/shown-availability";
 import { loadAdjustedProjections } from "@/lib/projections/read";
 import { MAX_MATCHUP_WEEK } from "@/lib/league-matchups";
+import { scoreSetByCommissioner } from "@/lib/matchup-score";
 import { getNflHomeAwayMap } from "@/lib/sleeper";
 import { alignedStartingSlots } from "@/lib/league-schedule/slots";
 import { rawStarterIds, readRosteredPlayerPoints, type RawMatchupRow } from "@/lib/league-schedule/lineups";
@@ -830,6 +831,10 @@ export async function loadLineupView(
   const ownState = sideStates.get(sleeperRosterId);
   const ownMean = ownState ? expectedTotal(ownState) : null;
 
+  // Only where scores are on the page at all.
+  const scoreOverridden =
+    (isFinal || phase.phase === "live") &&
+    scoreSetByCommissioner(matchupRow?.metadata, matchupRow?.points);
   const view: LineupView = {
     ...(lineupUnread ? { lineupUnread: true as const } : {}),
     ...(ownState && ownMean !== null
@@ -856,6 +861,7 @@ export async function loadLineupView(
     optimization: built.optimization,
     dropOptions: drops.options,
     waivers,
+    ...(scoreOverridden ? { scoreOverridden } : {}),
     actualTotal: built.actualTotal,
     // Display only, and only while a week is being played. `officialActualTotal`
     // above stays `isFinal`-gated because it is the grading basis.
@@ -895,6 +901,10 @@ export async function loadLineupView(
           actualTotal: built.actualTotal,
           opponentActual: opponent?.actual ?? null,
           legs,
+          scoreOverridden,
+          calculatedTotal: finiteOrNull(
+            (matchupRow?.metadata as { points?: number } | null | undefined)?.points,
+          ),
         })
       : null,
   };

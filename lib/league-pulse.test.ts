@@ -212,6 +212,14 @@ describe("joinSharedDerivedPass", () => {
     ]);
   });
 
+  it("a caller that joins gets that pass's answer", async () => {
+    const run = vi.fn(async () => ({ scoresFailed: true }));
+    const a = joinSharedDerivedPass("league-f", { syncs: true, force: false }, run);
+    const b = joinSharedDerivedPass("league-f", { syncs: false, force: false }, run);
+    expect(await Promise.all([a, b])).toEqual([{ scoresFailed: true }, { scoresFailed: true }]);
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("different leagues never share", async () => {
     const run = vi.fn(() => Promise.resolve());
     await Promise.all([

@@ -84,6 +84,13 @@ export type LedgerWeek = {
    */
   officialPoints: number;
   /**
+   * The commissioner set officialPoints, so the players do not add up to it.
+   * No result is then changed by the bench. Present only when true.
+   */
+  scoreOverridden?: boolean;
+  /** Sleeper's calculated total for such a week, when it gave one. */
+  calculatedPoints?: number;
+  /**
    * Actual points from the set lineup, over GRADABLE slots only.
    *
    * STORED SINCE ledger-4, because the Lineups page draws a per-week efficiency

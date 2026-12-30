@@ -52,6 +52,7 @@ vi.mock("@/lib/league-power-rankings", () => ({
 }));
 vi.mock("@/lib/league-power-pulse", () => ({
   refreshPowerPulse: vi.fn(),
+  markPowerPulseOutdated: vi.fn(),
 }));
 vi.mock("@/lib/league-positional-war", () => ({
   refreshPositionalWar: vi.fn(),
@@ -66,14 +67,15 @@ vi.mock("@/lib/league-draft-selections", () => ({
   captureLeagueDraftSelections: vi.fn(),
 }));
 
-// The matchup slate is only fetched on the footprint path
-// (includeMatchups: true). resolveCurrentWeek stays real (it is pure); only
-// the Sleeper-touching sync is mocked.
+// The matchup slate is fetched on the footprint path (includeMatchups: true)
+// and by the derived pass (syncLeagueSlate). resolveCurrentWeek stays real (it
+// is pure); only the Sleeper-touching syncs are mocked.
 vi.mock("@/lib/league-matchups", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/league-matchups")>();
   return {
     ...actual,
     syncLeagueMatchups: vi.fn(),
+    syncLeagueSlate: vi.fn(),
   };
 });
 
@@ -81,6 +83,7 @@ import {
   pulseLeagueFootprint,
   pulseLeagueCore,
   pulseLeagueDerived,
+  scoresAreMissing,
   captureLeagueRawData,
   bracketStartWeekOf,
   isLeagueSettled,
@@ -99,11 +102,11 @@ import {
   getNflState,
 } from "@/lib/sleeper";
 import { calculateLeaguePowerRankings } from "@/lib/league-power-rankings";
-import { refreshPowerPulse } from "@/lib/league-power-pulse";
+import { markPowerPulseOutdated, refreshPowerPulse } from "@/lib/league-power-pulse";
 import { refreshPositionalWar } from "@/lib/league-positional-war";
 import { refreshManagerLedger } from "@/lib/league-manager-ledger";
 import { captureLeagueDraftSelections } from "@/lib/league-draft-selections";
-import { syncLeagueMatchups } from "@/lib/league-matchups";
+import { syncLeagueMatchups, syncLeagueSlate, type LeagueSlateSync } from "@/lib/league-matchups";
 
 /* ---------------------------------------------------------------------- */
 /* Fixtures                                                                */
@@ -141,7 +144,12 @@ function fakeSleeperLeague(overrides: Partial<Record<string, unknown>> = {}) {
 function rowTableBuilder(
   table: string,
   calls: string[],
-  opts: { count?: number; listRows?: Array<Record<string, unknown>>; upsertError?: string },
+  opts: {
+    count?: number;
+    listRows?: Array<Record<string, unknown>>;
+    upsertError?: string;
+    onUpsert?: (rows: Array<Record<string, unknown>>) => void;
+  },
 ) {
   return () => ({
     select: (_cols: string, selOpts?: { count?: string; head?: boolean }) => ({
@@ -154,8 +162,9 @@ function rowTableBuilder(
         return Promise.resolve({ data: opts.listRows ?? [], error: null });
       },
     }),
-    upsert: () => {
+    upsert: (rows: Array<Record<string, unknown>>) => {
       calls.push(`${table}.upsert`);
+      opts.onUpsert?.(rows);
       return Promise.resolve({ error: opts.upsertError ? { message: opts.upsertError } : null });
     },
     delete: () => ({
@@ -256,6 +265,7 @@ function makeFakeClient(
   const calls: string[] = [];
   const leagueUpdates: Array<Record<string, unknown>> = [];
   const leagueUpserts: Array<Record<string, unknown>> = [];
+  const userUpserts: Array<Record<string, unknown>> = [];
 
   const leaguesBuilder = () => ({
     select: (cols: string) => {
@@ -351,6 +361,7 @@ function makeFakeClient(
         return rowTableBuilder("league_users", calls, {
           count: opts.userCount,
           listRows: opts.storedUserRows,
+          onUpsert: (rows) => userUpserts.push(...rows),
         })();
       if (table === "league_drafts")
         return rowTableBuilder("league_drafts", calls, {
@@ -393,7 +404,22 @@ function makeFakeClient(
     },
   };
 
-  return { client: client as never, calls, leagueUpdates, leagueUpserts };
+  return { client: client as never, calls, leagueUpdates, leagueUpserts, userUpserts };
+}
+
+/** A slate sync that fetched everything it asked for. */
+function slateResult(over: Partial<LeagueSlateSync> = {}): LeagueSlateSync {
+  return {
+    ok: true,
+    weeksFetched: [],
+    rowsWritten: 0,
+    failedWeeks: [],
+    noScheduleYet: false,
+    recheckFailedWeeks: [],
+    finalWeeksChanged: [],
+    currentWeek: 3,
+    ...over,
+  };
 }
 
 /** Wires the Sleeper mocks to a clean, empty-roster first sync. */
@@ -418,7 +444,10 @@ function wireFirstSyncPipeline(overrides: { league?: Partial<Record<string, unkn
     rowsWritten: 0,
     failedWeeks: [],
     noScheduleYet: false,
+    recheckFailedWeeks: [],
+    finalWeeksChanged: [],
   } as never);
+  vi.mocked(syncLeagueSlate).mockResolvedValue(slateResult());
   vi.mocked(captureLeagueDraftSelections).mockResolvedValue({
     draftsConsidered: 0,
     draftsCaptured: 0,
@@ -1297,6 +1326,25 @@ describe("frozen past seasons", () => {
     expect(leagueUpdates.find((u) => "capture_completed_at" in u)?.frozen_at).toEqual(expect.any(String));
   });
 
+  it.each([
+    ["freezes a past league with no games, on the slate it was handed", slateResult(), true],
+    ["does not freeze when the slate handed down missed a week", slateResult({ ok: false, failedWeeks: [3] }), false],
+    ["does not freeze when there was no slate", null, false],
+  ])("%s", async (_label, slate, frozen) => {
+    wireFirstSyncPipeline();
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "complete", playoff_week_start: 15, last_scored_leg: 17 },
+      matchupRowCount: 0,
+    });
+    await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: 2024 },
+      { force: false, includeMatchups: false, slate: Promise.resolve(slate) },
+    );
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+    expect(leagueUpdates.some((u) => "frozen_at" in u)).toBe(frozen);
+  });
+
   it("leaves a past season unfrozen when a draft's picks were not saved", async () => {
     wireFirstSyncPipeline();
     vi.mocked(captureLeagueDraftSelections).mockResolvedValue({
@@ -1340,6 +1388,22 @@ describe("frozen past seasons", () => {
 
     expect(result.complete).toBe(false);
     expect(leagueUpdates.some((u) => "frozen_at" in u)).toBe(false);
+  });
+
+  it.each([
+    ["marks Power Pulse outdated when a finished score changed", [3], true],
+    ["leaves the verdict alone when none did", [], false],
+  ])("%s", async (_label, finalWeeksChanged, marked) => {
+    wireFirstSyncPipeline();
+    vi.mocked(syncLeagueMatchups).mockResolvedValue(slateResult({ finalWeeksChanged }));
+    const { client } = makeFakeClient({ matchupRowCount: 10 });
+    vi.mocked(markPowerPulseOutdated).mockClear();
+    await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: 2024 },
+      { force: false, includeMatchups: true },
+    );
+    expect(vi.mocked(markPowerPulseOutdated).mock.calls.length).toBe(marked ? 1 : 0);
   });
 
   it("does not freeze a current-season league", async () => {
@@ -1519,6 +1583,36 @@ describe("captureLeagueRawData: a finished league still settling", () => {
     return update;
   }
 
+  it("holds the stamp back while a finished week could not be rechecked", async () => {
+    wireFirstSyncPipeline();
+    vi.mocked(syncLeagueMatchups).mockResolvedValue({
+      ok: true,
+      weeksFetched: [],
+      rowsWritten: 0,
+      failedWeeks: [],
+      noScheduleYet: false,
+      recheckFailedWeeks: [3],
+      finalWeeksChanged: [],
+    });
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "complete", playoff_week_start: 15, last_scored_leg: 17 },
+      kickoffRows: lastGame(4),
+    });
+    const result = await captureLeagueRawData(
+      client,
+      {
+        leagueRowId: LEAGUE_ROW_ID,
+        sleeperLeagueId: SLEEPER_LEAGUE_ID,
+        season: Number(currentNflSeason()),
+      },
+      { force: false, includeMatchups: true },
+    );
+    expect(result.complete).toBe(true);
+    const update = leagueUpdates.find((u) => "capture_error" in u);
+    expect(update).toBeDefined();
+    expect(update).not.toHaveProperty("capture_completed_at");
+  });
+
   it("stamps once every played week is final and the last game is three days old", async () => {
     const update = await capture({ kickoffRows: lastGame(4) });
     expect(update?.capture_completed_at).toEqual(expect.any(String));
@@ -1535,6 +1629,123 @@ describe("captureLeagueRawData: a finished league still settling", () => {
     const update = await capture(opts);
     expect(update).toBeDefined();
     expect(update).not.toHaveProperty("capture_completed_at");
+  });
+});
+
+describe("captureLeagueRawData: the slate the derived pass synced", () => {
+  async function capture(slate: LeagueSlateSync | null, status: string) {
+    wireFirstSyncPipeline();
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status, playoff_week_start: 15, last_scored_leg: 17 },
+      matchupRowCount: 12,
+      kickoffRows: [{ week: 17, kickoff_at: new Date(Date.now() - 4 * 86_400_000).toISOString() }],
+    });
+    const result = await captureLeagueRawData(
+      client,
+      {
+        leagueRowId: LEAGUE_ROW_ID,
+        sleeperLeagueId: SLEEPER_LEAGUE_ID,
+        season: Number(currentNflSeason()),
+      },
+      { force: false, includeMatchups: false, slate: Promise.resolve(slate) },
+    );
+    expect(syncLeagueMatchups).not.toHaveBeenCalled();
+    return { result, update: leagueUpdates.find((u) => "capture_error" in u) };
+  }
+
+  it.each([
+    ["a week did not answer", slateResult({ ok: false, failedWeeks: [3] })],
+    ["the sync failed outright", slateResult({ ok: false, currentWeek: null })],
+  ])("never stamps the capture complete when %s", async (_label, slate) => {
+    const { result, update } = await capture(slate, "complete");
+    expect(result.matchups).toBe("failed");
+    expect(update?.capture_error).toBe("incomplete: matchups");
+    expect(update).not.toHaveProperty("capture_completed_at");
+  });
+
+  it.each([
+    ["an answered, empty schedule", slateResult({ noScheduleYet: true }), "incomplete: schedule", false],
+    ["a failed request", slateResult({ ok: false, failedWeeks: [1] }), "incomplete: matchups", true],
+  ])("records %s apart", async (_label, slate, error, missing) => {
+    wireFirstSyncPipeline();
+    const { client, leagueUpdates } = makeFakeClient({
+      captureRow: { status: "pre_draft", playoff_week_start: 15 },
+      matchupRowCount: 0,
+    });
+    await captureLeagueRawData(
+      client,
+      { leagueRowId: LEAGUE_ROW_ID, sleeperLeagueId: SLEEPER_LEAGUE_ID, season: Number(currentNflSeason()) },
+      { force: false, includeMatchups: false, slate: Promise.resolve(slate) },
+    );
+    const update = leagueUpdates.find((u) => "capture_error" in u);
+    expect(update?.capture_error).toBe(error);
+    expect(update).not.toHaveProperty("capture_completed_at");
+    expect(
+      scoresAreMissing({
+        last_pulsed_at: new Date().toISOString(),
+        capture_completed_at: null,
+        frozen_at: null,
+        capture_error: String(update?.capture_error),
+      }),
+    ).toBe(missing);
+  });
+
+  it("holds a complete league's stamp while a finished week could not be rechecked", async () => {
+    const { result, update } = await capture(slateResult({ recheckFailedWeeks: [3] }), "complete");
+    expect(result.complete).toBe(true);
+    expect(update).not.toHaveProperty("capture_completed_at");
+  });
+
+  it("stamps a capture whose slate landed", async () => {
+    const { update } = await capture(slateResult(), "complete");
+    expect(update?.capture_completed_at).toEqual(expect.any(String));
+  });
+});
+
+describe("the transaction walk's start", () => {
+  it.each([
+    ["three weeks before the newest stored week", { week: 6 }, false, 3],
+    ["week 0 early in a season", { week: 2 }, false, 0],
+    ["week 0 with nothing stored", null, false, 0],
+    ["week 0 on force", { week: 6 }, true, 0],
+  ])("is %s", async (_label, latestWeekRow, force, fromWeek) => {
+    wireFirstSyncPipeline();
+    const { client } = makeFakeClient({ latestWeekRow, captureRow: { status: "in_season" } });
+    await captureLeagueRawData(
+      client,
+      {
+        leagueRowId: LEAGUE_ROW_ID,
+        sleeperLeagueId: SLEEPER_LEAGUE_ID,
+        season: Number(currentNflSeason()),
+      },
+      { force, includeMatchups: false },
+    );
+    expect(vi.mocked(getAllSleeperTransactions).mock.calls[0]?.[3]).toBe(fromWeek);
+  });
+});
+
+describe("stored member rows", () => {
+  it("carry no mascot lines and keep the rest of the member object", async () => {
+    wireFirstSyncPipeline();
+    vi.mocked(getSleeperRostersOrNull).mockResolvedValue([
+      { roster_id: 1, owner_id: "u1", players: [], starters: [], settings: {} },
+    ] as never);
+    vi.mocked(getSleeperLeagueUsersOrNull).mockResolvedValue([
+      {
+        user_id: "u1",
+        display_name: "One",
+        metadata: { team_name: "Aardvarks", mascot_message_leg_2: "take that" },
+      },
+    ] as never);
+    const { client, userUpserts } = makeFakeClient({ cacheRow: null });
+
+    await pulseLeagueCore(client, SLEEPER_LEAGUE_ID);
+
+    expect(userUpserts).toHaveLength(1);
+    expect(userUpserts[0].team_name).toBe("Aardvarks");
+    expect((userUpserts[0].metadata as { metadata: unknown }).metadata).toEqual({
+      team_name: "Aardvarks",
+    });
   });
 });
 

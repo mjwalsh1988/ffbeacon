@@ -1,9 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const getSleeperMatchups = vi.fn();
+const getNflState = vi.fn();
 vi.mock("@/lib/sleeper", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/sleeper")>();
-  return { ...actual, getSleeperMatchups: (...args: unknown[]) => getSleeperMatchups(...args) };
+  return {
+    ...actual,
+    getSleeperMatchups: (...args: unknown[]) => getSleeperMatchups(...args),
+    getNflState: () => getNflState(),
+  };
 });
 
 import {
@@ -13,7 +18,10 @@ import {
   playedWeekIsMissing,
   resolveCurrentWeek,
   syncLeagueMatchups,
+  syncLeagueSlate,
+  weeksOwedRecheck,
   weeksToFetch,
+  type RecheckInput,
   type StoredWeekState,
 } from "./league-matchups";
 
@@ -119,6 +127,14 @@ describe("weeksToFetch", () => {
     const stored = Array.from({ length: 18 }, (_, i) => state(i + 1, true, true));
     expect(weeksToFetch(stored, 10, false)).not.toContain(9);
   });
+
+  it("asks again for a settled past week marked for a recheck", () => {
+    const stored = Array.from({ length: 18 }, (_, i) => ({
+      ...state(i + 1, true, true),
+      recheck: i + 1 === 2,
+    }));
+    expect(weeksToFetch(stored, 5, false)).toEqual([2, 5, 6, 7]);
+  });
 });
 
 describe("resolveCurrentWeek", () => {
@@ -168,6 +184,10 @@ function fakeClient(opts: {
   startWeek?: number;
   noCalendar?: boolean;
   failRead?: boolean;
+  playoffWeekStart?: number;
+  rosters?: Array<{ sleeper_roster_id: number; points_for: number }>;
+  failRosters?: boolean;
+  scoringChangedAt?: string;
 }) {
   const upserts: Array<Record<string, unknown>> = [];
   const touched: number[] = [];
@@ -182,12 +202,36 @@ function fakeClient(opts: {
                   frozen_at: opts.frozenAt ?? null,
                   last_scored_leg: opts.lastScoredLeg,
                   start_week: opts.startWeek,
+                  playoff_week_start: opts.playoffWeekStart,
                 },
                 error: null,
               }),
             }),
           }),
         };
+      }
+      if (table === "rosters") {
+        return {
+          select: () => ({
+            eq: async () =>
+              opts.failRosters
+                ? { data: null, error: { message: "rosters read failed" } }
+                : { data: opts.rosters ?? [], error: null },
+          }),
+        };
+      }
+      if (table === "league_activity") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: async () => ({
+            data: opts.scoringChangedAt ? { occurred_at: opts.scoringChangedAt } : null,
+            error: null,
+          }),
+        };
+        return chain;
       }
       if (table === "nfl_game_odds") {
         const chain = {
@@ -273,9 +317,74 @@ describe("syncLeagueMatchups", () => {
   });
 });
 
+describe("syncLeagueMatchups: the no-schedule probe", () => {
+  beforeEach(() => {
+    getSleeperMatchups.mockReset();
+  });
+
+  it("stops after one empty answer for a league with nothing stored", async () => {
+    getSleeperMatchups.mockResolvedValue([]);
+    const result = await syncLeagueMatchups(fakeClient({ stored: [] }).client, "row", "sl", 2026, 3);
+    expect(result.noScheduleYet).toBe(true);
+    expect(getSleeperMatchups).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["empty", [], true, []],
+    ["a failed request", null, false, Array.from({ length: MAX_MATCHUP_WEEK }, (_, i) => i + 1)],
+  ])(
+    "never tells a league with stored weeks it has no schedule on force, when every week answers %s",
+    async (_label, answer, ok, failedWeeks) => {
+      getSleeperMatchups.mockResolvedValue(answer);
+      const { client, upserts } = fakeClient({ stored: gapSlate(3) });
+      const result = await syncLeagueMatchups(client, "row", "sl", 2026, 4, { force: true });
+      expect(result.noScheduleYet).toBe(false);
+      expect(result.ok).toBe(ok);
+      expect(result.failedWeeks).toEqual(failedWeeks);
+      expect(upserts).toHaveLength(0);
+    },
+  );
+});
+
+describe("syncLeagueSlate", () => {
+  const league = { leagueRowId: "row", sleeperLeagueId: "sl", season: 2026 };
+
+  beforeEach(() => {
+    getSleeperMatchups.mockReset();
+    getNflState.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns the week it synced against", async () => {
+    getNflState.mockResolvedValue({ season: "2026", season_type: "regular", week: 3 });
+    getSleeperMatchups.mockImplementation(scoredWeek);
+    const result = await syncLeagueSlate(fakeClient({ stored: [] }).client, league);
+    expect(result.currentWeek).toBe(3);
+    expect(result.ok).toBe(true);
+  });
+
+  it("makes no matchup request when the week is unknown", async () => {
+    getNflState.mockResolvedValue(null);
+    const result = await syncLeagueSlate(fakeClient({ stored: [] }).client, league);
+    expect(result).toMatchObject({ ok: false, currentWeek: null, failedWeeks: [] });
+    expect(getSleeperMatchups).not.toHaveBeenCalled();
+  });
+
+  it("turns a throw into ok false", async () => {
+    getNflState.mockResolvedValue({ season: "2026", season_type: "regular", week: 3 });
+    getSleeperMatchups.mockRejectedValue(new Error("boom"));
+    const result = await syncLeagueSlate(fakeClient({ stored: [] }).client, league);
+    expect(result).toMatchObject({ ok: false, currentWeek: 3, error: "boom" });
+  });
+});
+
 /**
  * Weeks 1 to `finalThrough` final, the rest stored in advance with no points,
- * the shape of a league nobody opened for a while.
+ * the shape of a league nobody opened for a while. A final week was synced four
+ * days after its own kickoff; `syncedAt` times the open weeks.
  */
 function gapSlate(finalThrough: number, syncedAt: (week: number) => string = () => beforeWeek1) {
   return Array.from({ length: MAX_MATCHUP_WEEK }, (_, i) => ({
@@ -283,7 +392,10 @@ function gapSlate(finalThrough: number, syncedAt: (week: number) => string = () 
     sleeper_roster_id: 1,
     is_final: i + 1 <= finalThrough,
     points: i + 1 <= finalThrough ? 100 : 0,
-    synced_at: syncedAt(i + 1),
+    synced_at:
+      i + 1 <= finalThrough
+        ? new Date(Date.parse(kickoffOf(i + 1)) + 4 * 86_400_000).toISOString()
+        : syncedAt(i + 1),
   }));
 }
 
@@ -428,5 +540,207 @@ describe("the settled rule: late starts and failed reads", () => {
   it("calls a week missing when the slate cannot be read", async () => {
     const { client } = fakeClient({ stored: gapSlate(13), failRead: true });
     expect(await playedWeekIsMissing(client, "row", 2026, { lastScoredLeg: 13 })).toBe(true);
+  });
+});
+
+describe("syncLeagueMatchups: a commissioner's override", () => {
+  beforeEach(() => {
+    getSleeperMatchups.mockReset();
+  });
+
+  it("stores the override in points and keeps both figures in metadata", async () => {
+    getSleeperMatchups.mockResolvedValue([
+      { roster_id: 1, matchup_id: 1, points: 133.45, custom_points: 88.41000366210938 },
+    ]);
+    const { client, upserts } = fakeClient({ stored: [] });
+    await syncLeagueMatchups(client, "row", "sl", 2026, 3, { force: true });
+    const week1 = upserts.find((r) => r.week === 1);
+    expect(week1?.points).toBe(88.41);
+    expect(week1?.metadata).toMatchObject({ points: 133.45, custom_points: 88.41000366210938 });
+  });
+
+  it("finalizes a past week scored only by the override", async () => {
+    getSleeperMatchups.mockResolvedValue([
+      { roster_id: 1, matchup_id: 1, points: 0, custom_points: 95 },
+    ]);
+    const { client, upserts } = fakeClient({ stored: [] });
+    await syncLeagueMatchups(client, "row", "sl", 2026, 3, { force: true });
+    expect(upserts.find((r) => r.week === 2)).toMatchObject({ points: 95, is_final: true });
+  });
+});
+
+const HOUR = 3_600_000;
+const afterKickoff = (week: number, hours: number) =>
+  new Date(Date.parse(kickoffOf(week)) + hours * HOUR).toISOString();
+
+describe("weeksOwedRecheck", () => {
+  const kickoffs = new Map(Array.from({ length: 18 }, (_, i) => [i + 1, kickoffOf(i + 1)]));
+  const weekState = (week: number, syncedAt: string, points = 100, settled = true) => ({
+    week,
+    settled,
+    syncedAt,
+    pointsByRoster: new Map([[1, points]]),
+  });
+  const owed = (over: Partial<RecheckInput>) =>
+    weeksOwedRecheck({
+      now: Date.parse(afterKickoff(1, 24)),
+      currentWeek: 2,
+      weeks: [weekState(1, afterKickoff(1, 20))],
+      kickoffs,
+      bounds: {},
+      playoffWeekStart: null,
+      seasonPoints: new Map(),
+      scoringChangedAt: null,
+      ...over,
+    });
+
+  it.each([
+    [24, []],
+    [33, [1]],
+    [73, [1]],
+  ])("a week fetched 20 hours after kickoff, looked at %i hours after it", (hours, expected) => {
+    expect(owed({ now: Date.parse(afterKickoff(1, hours)) })).toEqual(expected);
+  });
+
+  it("leaves alone a week fetched after the window, or with no known kickoff", () => {
+    const now = Date.parse(afterKickoff(1, 200));
+    expect(owed({ now, weeks: [weekState(1, afterKickoff(1, 73))] })).toEqual([]);
+    expect(owed({ now, kickoffs: new Map() })).toEqual([]);
+  });
+
+  const late = (week: number, points = 100, settled = true) =>
+    weekState(week, afterKickoff(week, 96), points, settled);
+  const season = (total: number, over: Partial<RecheckInput> = {}) =>
+    owed({
+      now: Date.parse(afterKickoff(2, 200)),
+      currentWeek: 3,
+      weeks: [late(1), late(2)],
+      bounds: { lastScoredLeg: 2 },
+      playoffWeekStart: 15,
+      seasonPoints: new Map([[1, total]]),
+      ...over,
+    });
+
+  it("asks for the regular season weeks when season points disagree", () => {
+    expect(season(200.02)).toEqual([]);
+    expect(season(200.1)).toEqual([1, 2]);
+    expect(season(0)).toEqual([]);
+  });
+
+  it("waits a day, needs a bracket and needs every week of the span final", () => {
+    expect(season(200.1, { now: Date.parse(afterKickoff(2, 96 + 23)) })).toEqual([1]);
+    expect(season(200.1, { playoffWeekStart: 0 })).toEqual([]);
+    expect(season(200.1, { weeks: [late(1), late(2, 100, false)] })).toEqual([]);
+  });
+
+  it("asks when scoring was edited after the fetch, and not before it", () => {
+    const now = Date.parse(afterKickoff(1, 200));
+    const weeks = [weekState(1, afterKickoff(1, 96))];
+    expect(owed({ now, weeks, scoringChangedAt: afterKickoff(1, 100) })).toEqual([1]);
+    expect(owed({ now, weeks, scoringChangedAt: afterKickoff(1, 90) })).toEqual([]);
+  });
+
+  it("never asks for the current week or a later one", () => {
+    expect(
+      owed({
+        now: Date.parse(afterKickoff(3, 200)),
+        weeks: [weekState(2, afterKickoff(2, 1)), weekState(3, afterKickoff(3, 1))],
+        scoringChangedAt: afterKickoff(3, 100),
+      }),
+    ).toEqual([]);
+  });
+});
+
+describe("syncLeagueMatchups: rechecking finished weeks", () => {
+  beforeEach(() => {
+    getSleeperMatchups.mockReset();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Weeks 1 to 3 final; week 3 was fetched inside its correction window. */
+  const stored = () =>
+    gapSlate(3).map((r) => (r.week === 3 ? { ...r, synced_at: afterKickoff(3, 20) } : r));
+  const answer = (week3: unknown) =>
+    getSleeperMatchups.mockImplementation(async (_id: string, week: number) => {
+      if (week === 3) return week3;
+      return [{ roster_id: 1, matchup_id: 1, points: 0 }];
+    });
+  const sync = (opts: Partial<Parameters<typeof fakeClient>[0]> = {}, force = false) => {
+    const fake = fakeClient({ stored: stored(), ...opts });
+    return syncLeagueMatchups(fake.client, "row", "sl", 2026, 4, { force }).then((result) => ({
+      result,
+      ...fake,
+    }));
+  };
+  const row = (points: number) => [{ roster_id: 1, matchup_id: 1, points }];
+
+  it("writes a corrected score, which stays final and is reported as changed", async () => {
+    answer(row(100.1));
+    const { result, upserts } = await sync();
+    expect(asked()).toEqual([3, 4, 5, 6]);
+    expect(upserts.find((r) => r.week === 3)).toMatchObject({ points: 100.1, is_final: true });
+    expect(result.finalWeeksChanged).toEqual([3]);
+  });
+
+  it("does not report an identical score as changed", async () => {
+    answer(row(100));
+    const { result } = await sync();
+    expect(result.finalWeeksChanged).toEqual([]);
+  });
+
+  it("keeps a failed recheck out of failedWeeks and writes nothing for the week", async () => {
+    answer(null);
+    const { result, upserts, touched } = await sync();
+    expect(result).toMatchObject({ ok: true, failedWeeks: [], recheckFailedWeeks: [3] });
+    expect(upserts.map((r) => r.week)).not.toContain(3);
+    expect(touched).toEqual([]);
+  });
+
+  it.each([
+    ["an empty answer", []],
+    ["an answer with no score", row(0)],
+  ])("only records the time of asking for %s", async (_label, week3) => {
+    answer(week3);
+    const { upserts, touched } = await sync();
+    expect(upserts.map((r) => r.week)).not.toContain(3);
+    expect(touched).toEqual([3]);
+  });
+
+  it("does not let a forced answer with no score overwrite a scored final week", async () => {
+    getSleeperMatchups.mockResolvedValue(row(0));
+    const { upserts, touched } = await sync({}, true);
+    expect(upserts.map((r) => r.week)).not.toContain(3);
+    expect(touched).toEqual([1, 2, 3]);
+  });
+
+  it("keeps scored final weeks when an offseason answer for weeks 1 to 3 is all zeros", async () => {
+    getSleeperMatchups.mockResolvedValue(row(0));
+    const { client, upserts } = fakeClient({ stored: gapSlate(3) });
+    await syncLeagueMatchups(client, "row", "sl", 2026, 1);
+    expect(asked()).toEqual(expect.arrayContaining([1, 2, 3]));
+    expect(upserts.filter((r) => Number(r.week) <= 3)).toEqual([]);
+  });
+
+  it("still syncs when the season points read fails", async () => {
+    answer(row(100.1));
+    const { result } = await sync({ failRosters: true, playoffWeekStart: 15, lastScoredLeg: 3 });
+    expect(result.ok).toBe(true);
+    expect(result.finalWeeksChanged).toEqual([3]);
+  });
+
+  it("rechecks the season when the stored points do not add up", async () => {
+    getSleeperMatchups.mockImplementation(scoredWeek);
+    await sync({
+      stored: gapSlate(3),
+      playoffWeekStart: 15,
+      lastScoredLeg: 3,
+      rosters: [{ sleeper_roster_id: 1, points_for: 310 }],
+    });
+    expect(asked()).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

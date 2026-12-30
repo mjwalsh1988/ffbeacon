@@ -33,6 +33,7 @@ import { Panel } from "@/components/dashboard-panel";
 import { fmtPoints, fmtSigned, pctLabel } from "@/components/league-schedule/format";
 import { NOT_MEASURED } from "@/components/manager-ledger/format";
 import { rollUpEfficiency } from "@/lib/league-lineups/season";
+import { setScoreWeeksNote } from "@/lib/matchup-score";
 import type { ProjectionAccuracy, SeasonSeries, SeasonWeekPoint } from "@/lib/league-lineups/season";
 
 /** What the projected starters actually scored: like with like, falling back to the official total. */
@@ -104,6 +105,7 @@ function ScoredAgainstBest({
   max: number;
 }) {
   const drawn = points.filter((p) => p.scored !== null);
+  const setNote = setScoreWeeksNote(drawn.filter((p) => p.scoreOverridden).map((p) => p.week));
 
   if (drawn.length === 0) {
     return (
@@ -248,6 +250,9 @@ function ScoredAgainstBest({
         ])}
         viewedRow={drawn.findIndex((p) => p.week === viewedWeek)}
       />
+      {setNote !== null && (
+        <p className="mt-2 text-sm leading-relaxed text-ink-muted">{setNote}</p>
+      )}
     </Panel>
   );
 }

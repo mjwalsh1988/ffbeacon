@@ -418,7 +418,9 @@ export async function listLeagueTrades(
   if (!owns) return { ok: false, error: notLinked(lookupUserId) };
 
   const pulse = await pulseLeague(admin, sleeperLeagueId);
-  if (!pulse.ok)
+  // Trades do not need the matchup scores, so only a league that was not
+  // saved stops the import.
+  if (!pulse.leagueRowId)
     return { ok: false, error: "Could not load that league from Sleeper." };
 
   const [
@@ -576,7 +578,9 @@ export async function importAndAnalyze(args: {
   if (!owns) return { ok: false, error: notLinked(lookupUserId) };
 
   const pulse = await pulseLeague(admin, sleeperLeagueId);
-  if (!pulse.ok)
+  // Trades do not need the matchup scores, so only a league that was not
+  // saved stops the import.
+  if (!pulse.leagueRowId)
     return { ok: false, error: "Could not load that league from Sleeper." };
 
   const { data: league, error: leagueError } = await admin

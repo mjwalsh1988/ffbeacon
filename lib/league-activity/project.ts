@@ -49,10 +49,11 @@ type ServiceClient = SupabaseClient<Database>;
  *
  * Sleeper backfills. A transaction can land in our table carrying a
  * `created_at_sleeper` EARLIER than one we have already projected, because the
- * week it belongs to was refetched. Re-reading a week's worth every time picks
- * those up; the unique dedupe key makes the overlap free.
+ * week it belongs to was refetched. The sync looks back three weeks from the
+ * newest stored one, four league weeks in all; five weeks here covers that. The
+ * unique dedupe key makes the overlap free. Trades have no window at all.
  */
-const TRANSACTION_OVERLAP_MS = 7 * 24 * 60 * 60 * 1000;
+const TRANSACTION_OVERLAP_MS = 35 * 24 * 60 * 60 * 1000;
 
 /** Sleeper's own ceiling. Matches MAX_MATCHUP_WEEK in lib/league-matchups.ts. */
 const MAX_PROJECTED_WEEK = 18;
@@ -66,8 +67,10 @@ const MAX_PROJECTED_WEEK = 18;
 export async function projectTransactionActivity(
   supabase: ServiceClient,
   leagueRowId: string,
+  /** `force` (a Refresh) reads every stored move, not just the recent ones. */
+  options: { force?: boolean } = {},
 ): Promise<number> {
-  return projectTransactions(supabase, leagueRowId).catch((err: Error) => {
+  return projectTransactions(supabase, leagueRowId, options.force ?? false).catch((err: Error) => {
     console.warn(`[league-activity] transaction projection failed: ${err.message}`);
     return 0;
   });
@@ -85,16 +88,13 @@ export async function projectResultActivity(
    * than guessed at.
    */
   currentWeek: number | null,
-  /** `force` (a Refresh) compares every week, so an old correction is picked up. */
-  options: { force?: boolean } = {},
+  /**
+   * `force` (a Refresh) reads every week, so an old correction is picked up.
+   * `compareAll` also reads a recorded week whose stored scores have changed.
+   */
+  options: { force?: boolean; compareAll?: boolean } = {},
 ): Promise<number> {
-  return projectMatchupResults(
-    supabase,
-    leagueRowId,
-    season,
-    currentWeek,
-    options.force ?? false,
-  ).catch((err: Error) => {
+  return projectMatchupResults(supabase, leagueRowId, season, currentWeek, options).catch((err: Error) => {
     console.warn(`[league-activity] result projection failed: ${err.message}`);
     return 0;
   });
@@ -107,6 +107,7 @@ export async function projectResultActivity(
 async function projectTransactions(
   supabase: ServiceClient,
   leagueRowId: string,
+  force: boolean,
 ): Promise<number> {
   // The gate. One indexed row: the newest transaction already recorded. Without
   // it every sync would re-read and re-upsert the league's entire history to
@@ -120,9 +121,13 @@ async function projectTransactions(
     .limit(1)
     .maybeSingle();
 
-  const windowStart = newest?.occurred_at
-    ? new Date(new Date(newest.occurred_at).getTime() - TRANSACTION_OVERLAP_MS).toISOString()
-    : null;
+  // Trades are read with no date window: one is dated by its offer and can go
+  // through months later, in the offseason above all. A league has few. A
+  // forced pass reads every move.
+  const windowStart =
+    !force && newest?.occurred_at
+      ? new Date(new Date(newest.occurred_at).getTime() - TRANSACTION_OVERLAP_MS).toISOString()
+      : null;
 
   // Paged: a first backfill of a busy league reads more than 1000 rows, and a
   // single capped read silently dropped the oldest ones.
@@ -140,41 +145,45 @@ async function projectTransactions(
         )
         .eq("league_id", leagueRowId)
         .not("created_at_sleeper", "is", null);
-      if (windowStart) page = page.gte("created_at_sleeper", windowStart);
+      if (windowStart) page = page.or(`type.eq.trade,created_at_sleeper.gte.${windowStart}`);
       return page
         .order("created_at_sleeper", { ascending: false })
         .order("id", { ascending: true })
         .range(from, to);
     });
 
-  // THE KEYS WE ALREADY HOLD FOR THAT SAME WINDOW, read in the same wave.
+  // THE KEYS WE ALREADY HOLD FOR THOSE SAME ROWS, read in the same wave.
   //
   // Without this the steady state was an `INSERT ... ON CONFLICT DO NOTHING`
-  // for a week of rows that all already existed, on every sync, forever. That
+  // for a window of rows that all already existed, on every sync, forever. That
   // is not free: Postgres speculatively inserts each row, detects the conflict
   // and kills the tuple, which dirties heap pages, writes WAL and leaves work
   // for autovacuum. The index-scan counter told the story plainly, 641 probes
-  // against 119 stored rows. Reading the keys costs the same one round trip the
-  // write cost, and in the common case there is then nothing to write at all.
-  const keysQuery = newest?.occurred_at
-    ? supabase
+  // against 119 stored rows. Reading the keys costs about what the write cost,
+  // and in the common case there is then nothing to write at all.
+  //
+  // Paged: five weeks of a busy league can pass 1000 rows. A failed read is
+  // harmless, because the unique key ignores a repeat.
+  const readKeys = async (): Promise<Array<{ dedupe_key: string }>> => {
+    if (!newest?.occurred_at) return [];
+    return fetchAllRows("league activity transaction keys", (from, to) => {
+      let page = supabase
         .from("league_activity")
         .select("dedupe_key")
         .eq("league_id", leagueRowId)
-        .eq("category", "transaction")
-        .gte(
-          "occurred_at",
-          new Date(new Date(newest.occurred_at).getTime() - TRANSACTION_OVERLAP_MS).toISOString(),
-        )
-    : null;
+        .eq("category", "transaction");
+      if (windowStart) page = page.or(`kind.eq.trade,occurred_at.gte.${windowStart}`);
+      return page.order("id", { ascending: true }).range(from, to);
+    }).catch((err: Error) => {
+      console.warn(`[league-activity] ${err.message}`);
+      return [];
+    });
+  };
 
-  const [rows, keyResult] = await Promise.all([
-    readTransactions(),
-    keysQuery ?? Promise.resolve({ data: [] as Array<{ dedupe_key: string }>, error: null }),
-  ]);
+  const [rows, keys] = await Promise.all([readTransactions(), readKeys()]);
   if (rows.length === 0) return 0;
 
-  const known = new Set((keyResult.data ?? []).map((r) => r.dedupe_key));
+  const known = new Set(keys.map((r) => r.dedupe_key));
   const events: PendingActivity[] = [];
   for (const row of rows) {
     const built = buildTransactionEvent(row);
@@ -357,8 +366,9 @@ async function projectMatchupResults(
   leagueRowId: string,
   season: number,
   currentWeek: number | null,
-  force: boolean,
+  options: { force?: boolean; compareAll?: boolean },
 ): Promise<number> {
+  const { force = false, compareAll = false } = options;
   if (!Number.isFinite(season) || season <= 0) return 0;
   // We cannot tell a played week from an unplayed one without knowing where the
   // league is. Skipping beats guessing: a wrong answer here invents results.
@@ -375,7 +385,8 @@ async function projectMatchupResults(
   //
   // The most recently played week is re-read even when it is recorded, because
   // its scores can be corrected after we first recorded them. A forced pass
-  // refetched every week, so it compares every week.
+  // refetched every week, so it compares every week. With `compareAll`, an
+  // older week is read too when its stored scores differ from what was recorded.
   //
   // The current week is asked for too: a finished league's leg stays on its last
   // week, usually the title game. An unfinished week is turned away below.
@@ -391,6 +402,15 @@ async function projectMatchupResults(
   const targets: number[] = [];
   for (let week = 1; week <= Math.min(currentWeek, MAX_PROJECTED_WEEK); week += 1) {
     if (force || !recorded.has(week) || week >= currentWeek - 1) targets.push(week);
+  }
+  if (compareAll && !force) {
+    const changedWeeks = await changedRecordedWeeks(supabase, leagueRowId, season, recordedRows ?? []);
+    for (const week of changedWeeks) {
+      if (week <= Math.min(currentWeek, MAX_PROJECTED_WEEK) && !targets.includes(week)) {
+        targets.push(week);
+      }
+    }
+    targets.sort((a, b) => a - b);
   }
   if (targets.length === 0) return 0;
 
@@ -434,6 +454,45 @@ async function projectMatchupResults(
     correctResults(supabase, leagueRowId, changed),
   ]);
   return written + corrected;
+}
+
+/**
+ * The recorded weeks where a game's stored final score no longer matches what
+ * was recorded. A thin read of the season's scores, at most 18 weeks of one
+ * league's rosters, well under the row cap. A failed read finds nothing.
+ */
+async function changedRecordedWeeks(
+  supabase: ServiceClient,
+  leagueRowId: string,
+  season: number,
+  recordedRows: Array<{ week: number | null; payload: unknown }>,
+): Promise<number[]> {
+  if (recordedRows.length === 0) return [];
+  const { data, error } = await supabase
+    .from("league_matchups")
+    .select("week, sleeper_roster_id, points")
+    .eq("league_id", leagueRowId)
+    .eq("season", season)
+    .eq("is_final", true);
+  if (error) {
+    console.warn(`[league-activity] score comparison read failed: ${error.message}`);
+    return [];
+  }
+
+  const points = new Map(
+    (data ?? []).map((r) => [`${r.week}:${r.sleeper_roster_id}`, round2(Number(r.points ?? 0))]),
+  );
+  const changed = new Set<number>();
+  for (const recorded of recordedRows) {
+    const sides = (recorded.payload as { sides?: unknown } | null)?.sides;
+    if (!Array.isArray(sides)) continue;
+    const differs = (sides as Array<{ rosterId?: unknown; points?: unknown }>).some((side) => {
+      const now = points.get(`${recorded.week}:${side.rosterId}`);
+      return now !== undefined && now !== side.points;
+    });
+    if (differs) changed.add(Number(recorded.week));
+  }
+  return [...changed];
 }
 
 /** The scores a stored or rebuilt result states, in a comparable form. */

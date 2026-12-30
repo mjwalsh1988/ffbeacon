@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { pulseLeagueCore, pulseLeagueDerived, pulseLeagueFootprint } from "@/lib/league-pulse";
+import {
+  pulseLeagueCore,
+  pulseLeagueDerived,
+  pulseLeagueFootprint,
+  readCaptureState,
+  scoresAreMissing,
+} from "@/lib/league-pulse";
 import { LEAGUE_SAVE_FAILED_ERROR } from "@/lib/league-removal";
 import { currentNflSeason, mapLimit } from "@/lib/sleeper";
 import { configureSleeperBudget, countSleeperCalls } from "@/lib/sleeper-budget";
@@ -575,7 +581,15 @@ async function syncOneLeague(
   if (core.syncFailed) {
     return { ok: false, error: "This league could not be synced in full" };
   }
-  await pulseLeagueDerived(admin, core.leagueRowId, { resynced: !core.cached });
+  // A cached core alone would pull nothing and report success over scores the
+  // last sync missed (a retry of this job, or a new Sync all).
+  const capture = core.cached ? await readCaptureState(admin, core.leagueRowId) : null;
+  const derived = await pulseLeagueDerived(admin, core.leagueRowId, {
+    resynced: !core.cached || (capture !== null && scoresAreMissing(capture)),
+  });
+  if (derived.scoresFailed) {
+    return { ok: false, error: "This league could not be synced in full" };
+  }
   return { ok: true };
 }
 

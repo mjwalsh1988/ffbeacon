@@ -50,6 +50,7 @@
 import { useCallback, useId, useState } from "react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { unpairedReason } from "@/lib/league-schedule/notices";
+import { commissionerScoreNote } from "@/lib/matchup-score";
 import type {
   MatchupSide,
   MatchupSlotEntry,
@@ -254,6 +255,7 @@ export function MatchupTable({
     (entry) => !entry.slot.projectable,
   ).length;
   const unprojectedNote = unprojectedFilledNote(home, away);
+  const setScoreNote = commissionerScoreNote(home, away);
 
   return (
     <>
@@ -429,6 +431,16 @@ export function MatchupTable({
                   {awaiting
                     ? "Sleeper has not closed this week yet, so the final can still change. The best lineup and the difference are held back until it does."
                     : "This week is in progress, so the points above are live and a player whose game has not kicked off shows Not played yet. The best lineup and the difference are held back until the week settles: grading a half played Sunday would report points left on a bench by players who have not taken the field yet."}
+                </td>
+              </tr>
+            )}
+            {showsResults && setScoreNote !== null && (
+              <tr>
+                <td
+                  colSpan={colCount}
+                  className="px-2 py-2 text-xs leading-relaxed text-ink"
+                >
+                  {setScoreNote}
                 </td>
               </tr>
             )}

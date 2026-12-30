@@ -6,6 +6,7 @@ import {
   pulseLeagueCore,
   pulseLeagueDerived,
   readCaptureState,
+  scoresAreMissing,
 } from "@/lib/league-pulse";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import type { OutdatedLeague } from "@/lib/stale-rosters-notice";
@@ -269,10 +270,14 @@ export async function syncLeagueOnDemand(
   if (stored?.frozen_at) return { ok: true, cached: true };
   // Set when the stored copy is fresh and only its derived half is missing.
   let calculateOnly: string | null = null;
+  // The last sync did not get the scores, so this press pulls them again
+  // whatever the retry gap says. The claim below still limits it.
+  let scoresMissing = false;
   if (stored && isLeaguePulseFresh(stored)) {
     if (!options.calculateIfMissing) return { ok: true, cached: true };
-    if (!powerPulseIsOwed(stored)) {
-      const capture = await readCaptureState(admin, stored.id);
+    const capture = await readCaptureState(admin, stored.id);
+    scoresMissing = capture !== null && scoresAreMissing(capture);
+    if (!scoresMissing && !powerPulseIsOwed(stored)) {
       if (!capture || !captureIsOwed(capture)) return { ok: true, cached: true };
     }
     calculateOnly = stored.id;
@@ -328,8 +333,8 @@ export async function syncLeagueOnDemand(
     }
 
     if (calculateOnly) {
-      await pulseLeagueDerived(admin, calculateOnly, { resynced: false });
-      return { ok: true, cached: true };
+      const owed = await pulseLeagueDerived(admin, calculateOnly, { resynced: scoresMissing });
+      return owed.scoresFailed ? temporaryFailure() : { ok: true, cached: true };
     }
 
     // Exactly what the deep view does, in the same order. Core first, so a
@@ -357,7 +362,9 @@ export async function syncLeagueOnDemand(
 
     // Awaited rather than backgrounded: the caller is about to read rosters,
     // transactions, and the schedule this half writes.
-    await pulseLeagueDerived(admin, core.leagueRowId, { resynced: !core.cached });
+    const derived = await pulseLeagueDerived(admin, core.leagueRowId, { resynced: !core.cached });
+    // Old scores on the page is not a sync that worked.
+    if (derived.scoresFailed) return temporaryFailure();
 
     return { ok: true, cached: core.cached };
   } catch (err) {

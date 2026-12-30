@@ -81,6 +81,24 @@ describe("gradeWeek", () => {
     expect(graded.bestLineupOutcome).toBe("win");
   });
 
+  it("changes no result from the bench when the commissioner set the score", () => {
+    const graded = gradeWeek(
+      plan,
+      week({ scoreOverridden: true, calculatedPoints: 60, medianPoints: 65 }),
+      POOL,
+    );
+    expect(graded).toMatchObject({
+      scoreOverridden: true,
+      calculatedPoints: 60,
+      pointsLeft: 20,
+      outcome: "loss",
+      bestLineupOutcome: "loss",
+      medianOutcome: "loss",
+      bestLineupMedianOutcome: "loss",
+    });
+    expect(summarizeLineup([graded]).winsLeftOnBench).toBe(0);
+  });
+
   it("treats a draw as its own outcome rather than a loss", () => {
     const graded = gradeWeek(plan, week({ opponentPoints: 60 }), POOL);
     expect(graded.outcome).toBe("tie");

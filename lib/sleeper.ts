@@ -533,6 +533,7 @@ export type SleeperMatchup = {
   roster_id: number;
   matchup_id: number | null;
   points: number | null;
+  /** The commissioner's override. Read it through matchupScore (lib/matchup-score.ts). */
   custom_points?: number | null;
   starters: string[] | null;
   starters_points?: number[] | null;

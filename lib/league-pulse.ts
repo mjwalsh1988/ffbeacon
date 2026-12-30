@@ -23,9 +23,13 @@ import {
   playedWeekIsMissing,
   MAX_MATCHUP_WEEK,
   resolveCurrentWeek,
+  STAT_CORRECTION_MS,
   syncLeagueMatchups,
+  syncLeagueSlate,
+  type LeagueSlateSync,
 } from "@/lib/league-matchups";
 import { withoutLeagueChat } from "@/lib/sleeper-league-chat";
+import { withoutMascotLines } from "@/lib/sleeper-mascot-lines";
 import { loadLastKickoffByWeek } from "@/lib/nfl-week";
 import {
   changedSince,
@@ -45,7 +49,7 @@ import {
   calculateLeaguePowerRankings,
   POWER_RANKINGS_MODEL_VERSION,
 } from "@/lib/league-power-rankings";
-import { refreshPowerPulse } from "@/lib/league-power-pulse";
+import { markPowerPulseOutdated, refreshPowerPulse } from "@/lib/league-power-pulse";
 import { refreshPositionalWar } from "@/lib/league-positional-war";
 import { refreshManagerLedger } from "@/lib/league-manager-ledger";
 import { coalesce } from "@/lib/request-coalesce";
@@ -105,6 +109,25 @@ export function captureIsOwed(
 }
 
 /**
+ * Whether the last sync of a league did not get its matchup scores, as the
+ * capture record says. A sync somebody asked for (the Sync button, Sync all)
+ * pulls again on this at once; page views keep captureIsOwed's retry gap.
+ */
+export function scoresAreMissing(row: {
+  last_pulsed_at: string | null;
+  capture_completed_at: string | null;
+  frozen_at: string | null;
+  capture_error?: string | null;
+}): boolean {
+  if (row.frozen_at || !row.last_pulsed_at) return false;
+  if (!/^incomplete:.*\bmatchups\b/.test(row.capture_error ?? "")) return false;
+  return !(
+    row.capture_completed_at &&
+    Date.parse(row.capture_completed_at) >= Date.parse(row.last_pulsed_at)
+  );
+}
+
+/**
  * The stored stamps captureIsOwed reads, or null when they cannot be read,
  * including before migration 0414 adds the attempt column. Null means only the
  * caller's own resync flag decides.
@@ -112,16 +135,16 @@ export function captureIsOwed(
 export async function readCaptureState(
   supabase: ServiceClient,
   leagueRowId: string,
-): Promise<Parameters<typeof captureIsOwed>[0] | null> {
+): Promise<(Parameters<typeof captureIsOwed>[0] & { capture_error?: string | null }) | null> {
   try {
     // Untyped: the column arrives with migration 0414, ahead of regenerated types.
     const { data, error } = await (supabase as unknown as SupabaseClient)
       .from("leagues")
-      .select("last_pulsed_at, capture_completed_at, capture_attempted_at, frozen_at")
+      .select("last_pulsed_at, capture_completed_at, capture_attempted_at, frozen_at, capture_error")
       .eq("id", leagueRowId)
       .maybeSingle();
     if (error || !data || !("capture_attempted_at" in data)) return null;
-    return data as Parameters<typeof captureIsOwed>[0];
+    return data as Parameters<typeof captureIsOwed>[0] & { capture_error?: string | null };
   } catch {
     return null;
   }
@@ -216,6 +239,8 @@ export type LeaguePulseFailure = {
   error: string;
   sleeperLeagueId: string;
   reason?: LeaguePulseFailureReason;
+  /** Set only when the league was saved and just its scores are missing. */
+  leagueRowId?: string;
 };
 
 /**
@@ -485,6 +510,17 @@ export async function pulseLeague(
     // and leave this off. See the default in pulseLeagueDerived.
     includeManagerLedger: true,
   });
+  // The league is saved, so the row id goes back with the failure for a caller
+  // that does not need the scores (the calculator's trade import).
+  if (derived.scoresFailed) {
+    return {
+      ok: false,
+      error: "Sleeper did not return all of this league's scores",
+      sleeperLeagueId,
+      reason: "sleeper_failed",
+      leagueRowId: core.leagueRowId,
+    };
+  }
 
   return {
     ok: true,
@@ -1022,13 +1058,13 @@ async function readStoredRosterShapes(
  * may join a pass that does at least what it needs, and never one that does
  * less.
  */
-type SharedDerivedPass = { promise: Promise<void>; syncs: boolean; force: boolean };
+type SharedDerivedPass = { promise: Promise<unknown>; syncs: boolean; force: boolean };
 const sharedDerivedPasses = new Map<string, SharedDerivedPass>();
 
 /** When this instance last finished a derived pass, per league and option set. */
 const recentDerivedPasses = new Map<
   string,
-  { transactions: number; finishedAt: number; expiresAt: number }
+  { transactions: number; scoresFailed: boolean; finishedAt: number; expiresAt: number }
 >();
 
 /**
@@ -1040,27 +1076,29 @@ const recentDerivedPasses = new Map<
  * then followed, rather than run beside. Two passes on one league at once race
  * each other on the same tables, which is the thing this exists to stop; and
  * joining one that skips the transaction pull would silently drop the pull the
- * second caller was owed. Exported for its own test.
+ * second caller was owed. A caller that joins gets that pass's answer. Exported
+ * for its own test.
  */
-export function joinSharedDerivedPass(
+export function joinSharedDerivedPass<T>(
   leagueRowId: string,
   wants: { syncs: boolean; force: boolean },
-  run: (wants: { syncs: boolean; force: boolean }) => Promise<void>,
-): Promise<void> {
+  run: (wants: { syncs: boolean; force: boolean }) => Promise<T>,
+): Promise<T> {
   const inFlight = sharedDerivedPasses.get(leagueRowId);
   if (inFlight) {
     if ((inFlight.syncs || !wants.syncs) && (inFlight.force || !wants.force)) {
-      return inFlight.promise;
+      return inFlight.promise as Promise<T>;
     }
     const next = () => joinSharedDerivedPass(leagueRowId, wants, run);
     return inFlight.promise.then(next, next);
   }
   const pass: SharedDerivedPass = { promise: Promise.resolve(), ...wants };
-  pass.promise = run(wants).finally(() => {
+  const promise = run(wants).finally(() => {
     if (sharedDerivedPasses.get(leagueRowId) === pass) sharedDerivedPasses.delete(leagueRowId);
   });
+  pass.promise = promise;
   sharedDerivedPasses.set(leagueRowId, pass);
-  return pass.promise;
+  return promise;
 }
 
 /**
@@ -1097,7 +1135,14 @@ export async function pulseLeagueDerived(
     includePositionalWar?: boolean;
     includeManagerLedger?: boolean;
   } = {},
-): Promise<{ transactions: number }> {
+): Promise<{
+  transactions: number;
+  /**
+   * The pass asked Sleeper for the matchup scores and did not get them all. A
+   * caller that reports a sync says it failed; a page view ignores this.
+   */
+  scoresFailed: boolean;
+}> {
   const {
     force = false,
     resynced = false,
@@ -1125,7 +1170,7 @@ export async function pulseLeagueDerived(
       recent.expiresAt > Date.now() &&
       recent.finishedAt > leagueSyncedAt(leagueRowId)
     ) {
-      return { transactions: recent.transactions };
+      return { transactions: recent.transactions, scoresFailed: recent.scoresFailed };
     }
   }
   const startedAt = Date.now();
@@ -1139,7 +1184,7 @@ export async function pulseLeagueDerived(
     }
   };
 
-  await Promise.all([
+  const [shared] = await Promise.all([
     timed("shared", () =>
       joinSharedDerivedPass(leagueRowId, { syncs: force || resynced, force }, (wants) =>
         runSharedDerivedPass(supabase, leagueRowId, wants),
@@ -1196,6 +1241,7 @@ export async function pulseLeagueDerived(
   const finishedAt = Date.now();
   recentDerivedPasses.set(memoKey, {
     transactions: count ?? 0,
+    scoresFailed: shared.scoresFailed,
     finishedAt,
     expiresAt: finishedAt + LEAGUE_READ_TTL_MS,
   });
@@ -1203,7 +1249,7 @@ export async function pulseLeagueDerived(
   // it was still running (an empty Power Pulse on a first open) must not be
   // remembered past this point.
   noteLeagueDerived(leagueRowId, finishedAt);
-  return { transactions: count ?? 0 };
+  return { transactions: count ?? 0, scoresFailed: shared.scoresFailed };
 }
 
 /**
@@ -1215,7 +1261,7 @@ async function runSharedDerivedPass(
   supabase: ServiceClient,
   leagueRowId: string,
   wants: { syncs: boolean; force: boolean },
-): Promise<void> {
+): Promise<{ scoresFailed: boolean }> {
   const { syncs, force } = wants;
   const startedAt = Date.now();
 
@@ -1242,7 +1288,7 @@ async function runSharedDerivedPass(
     readRostersChangedAt(supabase, leagueRowId),
     syncs ? null : readCaptureState(supabase, leagueRowId),
   ]);
-  if (!league) return;
+  if (!league) return { scoresFailed: false };
   // A league whose last sync never got its capture set takes it now.
   const pulls = syncs || (captureState !== null && captureIsOwed(captureState));
 
@@ -1261,12 +1307,28 @@ async function runSharedDerivedPass(
     }
   };
 
+  // The matchup scores, synced once whenever this pass pulls from Sleeper,
+  // whatever state Power Pulse is in. Never rejects (syncLeagueSlate).
+  const slate: Promise<LeagueSlateSync | null> =
+    pulls && !league.frozen_at
+      ? timed("matchups", () =>
+          syncLeagueSlate(
+            supabase,
+            { leagueRowId, sleeperLeagueId: league.sleeper_league_id, season },
+            // A past season takes its whole slate here, once, and the capture
+            // below is judged by it.
+            { force: force || isPastSeason(season), past: isPastSeason(season) },
+          ),
+        )
+      : Promise.resolve(null);
   // Power Pulse: expected competitive performance under the league's own
-  // scoring. Independent of the value source, so no format/source loop. Named
-  // here because it is also what refreshes the matchup scores, which the
-  // result half of the activity log waits for.
-  const powerPulse = timed("power-pulse", () =>
-    refreshPowerPulse(supabase, leagueRowId, { force, rostersChangedAt }),
+  // scoring. Independent of the value source, so no format/source loop. It
+  // uses the slate above and syncs for itself only when there is none. Named
+  // here because the result half of the activity log waits for it.
+  const powerPulse = slate.then((synced) =>
+    timed("power-pulse", () =>
+      refreshPowerPulse(supabase, leagueRowId, { force, rostersChangedAt, slate: synced }),
+    ),
   );
   const logProjected = (kind: string, count: number) => {
     if (count > 0) {
@@ -1282,9 +1344,9 @@ async function runSharedDerivedPass(
   // THE EXCEPTIONS ARE THE TWO HALVES OF THE ACTIVITY LOG. Moves are read from
   // the transactions the capture writes, so they run after it inside one member
   // of this list: as siblings they raced, and a reader opening a cold league saw
-  // a log with no moves in it. Results are read from the matchup scores Power
-  // Pulse refreshes, so they run after that: beside it, a score from Sunday
-  // afternoon was recorded as final. Moves do not wait for Power Pulse.
+  // a log with no moves in it. Results are read from the matchup scores the
+  // slate sync or Power Pulse refreshes, so they run after both: beside them, a
+  // score from Sunday afternoon was recorded as final. Moves wait for neither.
   await Promise.all([
     (async () => {
       // A frozen league never goes back to Sleeper; its stored rows are final.
@@ -1307,7 +1369,7 @@ async function runSharedDerivedPass(
                 frozenAt: league.frozen_at ?? null,
               },
             },
-            { force, includeMatchups: false },
+            { force, includeMatchups: false, slate },
           ),
         );
       }
@@ -1321,7 +1383,9 @@ async function runSharedDerivedPass(
       // a pair of indexed reads that write nothing.
       logProjected(
         "transactions",
-        await timed("activity-moves", () => projectTransactionActivity(supabase, leagueRowId)),
+        await timed("activity-moves", () =>
+          projectTransactionActivity(supabase, leagueRowId, { force }),
+        ),
       );
     })(),
 
@@ -1366,7 +1430,12 @@ async function runSharedDerivedPass(
         logProjected(
           "results",
           await timed("activity-results", () =>
-            projectResultActivity(supabase, leagueRowId, season, currentLeg, { force }),
+            // A pass that pulled may have corrected an old week. A frozen
+            // league never pulls, so it compares on every view.
+            projectResultActivity(supabase, leagueRowId, season, currentLeg, {
+              force,
+              compareAll: pulls || Boolean(league.frozen_at),
+            }),
           ),
         );
       }),
@@ -1377,6 +1446,9 @@ async function runSharedDerivedPass(
       timings.join(", ") || "nothing to do"
     })`,
   );
+  // A week that was only being rechecked is not counted: its scores are stored.
+  const synced = await slate;
+  return { scoresFailed: synced !== null && (!synced.ok || synced.failedWeeks.length > 0) };
 }
 
 /**
@@ -1393,12 +1465,16 @@ export type CaptureRawOptions = {
   force: boolean;
   /**
    * Whether this call syncs the matchup slate. The derived half passes false
-   * because refreshPowerPulse syncs the slate itself with the failed-week
-   * semantics Power Pulse needs and running it twice in one pass would refetch
-   * the volatile window twice. The footprint path passes true: nothing else on
-   * that path touches the slate.
+   * because it syncs the slate beside this call and hands it down as `slate`.
+   * The footprint path passes true: nothing else on that path touches the slate.
    */
   includeMatchups: boolean;
+  /**
+   * The slate sync running beside this call, read only when includeMatchups is
+   * false. It resolves to null when the pass made none. A past season's last
+   * capture uses it too, so it must be a forced, whole-season sync there.
+   */
+  slate?: Promise<LeagueSlateSync | null>;
 };
 
 export type CaptureRawResult = {
@@ -1425,13 +1501,10 @@ export type CaptureRawLeagueMeta = {
   frozenAt: string | null;
 };
 
-/** How long after its last game a finished league is still synced on view. */
-const SETTLING_PERIOD_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
-
 /**
  * Whether a complete league's stored copy can still change: a played week is
  * not yet stored as final, or the last game of its last scored week is less
- * than SETTLING_PERIOD_MS old, when stat corrections and commissioner edits
+ * than STAT_CORRECTION_MS old, when stat corrections and commissioner edits
  * still arrive. Anything that cannot be read counts as still settling.
  */
 async function finishedLeagueIsSettling(
@@ -1449,7 +1522,7 @@ async function finishedLeagueIsSettling(
     }
     const kickoff = (await loadLastKickoffByWeek(supabase, season)).get(lastScoredLeg);
     // A missing or unreadable kickoff compares false, so it is still settling.
-    return !(Date.now() - Date.parse(kickoff ?? "") >= SETTLING_PERIOD_MS);
+    return !(Date.now() - Date.parse(kickoff ?? "") >= STAT_CORRECTION_MS);
   } catch (err) {
     console.warn(
       `[captureLeagueRawData] settled check failed for ${leagueRowId}:`,
@@ -1554,7 +1627,10 @@ export async function captureLeagueRawData(
   // fails leaves it unfrozen and the next capture tries again.
   const finalCapture = isPastSeason(season);
   const force = options.force || finalCapture;
-  const includeMatchups = options.includeMatchups || finalCapture;
+  // A caller that hands a slate down has already fetched all of it (the derived
+  // pass, which forces a past season), so it is not fetched a second time.
+  const includeMatchups =
+    options.includeMatchups || (finalCapture && options.slate === undefined);
 
   const seasonComplete = status === "complete" || finalCapture;
   // A league with `playoff_week_start` 0 or missing runs no bracket at all
@@ -1606,6 +1682,11 @@ export async function captureLeagueRawData(
     console.warn(`[captureLeagueRawData] draft selections failed for ${leagueRowId}:`, (err as Error).message);
   }
 
+  // A finished week that could not be rechecked keeps a complete league
+  // settling, so the recheck is tried again.
+  let recheckFailed = false;
+  let noScheduleYet = false;
+
   if (includeMatchups) {
     // Wrapped so the function's own "never throws" contract holds regardless
     // of who calls it, rather than resting on the fact that the derived path
@@ -1632,42 +1713,51 @@ export async function captureLeagueRawData(
           force,
         });
         result.matchups = sync.ok && sync.failedWeeks.length === 0 ? "ok" : "failed";
+        recheckFailed = sync.recheckFailedWeeks.length > 0;
+        if (sync.finalWeeksChanged?.length) await markPowerPulseOutdated(supabase, leagueRowId);
       }
     } catch (err) {
       console.warn(`[captureLeagueRawData] matchups failed for ${leagueRowId}:`, (err as Error).message);
       result.matchups = "failed";
     }
   } else {
-    // The caller (pulseLeagueDerived) passes includeMatchups: false on the
-    // assumption that refreshPowerPulse syncs the slate itself, with the
-    // failed-week semantics Power Pulse needs. That assumption does not
-    // always hold: refreshPowerPulse backs off after a recent non-'ok'
-    // verdict, and can itself report failedWeeks without writing a single row
-    // (lib/league-power-pulse.ts). Trusting the skip on its own would stamp
-    // capture_completed_at over a league-season that has never actually
-    // captured a slate, and Manager Pulse's settled-forever rule would then
-    // never look at it again. One bounded existence check settles it without
-    // a Sleeper call of its own; it does not solve the race against a
-    // Power Pulse run still in flight beside this one, it only refuses to
-    // claim victory it cannot see, and a later pass picks it up once the
-    // slate lands. The same goes for playedWeekIsMissing below: it runs beside
-    // the Power Pulse run that does the repair, so the first pass after a gap
-    // usually records "incomplete: matchups" once and heals on the next
-    // resync. That is expected.
-    const { count: matchupRowCount } = await supabase
-      .from("league_matchups")
-      .select("id", { count: "exact", head: true })
-      .eq("league_id", leagueRowId)
-      .eq("season", season);
-    if (!matchupRowCount) {
-      result.matchups = "failed";
-    } else if (
-      // A finished league is held back by the settled check below. One still
-      // playing is not stamped while a week it has played is missing.
-      !seasonComplete &&
-      (await playedWeekIsMissing(supabase, leagueRowId, season, { lastScoredLeg, startWeek }))
-    ) {
-      result.matchups = "failed";
+    // The caller syncs the slate in the same pass, so it is waited for before
+    // it is judged. A sync that failed or missed a week is a failed stage, and
+    // the capture is not stamped over it. The two reads below still run: a
+    // league-season with no stored slate, or with a played week missing, must
+    // not be stamped either, or Manager Pulse's settled-forever rule would
+    // never look at it again.
+    const slate = await options.slate;
+    if (slate) {
+      if (!slate.ok || slate.failedWeeks.length > 0) result.matchups = "failed";
+      recheckFailed = slate.recheckFailedWeeks.length > 0;
+    }
+    if (finalCapture) {
+      // The slate is the whole season, forced, and judged on its own: a past
+      // league with no games at all has no rows and must still freeze. No
+      // slate means nothing was fetched, which never freezes a league.
+      if (!slate) result.matchups = "failed";
+    } else {
+      const { count: matchupRowCount, error: countError } = await supabase
+        .from("league_matchups")
+        .select("id", { count: "exact", head: true })
+        .eq("league_id", leagueRowId)
+        .eq("season", season);
+      if (!matchupRowCount) {
+        // Sleeper answered and there is nothing to store yet (before the
+        // draft). Still not stamped, and recorded under another word so a
+        // Sync press does not read it as scores that were missed.
+        noScheduleYet =
+          !countError && Boolean(slate?.ok) && slate?.failedWeeks.length === 0;
+        result.matchups = "failed";
+      } else if (
+        // A finished league is held back by the settled check below. One still
+        // playing is not stamped while a week it has played is missing.
+        !seasonComplete &&
+        (await playedWeekIsMissing(supabase, leagueRowId, season, { lastScoredLeg, startWeek }))
+      ) {
+        result.matchups = "failed";
+      }
     }
   }
 
@@ -1681,7 +1771,8 @@ export async function captureLeagueRawData(
     result.complete &&
     !finalCapture &&
     status === "complete" &&
-    (await finishedLeagueIsSettling(supabase, leagueRowId, season, lastScoredLeg, startWeek));
+    (recheckFailed ||
+      (await finishedLeagueIsSettling(supabase, leagueRowId, season, lastScoredLeg, startWeek)));
 
   const now = new Date().toISOString();
   await supabase
@@ -1698,7 +1789,7 @@ export async function captureLeagueRawData(
         : {
             capture_error: `incomplete: ${Object.entries(result)
               .filter(([k, v]) => k !== "complete" && v === "failed")
-              .map(([k]) => k)
+              .map(([k]) => (k === "matchups" && noScheduleYet ? "schedule" : k))
               .join(", ")}`,
             updated_at: now,
           },
@@ -1895,14 +1986,17 @@ async function captureLeagueBrackets(
   return winnersOk;
 }
 
+/** How many weeks before the newest stored one a normal sync reads again. */
+const TRANSACTION_LOOKBACK_WEEKS = 3;
+
 /**
  * Pull transaction history and persist it.
  *
  * Past weeks are settled: a week 3 waiver claim from last season is not going to
- * change. So a league that already has history only asks Sleeper about the last
- * stored week onward, instead of walking from week 0 every single sync. A force
- * refresh still walks the whole thing, because that is what a user pressing
- * refresh is asking for.
+ * change. So a league that already has history only asks Sleeper about the
+ * weeks from TRANSACTION_LOOKBACK_WEEKS before the newest stored one, instead of
+ * walking from week 0 every single sync. A force refresh still walks the whole
+ * thing, because that is what a user pressing refresh is asking for.
  *
  * `lastScoredLeg` caps the far end of the walk. Sleeper's transactions
  * endpoint has no "how many weeks exist" answer, so without a cap the walk
@@ -1932,9 +2026,12 @@ async function syncTransactions(
       .limit(1)
       .maybeSingle();
     const storedMax = latest?.week == null ? null : Number(latest.week);
-    // Step back one week so a partially-played week gets completed rather than
-    // frozen at whatever we happened to catch mid-week.
-    if (storedMax !== null && Number.isFinite(storedMax)) fromWeek = Math.max(0, storedMax - 1);
+    // Step back so a partly played week gets completed, and so a trade accepted
+    // up to three weeks after it was offered is read: Sleeper files a move under
+    // the week it was offered.
+    if (storedMax !== null && Number.isFinite(storedMax)) {
+      fromWeek = Math.max(0, storedMax - TRANSACTION_LOOKBACK_WEEKS);
+    }
   }
 
   // MPS-T037's code and its own prose disagreed on the fallback when
@@ -2186,7 +2283,9 @@ async function upsertLeagueUsers(
       team_name: typeof meta.team_name === "string" ? (meta.team_name as string) : null,
       is_owner: Boolean(u.is_owner),
       is_commissioner: false,
-      metadata: u as unknown as Database["public"]["Tables"]["league_users"]["Insert"]["metadata"],
+      metadata: withoutMascotLines(
+        u,
+      ) as unknown as Database["public"]["Tables"]["league_users"]["Insert"]["metadata"],
       updated_at: new Date().toISOString(),
     };
   });

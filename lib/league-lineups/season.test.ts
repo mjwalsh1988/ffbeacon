@@ -164,3 +164,19 @@ describe("projectionAccuracy: like with like", () => {
     expect(series.points[0].scored).toBe(130);
   });
 });
+
+describe("buildSeasonSeries with a score the commissioner set", () => {
+  const point = (over: Record<string, unknown>) =>
+    buildSeasonSeries({
+      ledgerWeeks: [
+        { week: 4, officialPoints: 115.7, pointsLeft: 46.56, setPoints: 98.64, optimalPoints: 145.2, scoreOverridden: true, ...over } as never,
+      ],
+      projectedByWeek: new Map(),
+      viewedWeek: 4,
+    }).points[0];
+
+  it("builds the best lineup from the players' points", () => {
+    expect(point({ calculatedPoints: 98.64 })).toMatchObject({ scored: 115.7, bestPossible: 145.2, scoreOverridden: true });
+    expect(point({})).toMatchObject({ bestPossible: 145.2 });
+  });
+});

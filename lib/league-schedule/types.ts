@@ -168,6 +168,8 @@ export type MatchupSide = {
    * Lineups board.
    */
   scoredTotal: number | null;
+  /** Present and true when a commissioner set scoredTotal. */
+  scoreOverridden?: boolean;
   /**
    * The best legal lineup, for comparison against the set one. Graded on the
    * same basis as the week: actual points once the week is final, projections

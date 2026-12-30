@@ -8,6 +8,8 @@ import { projectResultActivity } from "./project";
 function fakeClient(args: {
   recorded?: Array<{ week: number; dedupe_key: string; payload: unknown }>;
   matchups: Array<Record<string, unknown>>;
+  /** Fails the thin score comparison read, the one that filters on is_final. */
+  failThinRead?: boolean;
 }) {
   const upsert = vi.fn((rows: unknown[]) => ({
     select: () => Promise.resolve({ data: rows, error: null }),
@@ -18,9 +20,13 @@ function fakeClient(args: {
     from(table: string) {
       const data = table === "league_matchups" ? args.matchups : (args.recorded ?? []);
       let isUpdate = false;
+      let thin = false;
       const builder: Record<string, unknown> = {
         select: () => builder,
-        eq: () => builder,
+        eq: (column: string) => {
+          if (column === "is_final") thin = true;
+          return builder;
+        },
         in: (_column: string, weeks: number[]) => {
           weeksRead.push(weeks);
           return builder;
@@ -33,7 +39,13 @@ function fakeClient(args: {
           return builder;
         },
         then: (resolve: (value: unknown) => unknown) =>
-          resolve(isUpdate ? { error: null } : { data, error: null }),
+          resolve(
+            isUpdate
+              ? { error: null }
+              : thin && args.failThinRead
+                ? { data: null, error: { message: "timeout" } }
+                : { data, error: null },
+          ),
       };
       return builder;
     },
@@ -131,6 +143,43 @@ describe("projectResultActivity", () => {
         payload: expect.objectContaining({ margin: 30 }),
       }),
     );
+  });
+
+  describe("with compareAll", () => {
+    /** Weeks 1 to 4 recorded at 120 and 90; week 1's stored score is `first`. */
+    const season = (first: number) => ({
+      recorded: [1, 2, 3, 4].map((week) => ({
+        ...stored(120, 90),
+        week,
+        dedupe_key: `lg:game:2026:${week}:1`,
+      })),
+      matchups: [1, 2, 3, 4].flatMap((week) => [
+        side(1, week === 1 ? first : 120, true, week),
+        side(2, 90, true, week),
+      ]),
+    });
+
+    it("reads and rewrites an old recorded week whose score changed", async () => {
+      const { client, update, weeksRead } = fakeClient(season(125));
+      await projectResultActivity(client, "lg", 2026, 4, { compareAll: true });
+      expect(weeksRead[0]).toEqual([1, 3, 4]);
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ payload: expect.objectContaining({ margin: 35 }) }),
+      );
+    });
+
+    it("does not read the weeks that match", async () => {
+      const { client, weeksRead } = fakeClient(season(120));
+      await projectResultActivity(client, "lg", 2026, 4, { compareAll: true });
+      expect(weeksRead[0]).toEqual([3, 4]);
+    });
+
+    it("still reads the recent weeks when the comparison read fails", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { client, weeksRead } = fakeClient({ ...season(125), failThinRead: true });
+      await projectResultActivity(client, "lg", 2026, 4, { compareAll: true });
+      expect(weeksRead[0]).toEqual([3, 4]);
+    });
   });
 
   it("writes nothing when the recorded scores still hold", async () => {

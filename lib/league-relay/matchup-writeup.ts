@@ -344,19 +344,29 @@ export function buildMatchupRecap(input: MatchupWriteupInput): Writeup | null {
   const wp = Math.max(homePts, awayPts).toFixed(1);
   const lp = Math.min(homePts, awayPts).toFixed(1);
 
+  // A commissioner's score decided it, so nothing below says a lineup did.
+  const scoreSet = Boolean(home.scoreOverridden || away.scoreOverridden);
+  const setNote = [winner, loser]
+    .filter((side) => side.scoreOverridden)
+    .map((side) => `The commissioner set the score for ${sideName(side)} on Sleeper.`)
+    .join(" ");
+
   /* --------------------------------------------------------------- hook */
   // The score and the winner, always in the first sentence, with the joke on
-  // the margin riding along in the same line.
+  // the margin riding along in the same line. A set score keeps to the plain
+  // lines: the jokes blame a lineup that did not decide it.
+  const bank = (lines: typeof RESULT_LINES.tie) =>
+    scoreSet ? lines.filter((line) => line.heat === 0) : lines;
   const hook =
     (tied
-      ? say(voice, RESULT_LINES.tie, {
+      ? say(voice, bank(RESULT_LINES.tie), {
           W: sideName(away),
           L: sideName(home),
           wp: awayPts.toFixed(1),
           lp: homePts.toFixed(1),
           margin: margin.toFixed(1),
         })
-      : say(voice, RESULT_LINES[kind], { W, L, wp, lp, margin: margin.toFixed(1) })) ??
+      : say(voice, bank(RESULT_LINES[kind]), { W, L, wp, lp, margin: margin.toFixed(1) })) ??
     `**${W}** ${wp}, **${L}** ${lp}.`;
 
   /* --------------------------------------------------------- the teams */
@@ -364,13 +374,14 @@ export function buildMatchupRecap(input: MatchupWriteupInput): Writeup | null {
   // points (./takes.ts), then the players do the talking: the winner's hero
   // and passenger, the loser's bust and the one player who showed up.
   const paragraph = (side: MatchupSide, name: string, result: "won" | "lost" | "tied"): string => {
-    const opening =
-      result === "won"
+    const opening = scoreSet
+      ? null
+      : result === "won"
         ? take(voice, WIN_TAKES[kind], name)
         : result === "lost"
           ? take(voice, LOSS_TAKES[kind], name)
           : null;
-    return [opening, ...playerLines(voice, side, name, result, margin)]
+    return [opening, ...playerLines(voice, side, name, result, margin, scoreSet)]
       .filter((s): s is string => Boolean(s))
       .join(" ");
   };
@@ -378,7 +389,9 @@ export function buildMatchupRecap(input: MatchupWriteupInput): Writeup | null {
   const second = tied ? paragraph(home, sideName(home), "tied") : paragraph(loser, L, "lost");
 
   /* --------------------------------------------------------- decisions */
-  const decisions = decisionLines(voice, winner, loser, W, L, margin, tied).join(" ");
+  const decisions = scoreSet
+    ? ""
+    : decisionLines(voice, winner, loser, W, L, margin, tied).join(" ");
 
   /* ---------------------------------------------------------- oddities */
   const oddities = oddityLines(
@@ -418,9 +431,8 @@ export function buildMatchupRecap(input: MatchupWriteupInput): Writeup | null {
       if (side.actualTotal !== null) rows.push(`Scored: ${side.actualTotal.toFixed(1)}`);
       if (side.projectedTotal !== null) {
         const diff = (side.actualTotal ?? 0) - side.projectedTotal;
-        rows.push(
-          `Projected: ${side.projectedTotal.toFixed(1)} (${diff >= 0 ? "+" : ""}${diff.toFixed(1)})`,
-        );
+        const gap = side.scoreOverridden ? "" : ` (${diff >= 0 ? "+" : ""}${diff.toFixed(1)})`;
+        rows.push(`Projected: ${side.projectedTotal.toFixed(1)}${gap}`);
       }
       if (side.optimalTotal !== null) rows.push(`Best legal: ${side.optimalTotal.toFixed(1)}`);
       if (side.pointsLeftOnBench !== null) {
@@ -442,6 +454,7 @@ export function buildMatchupRecap(input: MatchupWriteupInput): Writeup | null {
     ).slice(0, 256),
     sections: [
       { key: "hook", text: hook, priority: 0 },
+      ...(setNote ? [{ key: "set-score", text: setNote, priority: 0 as const }] : []),
       { key: "winner", text: first, priority: 1 },
       { key: "loser", text: second, priority: 1 },
       { key: "decisions", text: decisions, priority: 2 },

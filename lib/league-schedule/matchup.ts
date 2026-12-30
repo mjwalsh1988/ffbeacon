@@ -114,6 +114,8 @@ export type MatchupSideInput = {
    * leaves it out gets null rather than a zero.
    */
   officialPoints?: number | null;
+  /** A commissioner set officialPoints, so the players do not add up to it. */
+  scoreOverridden?: boolean;
   /** Actual per-player points, from readRosteredPlayerPoints. */
   actualByPlayer: Map<string, number>;
   /**
@@ -651,6 +653,7 @@ function buildSide(
     sigma,
     actualTotal: input.isFinal ? side.actualTotal : null,
     scoredTotal: resultsVisible ? (side.officialPoints ?? side.actualTotal) : null,
+    ...(resultsVisible && side.scoreOverridden ? { scoreOverridden: true as const } : {}),
     optimalTotal,
     pointsLeftOnBench,
     benchUpgrades,
