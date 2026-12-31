@@ -7,8 +7,10 @@ import { MAX_LEAGUES_PER_ACCOUNT } from "@/lib/account-tracking/league-activity"
 import { LOGIN_EVENT_RETENTION_DAYS } from "@/lib/account-tracking/store";
 import { formatEasternLongDate } from "@/lib/datetime";
 import { BLUEPRINT_CACHE_RETENTION_DAYS } from "@/lib/league-maintenance";
+import { POLICY_NOTICE_DAYS } from "@/lib/legal/policy-notice";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
+import { VISITOR_HASH_RETENTION_DAYS } from "@/lib/visitor-hash-retention";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -158,7 +160,12 @@ export default function PrivacyPage() {
               <code>openid email profile</code>). From Discord: username, avatar, and
               the email associated with your Discord account (scopes{" "}
               <code>identify email</code>). We do not access your Google Drive, Gmail,
-              calendar, contacts, or any Discord server or message content.
+              calendar, contacts, any other Discord server, or any message content.
+            </p>
+            <p className="mt-2">
+              If your account is linked to Discord, some pages ask Discord whether you are in our
+              server, by sending it your Discord user identifier, so that we can hide the
+              invitations to join. We keep the answer in our server&apos;s memory for up to a day.
             </p>
             <p className="mt-2">
               The leaderboards for our games, Signal Scout and Long Shot, show your name and
@@ -175,6 +182,12 @@ export default function PrivacyPage() {
               We store the choices you make inside the product: your default fantasy
               format, default data source, theme, favorite players, custom rankings order,
               vote history on matchups and in the games, and email digest opt-in.
+            </p>
+            <p className="mt-2">
+              We also store what you add to your account. That covers the first name, last name and
+              bio you type into your profile, the pages you bookmark, your draft tracker boards with
+              their picks and team names, the trade ideas you save or decline, and the trade checks
+              you save in the Signal Check trade calculator.
             </p>
             <p className="mt-2">
               If you save a Sleeper account, we store its username, its Sleeper user id, its
@@ -217,6 +230,12 @@ export default function PrivacyPage() {
               someone else&apos;s Sleeper username in a tool causes us to fetch their
               public league data too; only do that where it is appropriate.
             </p>
+            <p className="mt-2">
+              For leagues we pick as community leagues, we write up trades, waiver claims, free
+              agent pickups and matchups and post them in Discord. Each manager is named by their
+              Sleeper username, or by team name where there is no username. We keep a copy of each
+              post. Questions about these posts go to {CONTACT}.
+            </p>
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Ranking boards
@@ -248,7 +267,9 @@ export default function PrivacyPage() {
               donation containing the amount, the Stripe identifiers for the payment,
               which page the donation started from, and whether the receipt was sent.
               If a donation is refunded or disputed, the record also holds the amount
-              refunded, the status of the dispute and the dates.
+              refunded, the status of the dispute and the dates. If a payment that
+              settles later fails, we keep the same kind of record and email you to say
+              the donation did not go through.
               That record deliberately does{" "}
               <strong className="text-ink">not</strong> include your email address,
               your name, your billing address, or anything about your card or bank account. Your email
@@ -304,12 +325,47 @@ export default function PrivacyPage() {
               Cookies and similar storage
             </h3>
             <p className="mt-2">
-              We use first-party cookies and similar browser storage to keep you signed
-              in (Supabase auth cookies), to remember your format and source preferences
-              across visits, to remember whether you allow Google Analytics, to hold a
-              guest identifier so a game can tell whether you have already voted, to cache
-              transient interface state, and, for five minutes after you sign in, to tell the next page to report that sign-in
-              to Google Analytics.
+              We use first-party cookies and similar browser storage. These are the cookies the
+              site itself sets, what each one is for and how long it lasts.
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-6">
+              <li>
+                Keeping you signed in, including the steps of signing in: set through our sign-in
+                provider, Supabase. Removed when you sign out, and they can last up to 400 days.
+              </li>
+              <li>Your day or night theme: one year after you choose it.</li>
+              <li>Your format and data source: one year after they were last saved.</li>
+              <li>
+                Whether you allow Google Analytics, once you have used the checkbox: one year after
+                your last visit.
+              </li>
+              <li>Counting the votes of a guest in Would You Rather: one year.</li>
+              <li>Keeping track of a guest&apos;s rounds in Signal Scout: one year.</li>
+              <li>Keeping a ranking board you build without an account: 30 days.</li>
+              <li>Telling the next page to report a sign-in to Google Analytics: five minutes.</li>
+              <li>
+                Returning you to your account page after you connect Google or Discord: ten minutes.
+              </li>
+              <li>Finishing a sign-in from a link we emailed you: one hour.</li>
+              <li>
+                Finishing a password reset: one hour for the code from the reset link, and 15 minutes
+                for the note of which account the link was for.
+              </li>
+              <li>
+                Recording how a sign-up form was filled in: one day. It is set when you sign up with
+                a password or ask for a sign-in link by email. It holds the new account&apos;s id, or
+                for an emailed link a code made from your email address, with how long the form took
+                and whether a hidden field was filled.
+              </li>
+              <li>Remembering that you dismissed a notice about a policy change: one year.</li>
+            </ul>
+            <p className="mt-2">Some browsers remove some of these sooner.</p>
+            <p className="mt-2">
+              Other browser storage holds interface choices, such as a minimized bookmarks bar,
+              and work in progress, such as an unfinished draft tracker, a draft watchlist or your
+              waiver budget. It also holds the id of a completed donation or order, so that we
+              count it once in Google Analytics. Some of it lasts until you close the tab, and the
+              rest until you clear it.
             </p>
             <p className="mt-2">
               We do not build cross-site profiles of you ourselves. The one third party
@@ -324,8 +380,8 @@ export default function PrivacyPage() {
               Advertising
             </h3>
             <p className="mt-2">
-              Most of {SITE.name} is free to use, and advertising is how the hosting bill gets
-              paid. Any ads on the site are served by Google AdSense. When an ad is shown,
+              Most of {SITE.name} is free to use, and if advertising runs it helps pay the hosting
+              bill. Any ads on the site are served by Google AdSense. When an ad is shown,
               third-party vendors, including Google, use cookies to serve ads based on
               your prior visits to this website or to other websites. Google&apos;s use
               of advertising cookies enables it and its partners to serve ads to you
@@ -400,7 +456,9 @@ export default function PrivacyPage() {
               your connection came from, your browser&apos;s user agent, and how the sign-up form
               was filled in. It also counts the league pages you open and lists up to{" "}
               {MAX_LEAGUES_PER_ACCOUNT} of the leagues, and it says if we have suspended the account. Each sign-in is logged with
-              its time, method, hash, country, network number and user agent.
+              its time, method, hash, country, network number and user agent. If we suspend an
+              account or lift a suspension, we keep a history of it: the date, which admin did it
+              and the reason given for the suspension.
             </p>
 
             <h3 id="analytics" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
@@ -531,7 +589,7 @@ export default function PrivacyPage() {
                 your consent, which you can withdraw at any time.
               </li>
               <li>
-                To show advertising that helps keep most of the site free. Basis: our legitimate
+                To show advertising, if it runs, to help keep most of the site free. Basis: our legitimate
                 interest in paying for the parts of the service that are free to use, and,
                 where local law requires it for personalized ads, your consent, which you can
                 withdraw through the opt-out links in the Advertising block above.
@@ -598,13 +656,15 @@ export default function PrivacyPage() {
                 <strong className="text-ink">Discord</strong>, only when you choose to
                 sign in with one of them. They receive the fact that you authenticated
                 against the {SITE.name} app; we receive the profile fields listed above.
-                Discord additionally receives poll interactions you make in our server.
+                Discord additionally receives poll interactions you make in our server, and the
+                membership check described in section 1. We also post write-ups of community
+                leagues there.
               </li>
               <li>
-                <strong className="text-ink">Google AdSense</strong>, which serves the
-                ads. Google acts as an independent controller of what its advertising
+                <strong className="text-ink">Google AdSense</strong>, which would serve any
+                ads on the site. Google acts as an independent controller of what its advertising
                 cookies collect, under its own policy, and the Advertising block in
-                section 1 says how to opt out of personalized ads. We receive aggregate
+                section 1 says how to opt out of personalized ads. We would receive aggregate
                 reporting from it (how many ads were shown and clicked), never a list
                 of who saw them.
               </li>
@@ -733,7 +793,8 @@ export default function PrivacyPage() {
               </li>
               <li>
                 The sign-in record: the record for an account is kept while the account exists.
-                The log of each sign-in is deleted after {LOGIN_EVENT_RETENTION_DAYS} days.
+                Any history of suspensions is kept for the same time. The log of each sign-in is
+                deleted after {LOGIN_EVENT_RETENTION_DAYS} days.
               </li>
               <li>
                 Deletion records: when we delete an account we keep a record that it happened,
@@ -750,10 +811,14 @@ export default function PrivacyPage() {
                 directly.
               </li>
               <li>
-                Rate-limit hashes: many are deleted within about two days. Some,
-                such as those saved with a game or a league
-                sync, are kept longer. Limits counted against your account are deleted with
-                it.
+                Rate-limit records that hold the hash of your IP address: most are deleted within
+                about two days. Signal Scout&apos;s daily limit counts are deleted after about nine
+                days. The hash saved with a guest&apos;s Signal Scout round is removed after about{" "}
+                {VISITOR_HASH_RETENTION_DAYS} days, and the record that limits league syncing is
+                deleted about {VISITOR_HASH_RETENTION_DAYS} days after your last sync. The hash
+                saved with a guest&apos;s Would You Rather vote is kept with the vote, with no end
+                date, because we count it to limit how many free votes one visitor gets. Limits
+                counted against your account are deleted with it.
               </li>
               <li>
                 Advertising cookies: set and expired by Google under its own policy.
@@ -875,9 +940,9 @@ export default function PrivacyPage() {
             </h2>
             <p className="mt-3">
               We may update this Privacy Policy from time to time. When we do, we will
-              update the &quot;Effective&quot; date at the top of this page. Material
-              changes will be highlighted on the homepage or through an in-app notice
-              before they take effect.
+              update the &quot;Effective&quot; date at the top of this page. When a change
+              matters, we also show a notice on the site for {POLICY_NOTICE_DAYS} days that links
+              to this page. You can dismiss it.
             </p>
           </section>
 

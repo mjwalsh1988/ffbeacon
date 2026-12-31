@@ -197,7 +197,7 @@ it("the terms say a purchase too far ahead to renew is one payment, by the code'
 
 it("each legal page carries the date of its last change", async () => {
   m.load.mockResolvedValue(settings());
-  expect(renderToStaticMarkup(await TermsPage())).toContain('<time dateTime="2026-12-26">December 26, 2026</time>');
+  expect(renderToStaticMarkup(await TermsPage())).toContain('<time dateTime="2026-12-30">December 30, 2026</time>');
   expect(renderToStaticMarkup(await PrivacyPage())).toContain('<time dateTime="2026-12-30">December 30, 2026</time>');
 });
 
@@ -218,6 +218,16 @@ it("the terms date a review code from the later start, and renew any payment mad
   );
   expect(terms).toContain("by card, digital wallet or bank account, renews automatically until you cancel it.");
   expect(terms).toContain("PayPal and Venmo payments are one payment for one period and never renew.");
+});
+
+it("the privacy page covers what is posted, stored in the browser and kept on suspension", async () => {
+  m.load.mockResolvedValue(settings());
+  const privacy = text(renderToStaticMarkup(await PrivacyPage()));
+  expect(privacy).toContain("trades, waiver claims, free agent pickups and matchups");
+  expect(privacy).toContain("Some browsers remove some of these sooner.");
+  expect(privacy).toContain("the id of a completed donation or order");
+  expect(privacy).toContain("If we suspend an account or lift a suspension, we keep a history of it");
+  expect(privacy).toContain("Any history of suspensions is kept for the same time.");
 });
 
 it("the privacy page says which passwords pass through our server", async () => {

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { runSeedRankings } from "@/lib/seed-rankings";
 import { pruneScoutActivityCounters } from "@/lib/signal-scout/counter-retention";
+import { pruneVisitorHashes } from "@/lib/visitor-hash-retention";
 import { runCalculateTrends } from "@/lib/calculate-trends";
 import { recordCronRun } from "@/lib/cron-runs";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -50,8 +51,8 @@ const SCOUT_PRUNE_BUDGET_MS = 20_000;
  * that weekly rebuild pushed this job past its time budget.
  *
  * It also carries the global, deletion-only retention prunes that have nowhere
- * better to live: the rate-limit ledgers, the Signal Scout activity counters
- * and the On The Clock caches. Each is
+ * better to live: the rate-limit ledgers, the Signal Scout activity counters,
+ * old visitor hashes and the On The Clock caches. Each is
  * non-fatal and none of them recompute anything.
  *
  * The roster-exposure rebuild is one aggregate over every roster row and
@@ -220,6 +221,15 @@ export async function GET(req: Request) {
         console.error("[cron/recalculate-derived] Signal Scout counter prune failed", pruneErr);
       }
 
+      // Guest address hashes and league sync limit rows past their keeping time
+      // (audit 1114). Two statements, iterating no league. Non-fatal.
+      let visitorHashRowsCleared: number | null = null;
+      try {
+        visitorHashRowsCleared = await pruneVisitorHashes(supabase);
+      } catch (pruneErr) {
+        console.error("[cron/recalculate-derived] visitor hash prune failed", pruneErr);
+      }
+
       // Bounded retention prune for the On The Clock caches. Deletion only, and it
       // never touches a draft: drafts and their picks are what this tool observed
       // happening and are kept permanently (see migration 0205). What it clears is
@@ -308,6 +318,7 @@ export async function GET(req: Request) {
         // drops later fields (lib/cron-runs.ts).
         rateLimitLedgerRowsDeleted,
         scoutCounterRowsDeleted,
+        visitorHashRowsCleared,
         onTheClockCacheRowsDeleted,
         positionalWarCurveRowsDeleted,
         rankings,

@@ -12,6 +12,11 @@ const state = vi.hoisted(() => ({
   boards: { week: 3, saved: 24, deferred: 0, incomplete: 0, failed: 0 },
   save: vi.fn(),
   prune: vi.fn(),
+  pruneHashes: vi.fn(),
+}));
+
+vi.mock("@/lib/visitor-hash-retention", () => ({
+  pruneVisitorHashes: state.pruneHashes,
 }));
 
 vi.mock("@/lib/signal-scout/counter-retention", () => ({
@@ -69,6 +74,8 @@ describe("recalculate-derived and the saved waiver board", () => {
     state.save.mockResolvedValue(state.boards);
     state.prune.mockReset();
     state.prune.mockResolvedValue({ deleted: 196, finished: true });
+    state.pruneHashes.mockReset();
+    state.pruneHashes.mockResolvedValue(25);
   });
 
   it("saves the boards when every input was rebuilt", async () => {
@@ -122,6 +129,16 @@ describe("recalculate-derived and the saved waiver board", () => {
     expect(status).toBe(200);
     expect(body.failedSteps).toEqual([]);
     expect(body.scoutCounterRowsDeleted).toBeNull();
+  });
+
+  it("reports the visitor hashes cleared, and stays a success when that fails", async () => {
+    expect((await run()).body.visitorHashRowsCleared).toBe(25);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    state.pruneHashes.mockRejectedValue(new Error("down"));
+    const { status, body } = await run();
+    log.mockRestore();
+    expect(status).toBe(200);
+    expect(body.visitorHashRowsCleared).toBeNull();
   });
 
   it("fails the run when a board was not saved", async () => {

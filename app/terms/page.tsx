@@ -11,6 +11,7 @@ import { loadMembershipFacts } from "@/lib/legal/membership-facts";
 import { FIRST_CHARGE_MAX_DAYS } from "@/lib/membership/first-charge";
 import { SHARE_PICTURE_DAYS } from "@/lib/membership/share-picture-token";
 import { pageShareMetadata } from "@/lib/page-og";
+import { POLICY_NOTICE_DAYS } from "@/lib/legal/policy-notice";
 import { SITE } from "@/lib/site";
 import { SLEEPER_CHANGE_DAYS } from "@/lib/sleeper-handle/limit";
 
@@ -33,8 +34,8 @@ export const metadata: Metadata = {
   }),
 };
 
-const EFFECTIVE_DATE = "December 26, 2026";
-const EFFECTIVE_DATE_ISO = "2026-12-26";
+const EFFECTIVE_DATE = "December 30, 2026";
+const EFFECTIVE_DATE_ISO = "2026-12-30";
 
 /** Every section, in order, for the contents list. Ids match the headings below. */
 const SECTIONS: Array<{ id: string; label: string }> = [
@@ -393,8 +394,8 @@ export default async function TermsPage() {
             </h2>
             <p className="mt-3">
               Most of {SITE.name} is free to use. It is paid for by the person who runs it,
-              by advertising, by donations, and by the purchases and memberships described
-              below. You may make a voluntary one-time donation through the Service by card or
+              by donations, and by the purchases and memberships described below. Advertising
+              would be another source if it runs. You may make a voluntary one-time donation through the Service by card or
               digital wallet (processed by Stripe), or through PayPal or Venmo.
             </p>
             <ul role="list" className="mt-4 list-none pl-0 [&>li]:border-b [&>li]:border-line-soft [&>li]:py-3">
@@ -845,9 +846,9 @@ export default async function TermsPage() {
             </h2>
             <p className="mt-3">
               We may update these Terms from time to time. When we do, we will update
-              the &quot;Effective&quot; date at the top of this page. Material changes
-              will be highlighted on the homepage or through an in-app notice before
-              they take effect. Continued use after a change takes effect constitutes
+              the &quot;Effective&quot; date at the top of this page. When a change matters,
+              we also show a notice on the site for {POLICY_NOTICE_DAYS} days that links to this
+              page. You can dismiss it. Continued use after a change takes effect constitutes
               acceptance; if you do not accept a change, stop using the Service.
             </p>
           </section>
