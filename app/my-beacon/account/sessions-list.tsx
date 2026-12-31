@@ -42,7 +42,9 @@ export function SessionsList({ sessions }: { sessions: SessionRow[] }) {
       if (res.ok) {
         setStatus({
           kind: "success",
-          message: "All other sessions signed out.",
+          // A device keeps the pass it already holds until that runs out.
+          message:
+            "Other devices are signed out. It can take a while to reach every page.",
         });
         router.refresh();
       } else {

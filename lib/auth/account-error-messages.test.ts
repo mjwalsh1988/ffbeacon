@@ -3,6 +3,7 @@ import {
   connectErrorMessage,
   disconnectErrorMessage,
   emailChangeErrorMessage,
+  emailChangeNotice,
   passwordChangeErrorMessage,
 } from "./account-error-messages";
 
@@ -22,6 +23,24 @@ describe("emailChangeErrorMessage", () => {
     expect(emailChangeErrorMessage(raw)).toBe(
       "We could not change your email. Try again.",
     );
+  });
+});
+
+describe("emailChangeNotice after a failed link", () => {
+  it("points at the other message while a change is pending", () => {
+    expect(emailChangeNotice("failed", "new@example.com")).toEqual({
+      message:
+        "That email link has expired or was already used. The message sent to your other address may still need opening. If that one fails too, request the change again below.",
+      failed: true,
+    });
+  });
+
+  it("says to check the address before asking again when nothing is pending", () => {
+    expect(emailChangeNotice("failed", null)).toEqual({
+      message:
+        "That email link has expired or was already used. Check your email address below, and request the change again only if it is still the old one.",
+      failed: true,
+    });
   });
 });
 
@@ -53,8 +72,8 @@ describe("connect and disconnect", () => {
     expect(connectErrorMessage(raw, "Discord")).toBe(
       "We could not connect Discord. Try again.",
     );
-    expect(disconnectErrorMessage({ code: "single_identity_not_deletable" })).toContain(
-      "only sign-in method",
+    expect(disconnectErrorMessage({ code: "single_identity_not_deletable" })).toBe(
+      "Connect another provider first.",
     );
     expect(disconnectErrorMessage(raw)).toBe(
       "We could not disconnect that account. Try again.",

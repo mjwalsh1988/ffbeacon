@@ -28,7 +28,9 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signOut();
+  // This device only. The library's default ends every session on the account,
+  // and the account page has its own button for the other devices.
+  const { error } = await supabase.auth.signOut({ scope: "local" });
   if (error) console.error("Sign out failed:", error.code ?? error.status ?? error.name);
 
   const landing = signOutLanding(request.headers.get("referer"), origin);

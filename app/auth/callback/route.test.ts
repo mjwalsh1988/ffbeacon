@@ -151,3 +151,42 @@ describe("/auth/callback", () => {
     );
   });
 });
+
+describe("/auth/callback after an email change link", () => {
+  const ACCOUNT = "https://ffbeacon.com/my-beacon/account?email_change=";
+
+  it.each([
+    ["the first link", "?flow=email_change&message=Confirmation+link+accepted", "pending"],
+    ["the second link", "?flow=email_change&code=abc", "done"],
+    ["a spent link", "?flow=email_change&error=access_denied&error_code=otp_expired", "failed"],
+  ])("says where the change stands after %s", async (_name, query, state) => {
+    const response = await visit(query);
+    expect(response.headers.get("location")).toBe(`${ACCOUNT}${state}`);
+    expect(tasks).toHaveLength(0);
+  });
+
+  it("still reports the change when this browser cannot exchange the code", async () => {
+    auth.exchangeCodeForSession.mockResolvedValue({ error: { code: "bad_code_verifier" } });
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    const response = await visit("?flow=email_change&code=abc");
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/login?error=email_change_done",
+    );
+  });
+
+  it("does not call a spent email change link a sign-in link when signed out", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    const response = await visit("?flow=email_change&error=access_denied&error_code=otp_expired");
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/login?error=email_change_failed",
+    );
+  });
+
+  it("tells a signed-out reader that one link is left", async () => {
+    auth.getUser.mockResolvedValue({ data: { user: null } });
+    const response = await visit("?flow=email_change&message=Confirmation+link+accepted");
+    expect(response.headers.get("location")).toBe(
+      "https://ffbeacon.com/login?error=email_change_pending",
+    );
+  });
+});

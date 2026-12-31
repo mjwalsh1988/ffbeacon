@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import {
   disconnectErrorMessage,
   emailChangeErrorMessage,
+  ONLY_IDENTITY_MESSAGE,
   passwordChangeErrorMessage,
 } from "@/lib/auth/account-error-messages";
 import { passwordStrengthError } from "@/lib/password-rules";
+import { SITE } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 
@@ -60,7 +63,13 @@ export async function updateEmail(rawEmail: string): Promise<ActionResult> {
     return { ok: false, error: "That is already your email address." };
   }
 
-  const { error } = await supabase.auth.updateUser({ email });
+  // Both links come back to the callback, which says where the change stands
+  // (app/auth/callback/route.ts). Supabase only honors an allowed address.
+  const origin = (await headers()).get("origin") ?? SITE.url;
+  const { error } = await supabase.auth.updateUser(
+    { email },
+    { emailRedirectTo: `${origin}/auth/callback?flow=email_change` },
+  );
   if (error) {
     console.error("[account] email change failed", error.code, error.message);
     return { ok: false, error: emailChangeErrorMessage(error) };
@@ -158,8 +167,6 @@ export async function changePassword(input: {
   return { ok: true };
 }
 
-const MANAGEABLE_PROVIDERS = ["google", "discord"] as const;
-
 /**
  * Disconnect a linked sign-in provider (Google or Discord). The identity is
  * looked up on the CALLER'S OWN `user.identities` array by id, never trusted
@@ -167,8 +174,7 @@ const MANAGEABLE_PROVIDERS = ["google", "discord"] as const;
  * to satisfy the SDK's shape; this action passes Supabase's own object
  * straight through). The "don't strand the account" guard is re-derived
  * server-side too: a client-side count is a UI courtesy, not a security
- * boundary, so we recompute hasPassword and the remaining OAuth count from
- * the caller's own session rather than trusting whatever the form last saw.
+ * boundary, so the identities are counted again from the caller's own session.
  */
 export async function unlinkProviderIdentity(
   identityId: string,
@@ -187,26 +193,10 @@ export async function unlinkProviderIdentity(
   );
   if (!target) return { ok: false, error: "Could not find that connection." };
 
-  const { data: hasPasswordRpc } = await supabase.rpc("account_has_password");
-  const hasEmailIdentity = identities.some(
-    (identity) => identity.provider === "email",
-  );
-  const hasPassword = hasEmailIdentity || hasPasswordRpc === true;
-
-  const oauthIdentityCount = identities.filter((identity) =>
-    (MANAGEABLE_PROVIDERS as readonly string[]).includes(identity.provider),
-  ).length;
-  const remainingOauth = (MANAGEABLE_PROVIDERS as readonly string[]).includes(
-    target.provider,
-  )
-    ? oauthIdentityCount - 1
-    : oauthIdentityCount;
-  if (!hasPassword && remainingOauth < 1) {
-    return {
-      ok: false,
-      error:
-        "Can't disconnect your only sign-in method. Set a password first or link another provider.",
-    };
+  // Supabase refuses to remove the last identity, and a password set on an
+  // account made with Google or Discord adds none.
+  if (identities.length < 2) {
+    return { ok: false, error: ONLY_IDENTITY_MESSAGE };
   }
 
   const { error } = await supabase.auth.unlinkIdentity(target);

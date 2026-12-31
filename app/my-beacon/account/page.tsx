@@ -8,7 +8,10 @@ import { PasswordForm } from "./password-form";
 import { EmailForm } from "./email-form";
 import { SessionsList, type SessionRow } from "./sessions-list";
 import { SITE_TIME_ZONE } from "@/lib/datetime";
-import { connectReturnMessage } from "@/lib/auth/account-error-messages";
+import {
+  connectReturnMessage,
+  emailChangeNotice,
+} from "@/lib/auth/account-error-messages";
 
 export const metadata: Metadata = {
   title: "Account Settings",
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
 export default async function AccountSettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ connect_error?: string }>;
+  searchParams: Promise<{ connect_error?: string; email_change?: string }>;
 }) {
   const blocked = await suspendedPage();
   if (blocked) return blocked;
@@ -98,11 +101,20 @@ export default async function AccountSettingsPage({
   const lastSignInAt = user.last_sign_in_at ?? null;
   const createdAt = user.created_at ?? null;
 
-  const connectError = connectReturnMessage((await searchParams).connect_error);
+  const query = await searchParams;
+  const connectError = connectReturnMessage(query.connect_error);
+  const emailChange = emailChangeNotice(query.email_change, user.new_email);
 
   return (
     <div className="ss-stack">
       {connectError && <ConnectNotice message={connectError} />}
+      {emailChange && (
+        <ConnectNotice
+          message={emailChange.message}
+          failed={emailChange.failed}
+          param="email_change"
+        />
+      )}
 
       <AccountOverviewSection
         email={user.email ?? null}
@@ -116,7 +128,7 @@ export default async function AccountSettingsPage({
       <Section
         eyebrow="Connected accounts"
         heading="Sign-in providers"
-        description="Link Google or Discord so you can sign in with one click from any device. You can disconnect any provider, as long as you have at least one other way to sign in."
+        description="Link Google or Discord so you can sign in with one click from any device. To disconnect one, your account needs a second connection: the other provider, or the email address you signed up with."
         icon={Link2}
         bodyId="providers-body"
       >

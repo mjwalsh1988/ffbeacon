@@ -13,6 +13,12 @@ const h = vi.hoisted(() => ({
   updateUser: null as unknown,
   unlink: null as unknown,
   write: null as unknown,
+  identities: [] as { identity_id: string; id: string; provider: string }[],
+  updateArgs: [] as unknown[],
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers({ origin: "https://ffbeacon.com" }),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -33,12 +39,15 @@ vi.mock("@/lib/supabase/server", () => ({
           user: {
             id: "u1",
             email: "old@example.com",
-            identities: [{ identity_id: "i1", id: "i1", provider: "google" }],
+            identities: h.identities,
           },
         },
       }),
       signOut: async () => ({ error: h.signOut }),
-      updateUser: async () => ({ error: h.updateUser }),
+      updateUser: async (...args: unknown[]) => {
+        h.updateArgs = args;
+        return { error: h.updateUser };
+      },
       unlinkIdentity: async () => ({ error: h.unlink }),
     },
     // unlink reads true as "has a password"; a password change reads false as
@@ -76,11 +85,24 @@ const profile = () =>
 
 beforeEach(() => {
   h.signOut = h.updateUser = h.unlink = h.write = null;
+  h.identities = ["google", "discord"].map((provider, i) => ({
+    identity_id: `i${i + 1}`,
+    id: `i${i + 1}`,
+    provider,
+  }));
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
 
 describe("updateEmail", () => {
+  it("brings both links back to the callback", async () => {
+    expect(await changeEmail()).toEqual({ ok: true });
+    expect(h.updateArgs).toEqual([
+      { email: "new@example.com" },
+      { emailRedirectTo: "https://ffbeacon.com/auth/callback?flow=email_change" },
+    ]);
+  });
+
   it.each([
     ["email_exists", "That email is already in use."],
     ["user_already_exists", "That email is already in use."],
@@ -143,7 +165,7 @@ describe("unlinkProviderIdentity", () => {
   it.each([
     [
       "single_identity_not_deletable",
-      "Can't disconnect your only sign-in method. Set a password first or link another provider.",
+      "Connect another provider first.",
     ],
     [
       "email_conflict_identity_not_deletable",
@@ -153,6 +175,17 @@ describe("unlinkProviderIdentity", () => {
   ])("%s", async (code, sentence) => {
     h.unlink = failure(code);
     expect(await disconnect()).toEqual({ ok: false, error: sentence });
+  });
+
+  it("refuses the only identity, password or not, without asking Supabase", async () => {
+    h.identities = h.identities.slice(0, 1);
+    h.unlink = failure("unexpected_failure");
+    expect(await disconnect()).toEqual({ ok: false, error: "Connect another provider first." });
+  });
+
+  it("allows the provider beside an email identity to go", async () => {
+    h.identities[1]!.provider = "email";
+    expect(await disconnect()).toEqual({ ok: true });
   });
 });
 

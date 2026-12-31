@@ -26,11 +26,24 @@ export const LOGIN_ERROR_MESSAGES = {
     "Sign-in was canceled. Choose a way to sign in below.",
   other_browser:
     "That sign-in only works in the browser that started it. If you followed an emailed link, request a new one below. If you just confirmed a new account, you can sign in with your password.",
+  email_change_pending:
+    "That link is confirmed. One more link to click: open the message sent to your other address to finish changing your email.",
+  email_change_done:
+    "Your email address is changed. Sign in with the new address.",
+  email_change_failed:
+    "That email change link has expired or was already used. Sign in to see your current email address.",
 } as const;
 
 export type LoginErrorCode = keyof typeof LOGIN_ERROR_MESSAGES;
 
 const GENERIC: LoginErrorCode = "auth_failed";
+
+/** Codes that report something that worked, so the form does not show a failure. */
+const NOTICE_CODES = new Set<unknown>(["email_change_pending", "email_change_done"]);
+
+export function isLoginNoticeCode(code: unknown): boolean {
+  return NOTICE_CODES.has(code);
+}
 
 /** The message for a `?error=` value. Anything unrecognized gets the generic one. */
 export function loginErrorMessage(code: unknown): string {

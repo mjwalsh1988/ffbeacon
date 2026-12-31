@@ -38,7 +38,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/author/michael" },
-  title: "Michael, founder of FF Beacon",
+  title: { absolute: "Michael, founder of FF Beacon" },
   description:
     "The manager who got tired of fantasy tools he could not read, and built the ones he wanted instead. What FF Beacon is for, and who it is for.",
   ...pageShareMetadata({

@@ -89,9 +89,40 @@ export function connectReturnMessage(code: unknown): string | null {
     : null;
 }
 
+/** Supabase keeps one identity on every account, and a password is not one. */
+export const ONLY_IDENTITY_MESSAGE = "Connect another provider first.";
+
+/**
+ * What the account page says after a link from an email change. The account
+ * itself decides between waiting and changed: a new address still pending
+ * means the other link has not been followed.
+ */
+export function emailChangeNotice(
+  state: unknown,
+  pendingEmail: string | null | undefined,
+): { message: string; failed: boolean } | null {
+  if (state === "failed") {
+    // A second click on a used link also lands here, so starting over is not
+    // the first advice.
+    return {
+      message: pendingEmail
+        ? "That email link has expired or was already used. The message sent to your other address may still need opening. If that one fails too, request the change again below."
+        : "That email link has expired or was already used. Check your email address below, and request the change again only if it is still the old one.",
+      failed: true,
+    };
+  }
+  if (state !== "pending" && state !== "done") return null;
+  return {
+    message: pendingEmail
+      ? "One more link to click. Open the message sent to your other address to finish changing your email."
+      : "Your email address is changed.",
+    failed: false,
+  };
+}
+
 export function disconnectErrorMessage(error: CodedError): string {
   if (codeOf(error) === "single_identity_not_deletable") {
-    return "Can't disconnect your only sign-in method. Set a password first or link another provider.";
+    return ONLY_IDENTITY_MESSAGE;
   }
   if (codeOf(error) === "email_conflict_identity_not_deletable") {
     return "We could not disconnect that account, because its email address is used by another FF Beacon account.";

@@ -3,7 +3,10 @@
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Link2, Link2Off, ShieldCheck, Mail } from "lucide-react";
-import { connectErrorMessage } from "@/lib/auth/account-error-messages";
+import {
+  connectErrorMessage,
+  ONLY_IDENTITY_MESSAGE,
+} from "@/lib/auth/account-error-messages";
 import { unlinkProviderIdentity } from "./actions";
 import { answerOr, LOST } from "@/lib/lost-connection";
 
@@ -90,10 +93,6 @@ export function IdentityManager({
   // so the OAuth section only renders Google/Discord rows.
   const emailIdentity =
     identities.find((id) => id.provider === "email") ?? null;
-  const oauthIdentityCount = identities.filter((id) =>
-    PROVIDERS.some((p) => p.provider === id.provider),
-  ).length;
-
   const link = (provider: Provider) => {
     setStatus({ kind: "linking", provider });
     // linkIdentity uses a different Supabase endpoint than signInWithOAuth
@@ -133,16 +132,10 @@ export function IdentityManager({
   const unlink = (identity: IdentityRow) => {
     setStatus({ kind: "unlinking", provider: identity.provider });
     startTransition(async () => {
-      // unlinkProviderIdentity re-derives the caller and re-checks the
-      // "don't strand the account" guard server-side; this is a friendlier
-      // message shown before the round trip, not the security boundary.
-      const remainingOauth = oauthIdentityCount - 1;
-      if (!hasPassword && remainingOauth < 1) {
-        setStatus({
-          kind: "error",
-          message:
-            "Can't disconnect your only sign-in method. Set a password first or link another provider.",
-        });
+      // unlinkProviderIdentity re-derives the caller and re-checks this
+      // server-side; here it only saves the round trip.
+      if (identities.length < 2) {
+        setStatus({ kind: "error", message: ONLY_IDENTITY_MESSAGE });
         return;
       }
 

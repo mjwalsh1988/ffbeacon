@@ -43,6 +43,25 @@ export async function GET(request: NextRequest) {
     return refused;
   };
 
+  // A link from an email address change (app/my-beacon/account/actions.ts).
+  // The first of the two comes back with a message and no code. The second has
+  // a code, and the address has already changed by then, so a browser that
+  // cannot exchange it still reports the change.
+  if (searchParams.get("flow") === "email_change") {
+    const supabase = await createClient();
+    const refusedByProvider = searchParams.get("error");
+    const confirmed = !refusedByProvider && Boolean(code || searchParams.get("message"));
+    if (code) await supabase.auth.exchangeCodeForSession(code);
+    const { data } = await supabase.auth.getUser();
+    const state = !confirmed ? "failed" : code ? "done" : "pending";
+    let target = `/my-beacon/account?email_change=${state}`;
+    if (!data.user) {
+      // Never the sign-in link sentences: /login cannot send this link again.
+      target = `/login?error=email_change_${state}`;
+    }
+    return NextResponse.redirect(`${origin}${target}`);
+  }
+
   if (!code) {
     // Canceling at Google or Discord, or a refusal there, comes back with
     // `error` and no code.

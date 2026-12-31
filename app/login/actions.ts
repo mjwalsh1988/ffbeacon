@@ -17,13 +17,15 @@ import { captureRequestSignals } from "@/lib/account-tracking/signals";
  *
  * Password sign-in and password sign-up happen in the browser, straight
  * against the auth service, so /auth/callback never sees them. The login form
- * calls these after the fact, without waiting for an answer, so the sign-in
- * record (lib/account-tracking/record.ts) still gets written.
+ * calls these after the fact, so the sign-in record
+ * (lib/account-tracking/record.ts) still gets written.
  *
  * NOTHING HERE CAN FAIL A SIGN-IN
  *   By the time either action runs, the browser already holds its answer from
  *   the auth service. Both return nothing, catch everything, and schedule the
- *   database writes with after(). The form does not await them.
+ *   database writes with after(). The form does not await the sign-up report, and
+ *   waits at most half a second for the sign-in one because it then leaves the
+ *   page.
  *
  * WHAT IS TRUSTED
  *   Where there is a session, the account is the one the session names, and

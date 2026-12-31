@@ -42,7 +42,7 @@ describe("POST /auth/signout", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/leagues/123?week=2`);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(signOut.mock.calls).toEqual([[]]);
+    expect(signOut.mock.calls).toEqual([[{ scope: "local" }]]);
   });
 
   it("expires the auth cookies itself when signing out fails, without a second call", async () => {
@@ -52,7 +52,7 @@ describe("POST /auth/signout", () => {
       origin: ORIGIN,
       cookie: "sb-ref-auth-token.0=x; sb-ref-auth-token.1=y; theme=night",
     });
-    expect(signOut.mock.calls).toEqual([[]]);
+    expect(signOut.mock.calls).toEqual([[{ scope: "local" }]]);
     expect(response.headers.get("location")).toBe(`${ORIGIN}/`);
     expect(response.cookies.getAll().map((c) => [c.name, c.value, c.maxAge])).toEqual([
       ["sb-ref-auth-token.0", "", 0],

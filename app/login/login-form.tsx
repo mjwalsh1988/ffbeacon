@@ -6,6 +6,7 @@ import { trackEvent } from "@/lib/analytics";
 import Link from "next/link";
 import {
   isExistingAccountError,
+  isLoginNoticeCode,
   isRefusedEmailError,
   loginErrorMessage,
   loginFormErrorMessage,
@@ -42,10 +43,17 @@ const LEGAL_LINK =
 type Status =
   | { kind: "idle" }
   | { kind: "error"; message: string }
+  | { kind: "notice"; message: string }
   | { kind: "sent_magic"; email: string }
   | { kind: "sent_confirm"; email: string }
   | { kind: "sent_reset"; email: string }
   | { kind: "signed_in" };
+
+/** The longest a password sign-in waits for its record before leaving. */
+const SIGN_IN_RECORD_WAIT_MS = 500;
+
+/** How long after load a notice is added, so the live region is already heard. */
+const NOTICE_DELAY_MS = 500;
 
 export function LoginForm({
   searchParamsPromise,
@@ -64,7 +72,10 @@ export function LoginForm({
   const [status, setStatus] = useState<Status>(
     // Only a fixed message for a known code; nothing from the URL is shown.
     initial.error
-      ? { kind: "error", message: loginErrorMessage(initial.error) }
+      ? isLoginNoticeCode(initial.error)
+        ? // Added after load (below), or it would not be announced.
+          { kind: "idle" }
+        : { kind: "error", message: loginErrorMessage(initial.error) }
       : // Nothing in the app sets ?sent= today, so it is shown only when it is
         // shaped like an email address, never as free text from a link.
         typeof initial.sent === "string" &&
@@ -74,6 +85,16 @@ export function LoginForm({
         : { kind: "idle" },
   );
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!isLoginNoticeCode(initial.error)) return;
+    const message = loginErrorMessage(initial.error);
+    const timer = setTimeout(
+      () => setStatus({ kind: "notice", message }),
+      NOTICE_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [initial.error]);
 
   const emailId = useId();
   const passwordId = useId();
@@ -311,11 +332,14 @@ export function LoginForm({
           // Password sign-in never passes through /auth/callback, so it is
           // reported here.
           trackEvent("login", { method: "password" });
-          // Written down on the server for the admin accounts page. Not
-          // awaited, so the navigation below does not wait on it, and a
-          // failure is swallowed.
-          void recordPasswordSignInAction().catch(() => {});
           setStatus({ kind: "signed_in" });
+          // Written down on the server for the admin accounts page. Leaving
+          // the page can drop the report, so wait for it, but only briefly. A
+          // slow or failed record never holds up the sign-in.
+          await Promise.race([
+            recordPasswordSignInAction().catch(() => {}),
+            new Promise<void>((resolve) => setTimeout(resolve, SIGN_IN_RECORD_WAIT_MS)),
+          ]);
           // Hard-navigate so the server-rendered shell picks up the new
           // session cookie immediately instead of a stale auth state.
           window.location.assign(safeNext);
@@ -605,6 +629,9 @@ export function LoginForm({
           >
             {status.message}
           </p>
+        )}
+        {status.kind === "notice" && (
+          <p className="border-l-2 border-line py-1 pl-3">{status.message}</p>
         )}
         {status.kind === "sent_magic" && (
           <p className="border-l-2 border-line py-1 pl-3">

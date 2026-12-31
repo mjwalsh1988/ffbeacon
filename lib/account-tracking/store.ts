@@ -313,27 +313,19 @@ export async function setLeagueAccessSuspension(
   });
   if (ensureError) return { ok: false, error: ensureError.message };
 
-  const { data, error } = await admin
-    .from("account_signup_records")
-    .update(
-      args.suspend
-        ? {
-            suspended_at: new Date().toISOString(),
-            suspended_by: args.adminId,
-            suspended_reason: args.reason.trim().slice(0, SUSPENSION_REASON_MAX_CHARS),
-            updated_at: new Date().toISOString(),
-          }
-        : {
-            suspended_at: null,
-            suspended_by: null,
-            suspended_reason: null,
-            updated_at: new Date().toISOString(),
-          },
-    )
-    .eq("user_id", args.userId)
-    .select("user_id");
+  // The change and its history row are written together (migration 0442). The
+  // function is not in the generated types yet, hence the casts.
+  const { data, error } = await admin.rpc(
+    "set_account_suspension" as never,
+    {
+      p_user_id: args.userId,
+      p_suspend: args.suspend,
+      p_reason: args.suspend ? args.reason.trim().slice(0, SUSPENSION_REASON_MAX_CHARS) : null,
+      p_admin_id: args.adminId,
+    } as never,
+  );
   if (error) return { ok: false, error: error.message };
-  if (!data || data.length === 0) return { ok: false, error: "There is no account with that id." };
+  if (!data) return { ok: false, error: "There is no account with that id." };
   return { ok: true };
 }
 
