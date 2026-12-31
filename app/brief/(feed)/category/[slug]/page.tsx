@@ -87,6 +87,7 @@ export default async function BriefCategoryPage({ params, searchParams }: PagePr
       sidebarData={sidebarData}
       active={{ type: "category", value: slug }}
       relays={feed.relays}
+      problem={feed.problem}
       total={feed.total}
       currentPage={currentPage}
       pageSize={RELAY_PAGE_SIZE}

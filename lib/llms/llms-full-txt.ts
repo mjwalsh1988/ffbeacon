@@ -259,6 +259,13 @@ export function buildLlmsFullTxt(
   }
 
   /* ---------------------------------------------------------------- */
+  h2("Waiver wire");
+  source("/waiver-wire");
+  p(
+    "Weekly waiver wire pickups, each with a FAAB bid as a percentage of budget priced from real claims, and how waivers and priority work. In season each week's board has its own page at /waiver-wire/week-N. In the offseason the main page looks back at last season's best pickups.",
+  );
+
+  /* ---------------------------------------------------------------- */
   h2("Season Pulse");
   source("/season");
   p(

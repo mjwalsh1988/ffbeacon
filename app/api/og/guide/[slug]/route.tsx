@@ -22,6 +22,14 @@ type GuideCard = {
  * shows up as a missing image instead of an empty branded rectangle shared to X.
  */
 const GUIDE_CARDS: Record<string, GuideCard> = {
+  "how-ff-beacon-works": {
+    eyebrow: "Fantasy Football Guide",
+    headlineTop: "How FF Beacon works:",
+    headlineBottom: "what is behind each number",
+    subhead:
+      "The projections, the matchup model, the reliability discount and the confidence figure, plus what the models do not know.",
+    badge: "Method",
+  },
   "fantasy-football-terms": {
     eyebrow: "Fantasy Football Guide",
     headlineTop: "Fantasy football terms",
@@ -52,7 +60,7 @@ const GUIDE_CARDS: Record<string, GuideCard> = {
     headlineBottom: "how much to bid on waivers",
     subhead:
       "Bid ranges for every kind of pickup, when to spend it all, who to drop, and the waiver wire mistakes that lose leagues in October.",
-    badge: "8 lessons",
+    badge: "9 lessons",
   },
   "fantasy-football-trade-guide": {
     eyebrow: "Fantasy Football Guide",

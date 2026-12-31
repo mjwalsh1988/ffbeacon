@@ -13,8 +13,7 @@ import {
   GuideSectionHeader,
   GuideSubheading,
 } from "@/components/guides/guide-section-header";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { findPublishedGuide } from "@/lib/guides/published";
 import {
   loadBoardBuckets,
@@ -76,11 +75,6 @@ export const metadata: Metadata = {
     "fantasy football tiers explained",
     "what is a tier break",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -157,10 +151,9 @@ export default async function DraftGuidePage({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [formatResolution, boardFormats, isMember] = await Promise.all([
+  const [formatResolution, boardFormats] = await Promise.all([
     resolveFormatSlug(supabase, params.format),
     loadFormatsWithBoards(supabase),
-    isDiscordMember(),
   ]);
   const { formats, season } = boardFormats;
 
@@ -337,11 +330,10 @@ export default async function DraftGuidePage({
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Drafting this week?"
         heading="Bring the board into the room."
         body="On The Clock connects to your live Sleeper draft and tells you who is falling while you are on the clock, using the same numbers as this page. Free, and built to work by ear."
-        isMember={isMember}
         memberHeading="You already have the crew. Take the board with you."
         memberBody="On The Clock runs these numbers live inside your Sleeper draft, so the player falling past his slot gets flagged while you are still on the clock."
         memberCtaHref="/tools/on-the-clock"

@@ -135,6 +135,9 @@ export async function generateMetadata({
       robots: {
         index: indexable,
         follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
         googleBot: { index: indexable, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
       },
       openGraph: {
@@ -184,6 +187,9 @@ export async function generateMetadata({
     robots: {
       index: indexable,
       follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
       googleBot: {
         index: indexable,
         follow: true,

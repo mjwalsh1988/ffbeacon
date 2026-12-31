@@ -86,6 +86,7 @@ export default async function BriefPlayerPage({ params, searchParams }: PageProp
       sidebarData={sidebarData}
       active={{ type: "player", value: slug }}
       relays={feed.relays}
+      problem={feed.problem}
       total={feed.total}
       currentPage={currentPage}
       pageSize={RELAY_PAGE_SIZE}

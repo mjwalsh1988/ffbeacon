@@ -266,6 +266,13 @@ describe("llms.txt structure", () => {
     }
   });
 
+  it("points at the waiver wire, Season Pulse and defender rankings", () => {
+    for (const path of ["/waiver-wire", "/season", "/rankings/idp"]) {
+      expect(doc).toContain(`${path}): `);
+    }
+    expect(buildLlmsFullTxt(DATA)).toContain("## Waiver wire");
+  });
+
   it("stays a map rather than becoming a second sitemap", () => {
     // No article list: the Brief is represented by its index and its categories.
     expect(doc).not.toContain("/brief/a-real-article");

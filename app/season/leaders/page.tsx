@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE, isOffensePosition, positionNoun } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { formatEastern } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -65,11 +66,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "wr fantasy points leaders",
       "te fantasy points leaders",
     ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({ key: "season-leaders", title, description: DESCRIPTION, path: "/season/leaders" }),
   };
 }
@@ -182,15 +178,6 @@ export default async function SeasonLeadersPage({
           },
         ]
       : []),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Season Pulse", item: `${SITE.url}/season` },
-        { "@type": "ListItem", position: 3, name: "Fantasy leaders", item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -208,7 +195,9 @@ export default async function SeasonLeadersPage({
           chips={chips}
           stats={stats}
           description="Every player's fantasy points this season and his rank at his position. Type a name to find him, or pick a position and scan the list."
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
       </PageBody>
 
       <PageColumns

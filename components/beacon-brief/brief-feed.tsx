@@ -1,11 +1,12 @@
 import Link from "next/link";
+import type { Route } from "next";
 import type { ReactNode } from "react";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { BookOpen, FolderOpen, Newspaper, Shield, Tag, User } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { SITE } from "@/lib/site";
 import type { BriefSidebarData } from "@/lib/beacon-brief-feed";
-import type { LatestBrief, RelayCardData } from "@/lib/relays/load";
+import type { LatestBrief, RelayCardData, RelayFeedProblem } from "@/lib/relays/load";
 import { RelayCard } from "@/components/relays/relay-card";
 import { RelayGrid } from "@/components/relays/relay-grid";
 import { LatestBriefPanel } from "@/components/relays/latest-brief-panel";
@@ -64,6 +65,7 @@ export async function BriefFeed({
   latestBrief = null,
   filters = null,
   emptyMessage,
+  problem,
   viewSwitcher = null,
   content,
   layout = "grid",
@@ -91,6 +93,8 @@ export async function BriefFeed({
    * because nothing has been reported yet.
    */
   emptyMessage?: string;
+  /** A page past the end, or a failed read: the count is then unknown. */
+  problem?: RelayFeedProblem;
   /** The hub's view links, rendered between the heading row and the filters. */
   viewSwitcher?: ReactNode;
   /**
@@ -136,9 +140,9 @@ export async function BriefFeed({
       ? []
       : [{ label: eyebrow, icon: FILTER_ICONS[active.type], tone: "cyan" }];
 
-  const stats: MastheadStat[] = [
-    { label: "Reports", value: String(total), accent: "cyan" },
-  ];
+  const stats: MastheadStat[] = problem
+    ? []
+    : [{ label: "Reports", value: String(total), accent: "cyan" }];
   if (totalPages > 1) {
     stats.push({
       label: "Page",
@@ -232,18 +236,29 @@ export async function BriefFeed({
               reviewer would read them as an announcement that happens. The
               count sits directly under the h2 and in the masthead stat row, so
               it is the next thing read after the heading either way. */}
-          <p className="text-sm text-ink-muted">
-            {total === 0
-              ? "No reports yet"
-              : `${total} ${total === 1 ? "report" : "reports"}`}
-          </p>
+          {!problem && (
+            <p className="text-sm text-ink-muted">
+              {total === 0
+                ? "No reports yet"
+                : `${total} ${total === 1 ? "report" : "reports"}`}
+            </p>
+          )}
         </div>
 
         {viewSwitcher && <div className="mb-6">{viewSwitcher}</div>}
 
         {filters}
 
-        {content !== undefined ? (
+        {problem === "failed" ? (
+          <p className="py-12 text-base text-ink">We could not load the reports. Try again in a minute.</p>
+        ) : problem === "out_of_range" ? (
+          <div className="flex flex-col items-start py-12">
+            <p className="text-base font-semibold text-ink">That page does not exist.</p>
+            <Link href={basePath as Route} className="ss-btn mt-6">
+              Go to page 1
+            </Link>
+          </div>
+        ) : content !== undefined ? (
           content
         ) : relays.length === 0 ? (
           <div className="flex flex-col items-start py-12">

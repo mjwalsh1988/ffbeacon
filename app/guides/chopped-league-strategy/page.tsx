@@ -11,8 +11,7 @@ import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
 import { FaqAccordion, type FaqAccordionItem } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { loadChoppedMarket, type ChoppedMarket } from "@/lib/faab/chopped-market";
 import {
   NOT_ENOUGH,
@@ -140,16 +139,6 @@ export const metadata: Metadata = {
     "chopped league rules",
     "how long does a guillotine league last",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -239,7 +228,7 @@ const FAQ: FaqAccordionItem[] = [
 ];
 
 export default async function ChoppedLeagueStrategyGuide() {
-  const [isMember, market] = await Promise.all([isDiscordMember(), loadChoppedMarket()]);
+  const market = await loadChoppedMarket();
 
   const jsonLd = [
     {
@@ -337,11 +326,10 @@ export default async function ChoppedLeagueStrategyGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="One bad week ends it"
         heading="Not sure whether your lineup is safe this week?"
         body="Post your roster and how many teams are left in our Discord and real players will tell you where your floor is, free. I am in there too."
-        isMember={isMember}
         memberHeading="You know the format. Now price the claim."
         memberBody="You're already in the crew, so we'll skip the invite. The FAAB calculator prices a waiver claim against your real roster and what your rivals have left."
         memberCtaHref="/tools/faab/guillotine"

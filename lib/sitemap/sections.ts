@@ -37,8 +37,6 @@
  * non-Google crawlers still read it.
  *
  * DELIBERATELY NOT LISTED, and why:
- *   /players            No route folder exists (only /players/[slug]). The path is
- *                       a 404.
  *   /join               Sets robots index:false (it is a Discord hand-off page).
  *   /login /my-beacon   Disallowed in robots.ts; account surfaces.
  *   /admin /api /auth   Disallowed in robots.ts.
@@ -60,8 +58,8 @@
  *                       the same reason, from the same read (hasPublishedEditions).
  *   /rankings/community While no format's community board is published. The page
  *                       is noindex until one is; see communityRankingPaths.
- *   /plus               While memberships are not on sale. Listed from the hour sales
- *                       are switched on; see membershipSitemapUrls.
+ *   /plus and /plus/example  While memberships are not on sale. Listed from the
+ *                       hour sales are switched on; see membershipSitemapUrls.
  *   Defender profiles   Every DL, LB and DB profile sets noindex (no value source
  *                       prices a defender, so the page is a stat table). They are
  *                       reached from search, /rankings/idp and League Pulse.
@@ -78,7 +76,7 @@ import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import { SLEEPER_SOURCE } from "@/lib/projections/source-constants";
 import { boardWeeks, weekPath } from "@/lib/waiver-wire/weeks";
 import { publishedWeeks, weekPath as seasonWeekPath } from "@/lib/season-pulse/weeks";
-import { RELEVANCE_WINDOW_DAYS } from "@/lib/player-search";
+import { rankedCutoffIso } from "@/lib/player-indexing";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -111,6 +109,7 @@ const STATIC_PATHS: Array<{ path: string; priority: number }> = [
   // A static board beside the per-format ones; no lastModified, because the
   // projections behind it refresh daily. Rule 2: a lastmod is true or absent.
   { path: "/rankings/idp", priority: 0.8 },
+  { path: "/players", priority: 0.6 },
   { path: "/tools", priority: 0.7 },
   // The start/sit tool is a head-term landing page, one notch above the
   // other tools (plan 2.3).
@@ -146,9 +145,13 @@ export function staticSitemapPaths(): Array<{ path: string; priority: number }> 
   return STATIC_PATHS.map((entry) => ({ ...entry }));
 }
 
-/** The Beacon Plus sales page, listed only while memberships are on sale. */
+/** The Beacon Plus sales page and its example, listed only while memberships are on sale. */
 export function membershipSitemapUrls(onSale: boolean): SitemapUrl[] {
-  return onSale ? [{ loc: `${SITE.url}/plus`, priority: 0.5 }] : [];
+  if (!onSale) return [];
+  return [
+    { loc: `${SITE.url}/plus`, priority: 0.5 },
+    { loc: `${SITE.url}/plus/example`, priority: 0.4 },
+  ];
 }
 
 /**
@@ -309,9 +312,7 @@ export const HAS_EDITIONS_MEMO_KEY = "ref:brief:has-editions";
  * player URLs. The inner join keeps it to one paged scan at constant URL length.
  */
 async function rankedPlayerSlugs(supabase: Admin): Promise<string[]> {
-  const cutoff = new Date(
-    Date.now() - RELEVANCE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  const cutoff = rankedCutoffIso();
   // Ordered by id so pages neither overlap nor skip. A failed page throws: a
   // player file missing half its profiles reads to Google as pages removed.
   const rows = await fetchAllRows("[sitemap] ranked players", (from, to) =>

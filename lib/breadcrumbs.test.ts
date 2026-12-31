@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbJsonLd, buildBreadcrumbs } from "./breadcrumbs";
+import { breadcrumbJsonLd, buildBreadcrumbs, hasOwnBreadcrumbJsonLd } from "./breadcrumbs";
 import { RANKINGS_HUB_HREF } from "@/lib/rankings-hub";
 
 const SITE = "https://ffbeacon.com";
@@ -51,6 +51,12 @@ describe("crumbs with no page of their own", () => {
 });
 
 describe("ordinary trails", () => {
+  it("link Players to the directory, which takes the shared structured data", () => {
+    expect(buildBreadcrumbs("/players/bo-nix")[0]).toEqual({ label: "Players", href: "/players" });
+    expect(hasOwnBreadcrumbJsonLd("/players")).toBe(false);
+    expect(hasOwnBreadcrumbJsonLd("/players/bo-nix")).toBe(true);
+  });
+
   it("link every step but the last", () => {
     const crumbs = buildBreadcrumbs("/tools/faab");
     expect(crumbs).toEqual([

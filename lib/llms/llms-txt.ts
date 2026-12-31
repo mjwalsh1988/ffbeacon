@@ -158,7 +158,11 @@ export function buildLlmsTxt(
 
   section(
     "Fantasy football tools",
-    TOOL_CATALOG.map((tool) => link(tool.title, u(tool.href), opening(tool.pitch))),
+    [
+      ...TOOL_CATALOG.map((tool) => link(tool.title, u(tool.href), opening(tool.pitch))),
+      link("Waiver wire", u("/waiver-wire"), "Waiver wire pickups, what they cost in FAAB, and how waivers work"),
+      link("Season Pulse", u("/season"), "NFL season leaders, usage, defense matchups and weather"),
+    ],
   );
 
   section("Rankings and player values", [
@@ -167,6 +171,7 @@ export function buildLlmsTxt(
       u("/rankings"),
       "The directory of every league format's rankings board, with a short guide to which format a league is. A reader who has already picked a format is taken straight to that board",
     ),
+    link("Defender rankings", u("/rankings/idp"), "IDP players ranked by projected rest-of-season points"),
     ...data.formats.map((f) =>
       link(
         `${formatPhrase(f)} rankings`,

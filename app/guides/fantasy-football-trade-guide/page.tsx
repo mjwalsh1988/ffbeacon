@@ -17,8 +17,7 @@ import {
   type FaqAccordionItem,
 } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { createAdminClient } from "@/lib/supabase/server";
 import { loadSignalCheckSettings } from "@/lib/signal-check/settings";
 import {
@@ -93,16 +92,6 @@ export const metadata: Metadata = {
     "dynasty trade strategy",
     "fantasy football trade calculator explained",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -175,7 +164,6 @@ const FAQ: FaqAccordionItem[] = [
 ];
 
 export default async function TradeGuide() {
-  const isMember = await isDiscordMember();
   // The two bands the calculator grades on, read live rather than typed here.
   const settings = await loadSignalCheckSettings(createAdminClient());
   const neutralPct = settings.neutralThresholdPct;
@@ -289,11 +277,10 @@ export default async function TradeGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Got an offer sitting there"
         heading="Not sure about a trade? Ask before you accept it."
         body="Paste both sides into our Discord and real fantasy players will tell you what they would do, free. I am in there too, and I will tell you if I think you are getting fleeced."
-        isMember={isMember}
         memberHeading="You know the method. Now grade one."
         memberBody="You're already in the crew, so we'll skip the invite. Signal Check grades any two sides in a few seconds, and Trade Ideas runs the wins test inside your own league."
         memberCtaHref="/tools/trade-calculator"

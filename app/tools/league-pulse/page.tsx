@@ -54,17 +54,28 @@ const META_TITLE = "Sleeper League Pulse: All Your Leagues, One Page";
 const META_DESCRIPTION =
   "Type your Sleeper username and see every league you are in: real rosters, recent trades, and who is actually winning. No login needed to look around.";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/tools/league-pulse" },
-  title: META_TITLE,
-  description: META_DESCRIPTION,
-  ...pageShareMetadata({
-    key: "league-pulse",
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ username?: string | string[] }>;
+}): Promise<Metadata> {
+  // An address naming a person lists their leagues: kept out of search, with no
+  // canonical pointing it at the plain page.
+  const named = Boolean([(await searchParams).username].flat()[0]?.trim());
+  return {
+    ...(named
+      ? { robots: { index: false, follow: true } }
+      : { alternates: { canonical: "/tools/league-pulse" } }),
     title: META_TITLE,
     description: META_DESCRIPTION,
-    path: "/tools/league-pulse",
-  }),
-};
+    ...pageShareMetadata({
+      key: "league-pulse",
+      title: META_TITLE,
+      description: META_DESCRIPTION,
+      path: "/tools/league-pulse",
+    }),
+  };
+}
 
 export const dynamic = "force-dynamic";
 

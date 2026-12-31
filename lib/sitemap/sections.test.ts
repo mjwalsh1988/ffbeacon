@@ -23,9 +23,21 @@ describe("defender profiles", () => {
 
   it("are noindex on the page, with one canonical per player on every tab", () => {
     const src = readFileSync(join(process.cwd(), "app/players/[slug]/page.tsx"), "utf8");
-    expect(src).toContain("const indexable = !defender;");
+    expect(src).toContain("const indexable = !defender && ");
     expect(src).toContain("const canonical = bareCanonical;");
     expect(src).not.toContain("?tab=${activeTab}");
+  });
+});
+
+describe("the ranked player rule", () => {
+  it("is shared by the sitemap and the player page", () => {
+    for (const file of ["lib/sitemap/sections.ts", "app/players/[slug]/page.tsx"]) {
+      expect(readFileSync(join(process.cwd(), file), "utf8")).toContain('from "@/lib/player-indexing";');
+    }
+  });
+
+  it("lists the player directory", () => {
+    expect(staticSitemapPaths().map((entry) => entry.path)).toContain("/players");
   });
 });
 
@@ -53,7 +65,10 @@ describe("the Beacon Plus page", () => {
   it("is listed only while memberships are on sale", () => {
     expect(staticSitemapPaths().map((entry) => entry.path)).not.toContain("/plus");
     expect(membershipSitemapUrls(false)).toEqual([]);
-    expect(membershipSitemapUrls(true).map((u) => u.loc)).toEqual([expect.stringMatching(/\/plus$/)]);
+    expect(membershipSitemapUrls(true).map((u) => u.loc)).toEqual([
+      expect.stringMatching(/\/plus$/),
+      expect.stringMatching(/\/plus\/example$/),
+    ]);
   });
 });
 

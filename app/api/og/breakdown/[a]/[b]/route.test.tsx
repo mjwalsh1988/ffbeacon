@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   extrasRead: null as string | null,
   extras: new Map<string, unknown>(),
   result: null as unknown,
+  pairOptions: null as unknown,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -22,11 +23,20 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({}),
   createAdminClient: () => ({ rpc: async () => ({ data: true, error: null }) }),
 }));
+vi.mock("@/lib/og/share-picture-settings", () => ({
+  sharePictureSettings: async (_db: unknown, url: URL) => ({
+    formatSlug: url.searchParams.get("format") ?? "site-format",
+    sourceSlug: url.searchParams.get("source") ?? "site-source",
+  }),
+}));
 vi.mock("@/lib/rate-limit-actor", () => ({ resolveRateLimitActorKey: async () => "k" }));
 vi.mock("@/lib/power-pulse/settings", () => ({ loadPowerPulseSettings: async () => ({}) }));
 vi.mock("@/lib/beacon-breakdown", () => ({
   EMPTY_EXTRAS: {},
-  loadBreakdownPair: async () => m.lookup(),
+  loadBreakdownPair: async (_db: unknown, _a: string, _b: string, options: unknown) => {
+    m.pairOptions = options;
+    return m.lookup();
+  },
   mergeMarket: (_player: unknown, extras: unknown) => extras,
   assembleBreakdown: () => m.result,
 }));
@@ -60,6 +70,17 @@ beforeEach(() => {
   m.extras = new Map();
   m.result = null;
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("an address that names no format or source", () => {
+  it("loads the comparison with the site defaults", async () => {
+    m.lookup = () => ({ ok: false, missing: ["a"] });
+    await get();
+    expect(m.pairOptions).toMatchObject({
+      formatParam: "site-format",
+      sourceParam: "site-source",
+    });
+  });
 });
 
 describe("a failed read", () => {

@@ -3,43 +3,19 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, usePathname } from "next/navigation";
-import Link from "next/link";
-import { Search, X, ArrowRight } from "lucide-react";
-import { SEARCHABLE_TOOLS, type SearchableTool } from "@/lib/site";
-import { PlayerHeadshot } from "@/components/player-headshot";
-import { PositionChip } from "@/components/position-chip";
-import { formatEasternDate } from "@/lib/datetime";
+import { Search, X } from "lucide-react";
+import { SEARCHABLE_TOOLS } from "@/lib/site";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
 const MIN_QUERY_LENGTH = 2;
 
-/* ---------- result shapes (mirror /api/search) ---------- */
+// The result rows are their own chunk, fetched on the first sign of intent. The
+// trigger, the dialog, the field and the announcements stay in the first load.
+const loadResultList = () => import("@/components/site-search-results");
+type ResultList = Awaited<ReturnType<typeof loadResultList>>["SearchResultList"];
 
-interface PlayerResult {
-  kind: "player";
-  slug: string;
-  name: string;
-  position: string | null;
-  team: string | null;
-  sleeperId: string | null;
-}
-
-interface ArticleResult {
-  kind: "article";
-  slug: string;
-  title: string;
-  tlDr: string | null;
-  articleType: string;
-  publishedAt: string | null;
-}
-
-interface ToolResult {
-  kind: "tool";
-  tool: SearchableTool;
-}
-
-type AnyResult = PlayerResult | ArticleResult | ToolResult;
+import type { AnyResult, ArticleResult, PlayerResult, ToolResult } from "@/components/site-search-types";
 
 function resultHref(r: AnyResult): string {
   switch (r.kind) {
@@ -49,17 +25,6 @@ function resultHref(r: AnyResult): string {
       return `/brief/${r.slug}`;
     case "tool":
       return r.tool.href;
-  }
-}
-
-function resultKey(r: AnyResult): string {
-  switch (r.kind) {
-    case "player":
-      return `player:${r.slug}`;
-    case "article":
-      return `article:${r.slug}`;
-    case "tool":
-      return `tool:${r.tool.href}`;
   }
 }
 
@@ -95,6 +60,20 @@ export function SiteSearch() {
   const [attempt, setAttempt] = useState(0);
   // No option is active until the reader presses Down (lib/keyboard-navigation).
   const [activeIdx, setActiveIdx] = useState(NO_ACTIVE_OPTION);
+
+  const [SearchResultList, setResultList] = useState<ResultList | null>(null);
+  const [listFailed, setListFailed] = useState(false);
+  const warm = useCallback(() => {
+    setListFailed(false);
+    loadResultList()
+      .then((mod) => setResultList(() => mod.SearchResultList))
+      .catch(() => setListFailed(true));
+  }, []);
+  // However the dialog was opened, the shortcut included. "Try again" raises
+  // attempt, which asks for a failed download again.
+  useEffect(() => {
+    if (open) warm();
+  }, [open, attempt, warm]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -272,9 +251,11 @@ export function SiteSearch() {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const key = e.key;
-      setActiveIdx((i) => nextComboboxIndex(i, key, flat.length));
+      // Only rows that are drawn can be chosen.
+      const count = hasResults ? flat.length : 0;
+      setActiveIdx((i) => nextComboboxIndex(i, key, count));
     } else if (e.key === "Enter") {
-      const active = activeIdx >= 0 ? flat[activeIdx] : undefined;
+      const active = hasResults && activeIdx >= 0 ? flat[activeIdx] : undefined;
       if (active) {
         e.preventDefault();
         go(active);
@@ -282,23 +263,24 @@ export function SiteSearch() {
     }
   }
 
-  const hasResults = flat.length > 0;
+  // Results count and are announced only once their rows can be drawn.
+  const waiting = loading || (flat.length > 0 && !SearchResultList && !listFailed);
+  const shownFailure =
+    failure ??
+    (listFailed && flat.length > 0 ? "Search is not answering right now. Try again." : null);
+  const hasResults = flat.length > 0 && SearchResultList !== null;
   const statusText = !longEnough
     ? `Type at least ${MIN_QUERY_LENGTH} characters to search.`
-    : loading
+    : waiting
       ? "Searching"
       : [
-          failure,
-          failure && flat.length === 0
+          shownFailure,
+          shownFailure && !hasResults
             ? null
             : `${flat.length} ${flat.length === 1 ? "result" : "results"} for "${trimmed}"`,
         ]
           .filter(Boolean)
           .join(" ");
-
-  // Section boundaries in the flat list, used to render group headings inline.
-  const playersEnd = players.length;
-  const articlesEnd = playersEnd + articles.length;
 
   const optionId = (i: number) => `${listboxId}-opt-${i}`;
 
@@ -308,6 +290,9 @@ export function SiteSearch() {
         ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
+        onPointerEnter={warm}
+        onFocus={warm}
+        onTouchStart={warm}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Search players, articles, and tools"
@@ -390,9 +375,9 @@ export function SiteSearch() {
 
               {/* Results */}
               <div className="ss-scroll min-h-0 flex-1 overflow-y-auto">
-                {failure && !loading && (
+                {shownFailure && !waiting && (
                   <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                    <p className="text-sm text-signal-danger">{failure}</p>
+                    <p className="text-sm text-signal-danger">{shownFailure}</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -411,77 +396,25 @@ export function SiteSearch() {
                     Type at least {MIN_QUERY_LENGTH} characters to search players,
                     articles, and tools.
                   </p>
-                ) : loading && !hasResults ? (
+                ) : waiting && !hasResults ? (
                   <p className="px-4 py-6 text-sm text-ink-subtle">Searching...</p>
                 ) : !hasResults ? (
-                  failure ? null : (
+                  shownFailure ? null : (
                   <p className="px-4 py-6 text-sm text-ink-subtle">
                     No matches for &quot;{trimmed}&quot;. Try a player name, an
                     article title, or a tool.
                   </p>
                   )
                 ) : (
-                  <ul id={listboxId} role="listbox" aria-label="Search results">
-                    {/* Players */}
-                    {players.length > 0 && (
-                      <SectionHeading id={`${listboxId}-players`}>
-                        Players
-                      </SectionHeading>
-                    )}
-                    {players.map((p, i) => (
-                      <PlayerOption
-                        key={resultKey(p)}
-                        id={optionId(i)}
-                        result={p}
-                        active={i === activeIdx}
-                        onHover={() => setActiveIdx(i)}
-                        onNavigate={() => go(p)}
-                        describedBy={`${listboxId}-players`}
-                      />
-                    ))}
-
-                    {/* Articles */}
-                    {articles.length > 0 && (
-                      <SectionHeading id={`${listboxId}-articles`}>
-                        Articles
-                      </SectionHeading>
-                    )}
-                    {articles.map((a, i) => {
-                      const idx = playersEnd + i;
-                      return (
-                        <ArticleOption
-                          key={resultKey(a)}
-                          id={optionId(idx)}
-                          result={a}
-                          active={idx === activeIdx}
-                          onHover={() => setActiveIdx(idx)}
-                          onNavigate={() => go(a)}
-                          describedBy={`${listboxId}-articles`}
-                        />
-                      );
-                    })}
-
-                    {/* Tools */}
-                    {tools.length > 0 && (
-                      <SectionHeading id={`${listboxId}-tools`}>
-                        Tools
-                      </SectionHeading>
-                    )}
-                    {tools.map((t, i) => {
-                      const idx = articlesEnd + i;
-                      return (
-                        <ToolOption
-                          key={resultKey(t)}
-                          id={optionId(idx)}
-                          result={t}
-                          active={idx === activeIdx}
-                          onHover={() => setActiveIdx(idx)}
-                          onNavigate={() => go(t)}
-                          describedBy={`${listboxId}-tools`}
-                        />
-                      );
-                    })}
-                  </ul>
+                  <SearchResultList
+                    listboxId={listboxId}
+                    players={players}
+                    articles={articles}
+                    tools={tools}
+                    activeIdx={activeIdx}
+                    setActiveIdx={setActiveIdx}
+                    go={go}
+                  />
                 )}
               </div>
             </div>
@@ -489,219 +422,5 @@ export function SiteSearch() {
           document.body,
         )}
     </>
-  );
-}
-
-/* ---------- presentational option rows ---------- */
-
-function SectionHeading({
-  id,
-  children,
-}: {
-  id: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li
-      id={id}
-      role="presentation"
-      className="ss-label px-4 pb-1 pt-3 font-semibold text-accent"
-    >
-      {children}
-    </li>
-  );
-}
-
-/** Shared wrapper for a selectable option. The <Link> carries the href so
- * middle-click and open-in-new-tab work, but a plain left click navigates
- * through onNavigate (router.push) instead of the Link's own click handler.
- *
- * Two subtleties, both learned the hard way, drive this:
- *  1. We preventDefault on the click so the Link does NOT also navigate. Firing
- *     both the Link's navigation and router.push sends two navigations to the
- *     same href; on same-segment routes (player to player, article to article)
- *     Next.js drops one and the user is stranded on the current page.
- *  2. We navigate via router.push (owned by the always-mounted SiteSearch), not
- *     the Link, because onNavigate also closes the dialog, which unmounts this
- *     Link. Next.js aborts a Link's in-flight navigation when it unmounts, so a
- *     Link-driven navigation would be canceled by the close.
- * Modified / non-primary clicks fall through untouched so the browser can open
- * the href in a new tab. */
-function OptionRow({
-  id,
-  active,
-  href,
-  describedBy,
-  onHover,
-  onNavigate,
-  children,
-}: {
-  id: string;
-  active: boolean;
-  href: string;
-  describedBy: string;
-  onHover: () => void;
-  onNavigate: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <li id={id} role="option" aria-selected={active} aria-describedby={describedBy}>
-      <Link
-        href={href}
-        tabIndex={-1}
-        onMouseEnter={onHover}
-        onClick={(e) => {
-          // Let modified / non-primary clicks open a new tab and keep the dialog
-          // open.
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-            return;
-          }
-          e.preventDefault();
-          onNavigate();
-        }}
-        className={`flex min-h-11 items-center gap-3 px-4 py-3 transition-colors ${
-          active ? "ss-option-active" : ""
-        }`}
-      >
-        {children}
-      </Link>
-    </li>
-  );
-}
-
-function PlayerOption({
-  id,
-  result,
-  active,
-  onHover,
-  onNavigate,
-  describedBy,
-}: {
-  id: string;
-  result: PlayerResult;
-  active: boolean;
-  onHover: () => void;
-  onNavigate: () => void;
-  describedBy: string;
-}) {
-  const hasDetail = Boolean(result.position || result.team);
-  return (
-    <OptionRow
-      id={id}
-      active={active}
-      href={`/players/${result.slug}`}
-      describedBy={describedBy}
-      onHover={onHover}
-      onNavigate={onNavigate}
-    >
-      <PlayerHeadshot
-        sleeperId={result.sleeperId}
-        name=""
-        size={32}
-        className="shrink-0"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">
-          {result.name}
-        </span>
-        {hasDetail && (
-          <span className="flex items-center gap-1.5 truncate text-xs text-ink-subtle">
-            <PositionChip position={result.position} />
-            {result.position && result.team ? <span className="sr-only">, </span> : null}
-            {result.team && <span className="truncate">{result.team}</span>}
-          </span>
-        )}
-      </span>
-      <ArrowRight
-        aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle"
-      />
-    </OptionRow>
-  );
-}
-
-function ArticleOption({
-  id,
-  result,
-  active,
-  onHover,
-  onNavigate,
-  describedBy,
-}: {
-  id: string;
-  result: ArticleResult;
-  active: boolean;
-  onHover: () => void;
-  onNavigate: () => void;
-  describedBy: string;
-}) {
-  const meta = [
-    result.articleType.replace(/_/g, " "),
-    result.publishedAt ? formatEasternDate(result.publishedAt) : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-  return (
-    <OptionRow
-      id={id}
-      active={active}
-      href={`/brief/${result.slug}`}
-      describedBy={describedBy}
-      onHover={onHover}
-      onNavigate={onNavigate}
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">
-          {result.title}
-        </span>
-        <span className="block truncate text-xs capitalize text-ink-subtle">
-          {meta}
-        </span>
-      </span>
-      <ArrowRight
-        aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle"
-      />
-    </OptionRow>
-  );
-}
-
-function ToolOption({
-  id,
-  result,
-  active,
-  onHover,
-  onNavigate,
-  describedBy,
-}: {
-  id: string;
-  result: ToolResult;
-  active: boolean;
-  onHover: () => void;
-  onNavigate: () => void;
-  describedBy: string;
-}) {
-  return (
-    <OptionRow
-      id={id}
-      active={active}
-      href={result.tool.href}
-      describedBy={describedBy}
-      onHover={onHover}
-      onNavigate={onNavigate}
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-ink">
-          {result.tool.label}
-        </span>
-        <span className="block truncate text-xs text-ink-subtle">
-          {result.tool.description}
-        </span>
-      </span>
-      <ArrowRight
-        aria-hidden="true"
-        className="h-4 w-4 shrink-0 text-ink-subtle"
-      />
-    </OptionRow>
   );
 }

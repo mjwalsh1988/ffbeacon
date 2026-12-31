@@ -101,7 +101,6 @@ const NON_NAVIGABLE = new Set([
   "/brief/relay",
   "/brief/tag",
   "/brief/team",
-  "/players",
   "/tools/trade-calculator/v",
 ]);
 
@@ -182,9 +181,11 @@ export function hasOwnBreadcrumb(pathname: string): boolean {
  * bar still draws the trail on these pages; it just does not emit a second,
  * competing structured-data block.
  */
-const OWN_JSON_LD = ["/brief", "/guides", "/players"];
+const OWN_JSON_LD = ["/brief", "/guides"];
 
 export function hasOwnBreadcrumbJsonLd(pathname: string): boolean {
+  // Each player profile publishes its own trail; the /players directory does not.
+  if (pathname.startsWith("/players/")) return true;
   return OWN_JSON_LD.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
@@ -250,8 +251,7 @@ const CRUMB_HREF_OVERRIDES: Record<string, string> = {
  * A middle crumb with no page of its own is left out. Google requires an
  * `item` URL on every step but the last, and the only URL such a crumb could
  * name is either a 404 or (as this used to do) the current page repeated,
- * which says the trail's middle step is the page itself. The defender profile
- * fix (commit e3ddd24) made the same call for /players.
+ * which says the trail's middle step is the page itself.
  */
 export function breadcrumbJsonLd(
   pathname: string,

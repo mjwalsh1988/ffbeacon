@@ -16,10 +16,10 @@ import {
   Swords,
   Shield,
   GraduationCap,
+  SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { SITE } from "@/lib/site";
@@ -43,8 +43,6 @@ export const metadata: Metadata = {
 export default async function GuidesPage() {
   // Confirmed Discord members already have the community; point the closing CTA
   // at the live tools instead of the invite.
-  const isMember = await isDiscordMember();
-
   // Every guide on the shelf has a real page, so the ItemList is the shelf. A guide
   // that is still being written is not listed anywhere on this page until it ships
   // (2026-09-14: the "coming soon" card was removed, because an under-construction
@@ -97,11 +95,10 @@ export default async function GuidesPage() {
         <Masthead published={published.length} />
         <GuidesSection />
       </PageBody>
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Still have a question"
         heading="Something a guide did not cover? Ask a real person right now."
         body="Drop into our Discord and real fantasy players will walk you through any concept, free, from what a term means to whether a trade is worth making. Want to know how the site itself works? Read about FF Beacon."
-        isMember={isMember}
         memberHeading="Read up, then put it to work."
         memberBody="You're already in the crew, so you know where the answers live. The free FF Beacon tools are ready to put everything in these guides to work on your team."
       />
@@ -188,10 +185,23 @@ const GUIDES: Guide[] = [
     description:
       "How much of your budget to bid on the waiver wire, kind of pickup by kind of pickup, when to spend it all, who to drop, and the mistakes that lose leagues in October.",
     bullets: [
-      "Eight lessons, each with a diagram and a key idea",
+      "Nine lessons, each with a key idea, and diagrams for the ones that need them",
       "Bid ranges for a league-winner, a new starter, a streamer and a stash",
       "Why September dollars and December dollars are not the same money",
       "A bid worksheet you can try, and a pre-bid checklist",
+    ],
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "FAAB and waiver settings",
+    href: "/guides/faab-settings-by-platform",
+    description:
+      "What the waiver settings on Sleeper, Yahoo, ESPN and NFL.com do, and which ones change how your season plays.",
+    bullets: [
+      "The waiver systems, budgets, minimum bids and when claims process",
+      "A section for each of the four platforms",
+      "What you can still change mid-season",
+      "A commissioner's short list",
     ],
   },
   {

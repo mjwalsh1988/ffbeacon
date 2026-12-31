@@ -388,6 +388,15 @@ const PAGE_CARDS: Record<string, PageCard> = {
     path: "/plus",
     badge: "Beacon Plus",
   },
+  players: {
+    eyebrow: "Players",
+    headlineTop: "NFL players",
+    headlineBottom: "by position",
+    subhead: "Every ranked player, each linked to a fantasy football profile.",
+    facts: ["Six positions", "Free"],
+    path: "/players",
+    badge: "Players",
+  },
 };
 
 /**

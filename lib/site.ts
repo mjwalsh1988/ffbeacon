@@ -588,6 +588,7 @@ export const FOOTER_COLUMNS: Array<{
       // Rankings Board moved here from Tools: it is something you read rather
       // than something you run against your own league.
       { label: "Rankings Board", href: "/rankings" },
+      { label: "Players", href: "/players" },
       // The season hub and its weather page: both are read, not run.
       { label: "Season Pulse", href: "/season" },
       { label: "Game Day Weather", href: "/season/weather" },

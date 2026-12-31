@@ -127,7 +127,7 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
-        display: ["var(--font-display)", "Arial Narrow", "sans-serif"],
+        display: ["var(--font-display)", "Big Shoulders Fallback", "Arial Narrow", "sans-serif"],
       },
       // The small text steps are a touch larger and looser than Tailwind's
       // own, so a caption or a table cell is never cramped: 13, 15, 16 and

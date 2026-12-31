@@ -83,7 +83,8 @@ describe("community rankings with a failed read", () => {
     expect(page).toContain("could not be loaded just now");
     expect(page).not.toContain("Not enough people ranking");
     const meta = await generateMetadata({ searchParams: searchParams() });
-    expect(meta.robots).toEqual({ index: true, follow: true });
+    // No robots key: the site default applies, which leaves the page indexable.
+    expect(meta).not.toHaveProperty("robots");
     expect(meta.alternates).toBeUndefined();
   }
 
@@ -91,6 +92,13 @@ describe("community rankings with a failed read", () => {
     h.down = new Set(["stats"]);
     h.published = false;
     await expectUnread();
+  });
+
+  it("an unpublished board with every read fine is noindexed", async () => {
+    h.published = false;
+    h.publishedSlugs = [];
+    const meta = await generateMetadata({ searchParams: searchParams() });
+    expect(meta.robots).toEqual({ index: false, follow: true });
   });
 
   it("format list: says it could not be loaded", async () => {
@@ -101,7 +109,8 @@ describe("community rankings with a failed read", () => {
   it("published list: a published default still renders, with no canonical", async () => {
     h.down = new Set(["stats"]);
     const meta = await generateMetadata({ searchParams: searchParams() });
-    expect(meta.robots).toEqual({ index: true, follow: true });
+    // No robots key: the site default applies, which leaves the page indexable.
+    expect(meta).not.toHaveProperty("robots");
     expect(meta.alternates).toBeUndefined();
   });
 
@@ -112,7 +121,8 @@ describe("community rankings with a failed read", () => {
     expect(page).toContain("Not available");
     expect(page).not.toContain("Not enough people ranking");
     const meta = await generateMetadata({ searchParams: searchParams() });
-    expect(meta.robots).toEqual({ index: true, follow: true });
+    // No robots key: the site default applies, which leaves the page indexable.
+    expect(meta).not.toHaveProperty("robots");
   });
 
   it("player list: says it could not be read", async () => {

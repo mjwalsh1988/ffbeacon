@@ -11,8 +11,7 @@ import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader } from "@/components/guides/guide-section-header";
 import { FaqAccordion, type FaqAccordionItem } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { BidBandsFigure, BidLadderFigure, PickupWorthFigure } from "./faab-figures";
 import { BidWorksheet, PreBidChecklist } from "./faab-classroom";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -111,11 +110,6 @@ export const metadata: Metadata = {
     "dynasty faab strategy",
     "faab waiver strategy",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -275,7 +269,7 @@ async function loadFaabMarket(): Promise<FaabMarket> {
 }
 
 export default async function FaabStrategyGuide() {
-  const [isMember, market] = await Promise.all([isDiscordMember(), loadFaabMarket()]);
+  const market = await loadFaabMarket();
 
   const jsonLd = [
     {
@@ -370,11 +364,10 @@ export default async function FaabStrategyGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Waivers are stressful"
         heading="Bidding tonight? Ask before you spend it."
         body="Drop the player and your league settings into our Discord and real fantasy players will help you land on a number you feel good about, free. I am in there too."
-        isMember={isMember}
         memberHeading="You know the method. Now run the numbers."
         memberBody="You're already in the crew, so we'll skip the invite. The FAAB calculator prices any claim against your real roster in a few seconds."
         memberCtaHref="/tools/faab"

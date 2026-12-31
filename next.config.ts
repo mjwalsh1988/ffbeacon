@@ -126,6 +126,18 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeadersForNextConfig(),
       },
+      // The logo and the other fixed pictures: kept a day by the browser, then
+      // served while it checks for a new one. Not immutable, because a file
+      // keeps its name when the picture changes.
+      {
+        source: "/img/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
   // The League Sync tool was renamed to League Pulse. Keep old shared links
@@ -275,6 +287,10 @@ const nextConfig: NextConfig = {
       // sitemap and the public feed. The redirect is what preserves any link
       // equity and any external link that already points at the old URL.
       //
+      // The surviving articles here and in the blocks below were archived later,
+      // on 2026-09-17, so each entry names the survivor's Relay. A destination
+      // of /brief/<slug> would take two hops.
+      //
       // The Ryan Gold pair that used to sit here is gone. Both of its articles
       // were removed on 2026-07-30 as front-office news with no fantasy bearing
       // (docs/beacon-brief/beacon-brief-removals-2026-07-30.md), which left the redirect
@@ -284,20 +300,20 @@ const nextConfig: NextConfig = {
       // sends them to the homepage rather than to a page that is not there.
       {
         source: "/brief/jacoby-brissett-new-deal-cardinals-2026-starter",
-        destination: "/brief/jacoby-brissett-cardinals-reworked-contract-2026",
+        destination: "/brief/relay/cardinals-jacoby-new-deal",
         permanent: true,
       },
       {
         source:
           "/brief/kyle-shanahan-car-accident-chris-foerster-49ers-training-camp",
         destination:
-          "/brief/kyle-shanahan-car-accident-limited-49ers-training-camp-2026",
+          "/brief/relay/kyle-shanahan-injured-car-accident-49ers-training-camp",
         permanent: true,
       },
       {
         source: "/brief/geno-smith-case-inactive-no-charges",
         destination:
-          "/brief/geno-smith-battery-investigation-closed-no-charges",
+          "/brief/relay/geno-smith-case-inactive-no-charges",
         permanent: true,
       },
       // The 2026-08 duplicate incident (migrations 0177 and 0178). Twenty-five
@@ -316,117 +332,117 @@ const nextConfig: NextConfig = {
       // rather than a deletion.
       {
         source: "/brief/jonathan-taylor-colts-extension-a38a2",
-        destination: "/brief/jonathan-taylor-colts-extension",
+        destination: "/brief/relay/jonathan-taylor-contract-extension-colts",
         permanent: true,
       },
       {
         source: "/brief/jonathan-taylor-colts-extension-e6a73",
-        destination: "/brief/jonathan-taylor-colts-extension",
+        destination: "/brief/relay/jonathan-taylor-contract-extension-colts",
         permanent: true,
       },
       {
         source: "/brief/jonathan-taylor-colts-extension-65193",
-        destination: "/brief/jonathan-taylor-colts-extension",
+        destination: "/brief/relay/jonathan-taylor-contract-extension-colts",
         permanent: true,
       },
       {
         source: "/brief/jonathan-taylor-colts-extension-4219a",
-        destination: "/brief/jonathan-taylor-colts-extension",
+        destination: "/brief/relay/jonathan-taylor-contract-extension-colts",
         permanent: true,
       },
       {
         source: "/brief/jonathan-taylor-alec-pierce-colts-extensions",
-        destination: "/brief/jonathan-taylor-colts-extension",
+        destination: "/brief/relay/jonathan-taylor-contract-extension-colts",
         permanent: true,
       },
       {
         source: "/brief/jahmyr-gibbs-record-rb-contract-lions",
-        destination: "/brief/jahmyr-gibbs-extension-lions",
+        destination: "/brief/relay/jahmyr-gibbs-contract-running-back-highest-paid",
         permanent: true,
       },
       {
         source: "/brief/jahmyr-gibbs-record-extension-lions",
-        destination: "/brief/jahmyr-gibbs-extension-lions",
+        destination: "/brief/relay/jahmyr-gibbs-contract-running-back-highest-paid",
         permanent: true,
       },
       {
         source: "/brief/jahmyr-gibbs-record-rb-contract-lions-11d5c",
-        destination: "/brief/jahmyr-gibbs-extension-lions",
+        destination: "/brief/relay/jahmyr-gibbs-contract-running-back-highest-paid",
         permanent: true,
       },
       {
         source: "/brief/jahmyr-gibbs-extension-lions-66e1d",
-        destination: "/brief/jahmyr-gibbs-extension-lions",
+        destination: "/brief/relay/jahmyr-gibbs-contract-running-back-highest-paid",
         permanent: true,
       },
       {
         source: "/brief/jahmyr-gibbs-contract-extension",
-        destination: "/brief/jahmyr-gibbs-extension-lions",
+        destination: "/brief/relay/jahmyr-gibbs-contract-running-back-highest-paid",
         permanent: true,
       },
       {
         source: "/brief/bijan-robinson-contract-extension",
-        destination: "/brief/bijan-robinson-contract-extension-falcons",
+        destination: "/brief/relay/bijan-robinson-falcons-extension-75-million",
         permanent: true,
       },
       {
         source: "/brief/bijan-robinson-deal-gibbs-taylor",
-        destination: "/brief/gibbs-robinson-taylor-20m-rb-extensions",
+        destination: "/brief/relay/bijan-robinson-deal-gibbs-taylor-contracts",
         permanent: true,
       },
       {
         source: "/brief/jalon-walker-injury-falcons-camp",
-        destination: "/brief/jalon-walker-acl-tear-falcons",
+        destination: "/brief/relay/jalon-walker-injury-falcons-training-camp",
         permanent: true,
       },
       {
         source: "/brief/jalon-walker-acl-injury-falcons",
-        destination: "/brief/jalon-walker-acl-tear-falcons",
+        destination: "/brief/relay/jalon-walker-injury-falcons-training-camp",
         permanent: true,
       },
       {
         source: "/brief/jalon-walker-torn-acl",
-        destination: "/brief/jalon-walker-acl-tear-falcons",
+        destination: "/brief/relay/jalon-walker-injury-falcons-training-camp",
         permanent: true,
       },
       {
         source: "/brief/jalon-walker-acl-tear-2026",
-        destination: "/brief/jalon-walker-acl-tear-falcons",
+        destination: "/brief/relay/jalon-walker-injury-falcons-training-camp",
         permanent: true,
       },
       {
         source: "/brief/stefon-diggs-commanders-signing",
-        destination: "/brief/stefon-diggs-signs-commanders",
+        destination: "/brief/relay/stefon-diggs-signs-commanders-one-year-deal",
         permanent: true,
       },
       {
         source: "/brief/stefon-diggs-washington-commanders",
-        destination: "/brief/stefon-diggs-signs-commanders",
+        destination: "/brief/relay/stefon-diggs-signs-commanders-one-year-deal",
         permanent: true,
       },
       {
         source: "/brief/stefon-diggs-signs-commanders-a909f",
-        destination: "/brief/stefon-diggs-signs-commanders",
+        destination: "/brief/relay/stefon-diggs-signs-commanders-one-year-deal",
         permanent: true,
       },
       {
         source: "/brief/darnell-wright-bears-extension-431cc",
-        destination: "/brief/darnell-wright-bears-extension",
+        destination: "/brief/relay/bears-darnell-wright-contract-extension",
         permanent: true,
       },
       {
         source: "/brief/darnell-wright-extension-bears",
-        destination: "/brief/darnell-wright-bears-extension",
+        destination: "/brief/relay/bears-darnell-wright-contract-extension",
         permanent: true,
       },
       {
         source: "/brief/ocyrus-torrence-extension-bills-53b1b",
-        destination: "/brief/ocyrus-torrence-extension-bills",
+        destination: "/brief/relay/bills-extend-torrence-four-year-extension",
         permanent: true,
       },
       {
         source: "/brief/zay-flowers-ravens-extension-3f586",
-        destination: "/brief/zay-flowers-ravens-extension",
+        destination: "/brief/relay/zay-flowers-contract-extension-ravens",
         permanent: true,
       },
       {
@@ -439,7 +455,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/brief/peter-skoronski-extension-titans-c6e5c",
-        destination: "/brief/peter-skoronski-extension-titans",
+        destination: "/brief/relay/skoronski-contract-extension-titans-100m",
         permanent: true,
       },
       // The three pairs the 2026-08 cleanup left behind, merged by hand in
@@ -447,12 +463,12 @@ const nextConfig: NextConfig = {
       // fact from both articles, so each retired slug is a move, not a deletion.
       {
         source: "/brief/peter-skoronski-titans-extension",
-        destination: "/brief/peter-skoronski-extension-titans",
+        destination: "/brief/relay/skoronski-contract-extension-titans-100m",
         permanent: true,
       },
       {
         source: "/brief/jedrick-wills-first-team-lt-bears",
-        destination: "/brief/jedrick-wills-first-team-lt-bears-camp",
+        destination: "/brief/relay/wills-first-team-lt-reps-burden-stevenson-fall",
         permanent: true,
       },
       // Ja'Kobi Lane's two URLs were also spelled wrong. The writer returned a
@@ -463,12 +479,12 @@ const nextConfig: NextConfig = {
       // story and was renamed rather than merged.
       {
         source: "/brief/jak-bi-lane-ravens-training-camp",
-        destination: "/brief/jakobi-lane-ravens-training-camp",
+        destination: "/brief/relay/jakobi-lane-ravens-training-camp-star",
         permanent: true,
       },
       {
         source: "/brief/jakob-lane-ravens-training-camp",
-        destination: "/brief/jakobi-lane-ravens-training-camp",
+        destination: "/brief/relay/jakobi-lane-ravens-training-camp-star",
         permanent: true,
       },
       {

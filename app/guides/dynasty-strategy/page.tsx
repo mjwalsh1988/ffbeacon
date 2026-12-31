@@ -24,8 +24,7 @@ import {
   type FaqAccordionItem,
 } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   AgeMarketFigure,
   ContenderDiscountFigure,
@@ -112,16 +111,6 @@ export const metadata: Metadata = {
     "dynasty taxi squad",
     "dynasty trade calendar",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -206,10 +195,9 @@ export default async function DynastyGuide({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [formatResolution, sourceResolution, isMember] = await Promise.all([
+  const [formatResolution, sourceResolution] = await Promise.all([
     resolveFormatSlug(supabase, params.format),
     resolveSourceSlug(supabase, params.source),
-    isDiscordMember(),
   ]);
   const market = await loadDynastyAgeMarket(
     supabase,
@@ -322,11 +310,10 @@ export default async function DynastyGuide({
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Stuck in the middle"
         heading="Not sure which lane you are in? Ask people who play dynasty."
         body="Post your roster in our Discord and real dynasty players will tell you whether they would push in or sell off, free. I am in there too, and I will tell you if I think you are rounding your team up."
-        isMember={isMember}
         memberHeading="You know the lanes. Now find yours."
         memberBody="You're already in the crew, so we'll skip the invite. League Pulse tags every team in a synced Sleeper league as a Contender, Loaded, Bubble or Rebuilder, with the reason spelled out."
         memberCtaHref="/tools/league-pulse"

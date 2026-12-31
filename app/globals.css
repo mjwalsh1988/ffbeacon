@@ -2,6 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Stands in for Big Shoulders 900 while it downloads, so a headline keeps its
+   width. size-adjust is the letter-frequency weighted width of Big Shoulders
+   900 capitals (headlines are set in capitals) over Arial Bold's: 0.4261 /
+   0.6135. The overrides are the display face's own ascent (0.9855) and descent
+   (0.2145) divided by that. */
+@font-face {
+  font-family: "Big Shoulders Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
+    local("Helvetica Neue Bold"), local("Helvetica Bold");
+  font-weight: 100 900;
+  size-adjust: 69.5%;
+  ascent-override: 141.8%;
+  descent-override: 30.9%;
+  line-gap-override: 0%;
+}
+
 /**
  * SIGNAL SHEET: the two editions.
  *
@@ -328,7 +344,7 @@
   /* Headlines, verdicts, grades and rank numerals. Always caps. The line
      height leaves room for a wrapped second line and for the text under it. */
   .ss-display {
-    font-family: var(--font-display), "Arial Narrow", sans-serif;
+    font-family: var(--font-display), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
     font-weight: 900;
     text-transform: uppercase;
     line-height: 0.96;
@@ -834,7 +850,7 @@
      answer and nothing else. Tilt with ss-stamp-l or ss-stamp-r. */
   .ss-stamp {
     display: inline-block;
-    font-family: var(--font-display), "Arial Narrow", sans-serif;
+    font-family: var(--font-display), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
     font-weight: 900;
     text-transform: uppercase;
     line-height: 0.88;
@@ -1687,7 +1703,7 @@
 .beacon-page-title {
   display: block;
   max-width: 100%;
-  font-family: var(--font-display), "Arial Narrow", sans-serif;
+  font-family: var(--font-display), "Big Shoulders Fallback", "Arial Narrow", sans-serif;
   font-weight: 900;
   line-height: 0.96;
   letter-spacing: 0;

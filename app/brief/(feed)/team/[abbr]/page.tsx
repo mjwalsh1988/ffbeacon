@@ -91,6 +91,7 @@ export default async function BriefTeamPage({ params, searchParams }: PageProps)
       sidebarData={sidebarData}
       active={{ type: "team", value: team.abbreviation }}
       relays={feed.relays}
+      problem={feed.problem}
       total={feed.total}
       currentPage={currentPage}
       pageSize={RELAY_PAGE_SIZE}

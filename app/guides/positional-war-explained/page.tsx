@@ -17,8 +17,7 @@ import {
   type FaqAccordionItem,
 } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   MarkerFigure,
   PointsToWinsFigure,
@@ -91,16 +90,6 @@ export const metadata: Metadata = {
     "replacement level fantasy football",
     "value over replacement fantasy football",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -170,8 +159,6 @@ const FAQ: FaqAccordionItem[] = [
 ];
 
 export default async function PositionalWarGuide() {
-  const isMember = await isDiscordMember();
-
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -276,11 +263,10 @@ export default async function PositionalWarGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Still fuzzy on it?"
         heading="Ask a real person, free."
         body="If a number on your league's Positional WAR page does not make sense, bring the league into our Discord and somebody will walk through it with you. I am in there too."
-        isMember={isMember}
         memberHeading="Now go look at your own league."
         memberBody="You're already in the crew, so we'll skip the invite. Open a league in League Pulse and the curve is one click away."
         memberCtaHref="/tools/league-pulse"

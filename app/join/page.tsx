@@ -35,7 +35,7 @@ const PAGE_DESCRIPTION =
  */
 
 export const metadata: Metadata = {
-  title: "Join the FF Beacon Discord",
+  title: { absolute: "Join the FF Beacon Discord" },
   description: PAGE_DESCRIPTION,
   alternates: { canonical: "/join" },
   openGraph: {

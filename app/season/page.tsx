@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CloudSun, Search } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { formatEastern } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -102,11 +103,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "fantasy points allowed by position",
       "nfl weather this week",
     ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({ key: "season", title, description: DESCRIPTION, path: "/season" }),
   };
 }
@@ -287,14 +283,6 @@ export default async function SeasonPulsePage({
           },
         ]
       : []),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Season Pulse", item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -332,7 +320,9 @@ export default async function SeasonPulsePage({
               </Link>
             </>
           }
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
       </PageBody>
 
       <PageColumns

@@ -80,6 +80,7 @@ export default async function BriefTagPage({ params, searchParams }: PageProps) 
       sidebarData={sidebarData}
       active={{ type: "tag", value: tag }}
       relays={feed.relays}
+      problem={feed.problem}
       total={feed.total}
       currentPage={currentPage}
       pageSize={RELAY_PAGE_SIZE}

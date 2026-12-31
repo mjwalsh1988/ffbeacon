@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageColumns } from "@/components/app-shell/page-columns";
@@ -105,11 +106,6 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
           `week ${week} fantasy football busts`,
           "fantasy football weekly recap",
         ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({ key: "season", title, description, path, type: "article" }),
   };
 }
@@ -182,15 +178,6 @@ export default async function SeasonWeekPage({
       isAccessibleForFree: true,
       author: authorJsonLd(),
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Season Pulse", item: `${SITE.url}/season` },
-        { "@type": "ListItem", position: 3, name: `Week ${week}`, item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -230,6 +217,7 @@ export default async function SeasonWeekPage({
               Season Pulse
             </Link>
           </nav>
+          <AuthorByline />
         </PageMasthead>
       </PageBody>
 

@@ -156,22 +156,25 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const title = published
     ? `${formatPhrase(resolved.format!)} ${TITLE}`
     : TITLE;
+  // A published format is its own page in search, so both name the format.
+  const description = published
+    ? `${formatPhrase(resolved.format!)} fantasy football rankings built from every saved Beacon Ranker board in this format, merged head to head into one list. No single board is ever shown.`
+    : DESCRIPTION;
   return {
     title,
-    description: DESCRIPTION,
+    description,
     // A noindex page gets no canonical: pointing it at another URL would ask
     // a crawler to treat a page we asked it not to index as a copy of one.
     // With the published list unread, which URL is the default is not known.
     ...(published && resolved.publishedSlugs ? { alternates: { canonical: path } } : {}),
     // A failed read says nothing about the page, so it must not end as noindex.
-    robots:
-      published || resolved.state === null
-        ? { index: true, follow: true }
-        : { index: false, follow: true },
+    // Only the noindex case sets robots. A robots key of our own replaces the
+    // site default, which grants the large picture and full snippet.
+    ...(published || resolved.state === null ? {} : { robots: { index: false, follow: true } }),
     ...pageShareMetadata({
       key: "community-rankings",
       title,
-      description: DESCRIPTION,
+      description,
       path,
     }),
   };
@@ -232,7 +235,11 @@ export default async function CommunityRankingsPage({ searchParams }: PageProps)
       <PageBody>
         <PageMasthead
           eyebrow="Rankings"
-          title="Community fantasy football rankings"
+          title={
+            state?.kind === "published" && format
+              ? `${phrase} community fantasy football rankings`
+              : "Community fantasy football rankings"
+          }
           stats={[
             {
               label: "Boards counted",

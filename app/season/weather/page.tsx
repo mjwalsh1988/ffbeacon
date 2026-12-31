@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { formatEasternKickoff } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -97,11 +98,6 @@ export async function generateMetadata(): Promise<Metadata> {
           ]
         : []),
     ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({ key: "season-weather", title, description: DESCRIPTION, path: "/season/weather" }),
   };
 }
@@ -228,15 +224,6 @@ export default async function SeasonWeatherPage({
       author: authorJsonLd(),
     },
     faqPageJsonLd(FAQ),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Season Pulse", item: `${SITE.url}/season` },
-        { "@type": "ListItem", position: 3, name: "Game day weather", item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -254,7 +241,9 @@ export default async function SeasonWeatherPage({
           chips={chips}
           stats={stats}
           description="The forecast at kickoff for every game still to be played, and what it means for a fantasy lineup: which games to downgrade, which to ignore, and which have a roof."
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
       </PageBody>
 
       <PageColumns

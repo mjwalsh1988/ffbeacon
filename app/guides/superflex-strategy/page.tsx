@@ -21,8 +21,7 @@ import {
   type FaqAccordionItem,
 } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   AgeCurveFigure,
   ByeGridFigure,
@@ -108,16 +107,6 @@ export const metadata: Metadata = {
     "te premium fantasy strategy",
     "superflex best ball strategy",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -207,12 +196,11 @@ export default async function SuperflexGuide({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [formatResolution, sourceResolution, formats, isMember] =
+  const [formatResolution, sourceResolution, formats] =
     await Promise.all([
       resolveFormatSlug(supabase, params.format),
       resolveSourceSlug(supabase, params.source),
       getActiveFormats(supabase),
-      isDiscordMember(),
     ]);
   // The live figure shows the pair (one-QB, superflex) in the league type the
   // reader is already looking at. A best ball reader gets the redraft pair,
@@ -330,11 +318,10 @@ export default async function SuperflexGuide({
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Superflex draft coming up"
         heading="Not sure when to take your quarterback? Ask before the clock starts."
         body="Drop your draft slot and your league settings into our Discord and real superflex players will tell you what they would do, free. I am in there too, and I have been on the wrong end of the quarterback run enough times to have opinions."
-        isMember={isMember}
         memberHeading="You know the method. Now look at your board."
         memberBody="You're already in the crew, so we'll skip the invite. The superflex rankings boards are one click away, and On The Clock brings them into your live draft."
         memberCtaHref="/rankings/dynasty-ppr-sflex"

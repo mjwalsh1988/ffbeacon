@@ -18,8 +18,7 @@ import {
   type FaqAccordionItem,
 } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   BracketFigure,
   ConsolationFigure,
@@ -117,16 +116,6 @@ export const metadata: Metadata = {
     "toilet bowl fantasy football",
     "consolation bracket",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -216,8 +205,6 @@ const FAQ: FaqAccordionItem[] = [
 ];
 
 export default async function PlayoffsGuide() {
-  const isMember = await isDiscordMember();
-
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -314,11 +301,10 @@ export default async function PlayoffsGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="On the bubble"
         heading="Not sure whether to buy or sell? Ask people who have been there."
         body="Post your record, your odds and the trade you are looking at in our Discord, and real players will tell you whether they would push or fold, free. I am in there too."
-        isMember={isMember}
         memberHeading="You know the odds. Now see your own."
         memberBody="You're already in the crew, so we'll skip the invite. Sync your Sleeper league in League Pulse and Power Pulse simulates the rest of your season, with playoff odds for every team."
         memberCtaHref="/tools/league-pulse"

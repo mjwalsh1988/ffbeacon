@@ -18,7 +18,6 @@ import {
   Users,
   Waves,
 } from "lucide-react";
-import { SITE } from "@/lib/site";
 import { pageShareMetadata } from "@/lib/page-og";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -89,35 +88,34 @@ const META_TITLE = "Free Agent Finder: Is He Available in Any of My Leagues?";
 const META_DESCRIPTION =
   "Check one player against every Sleeper league you are in at once and see which ones still have him unowned. Free, and it never has to be asked league by league.";
 
-export const metadata: Metadata = {
-  title: { absolute: META_TITLE },
-  description: META_DESCRIPTION,
-  alternates: { canonical: PATH },
-  keywords: [
-    "free agent finder",
-    "fantasy football free agent finder",
-    "is he available in my league",
-    "sleeper free agents",
-    "check player availability all leagues",
-    "multi league free agent search",
-  ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  ...pageShareMetadata({
-    key: "free-agent-finder",
-    title: META_TITLE,
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ username?: string | string[] }>;
+}): Promise<Metadata> {
+  // An address naming a person is about their leagues: kept out of search, with
+  // no canonical pointing it at the plain page.
+  const named = Boolean([(await searchParams).username].flat()[0]?.trim());
+  return {
+    ...(named ? { robots: { index: false, follow: true } } : { alternates: { canonical: PATH } }),
+    title: { absolute: META_TITLE },
     description: META_DESCRIPTION,
-    path: PATH,
-  }),
-};
+    keywords: [
+      "free agent finder",
+      "fantasy football free agent finder",
+      "is he available in my league",
+      "sleeper free agents",
+      "check player availability all leagues",
+      "multi league free agent search",
+    ],
+    ...pageShareMetadata({
+      key: "free-agent-finder",
+      title: META_TITLE,
+      description: META_DESCRIPTION,
+      path: PATH,
+    }),
+  };
+}
 
 const FAQ: FaqAccordionItem[] = [
   {
@@ -255,25 +253,6 @@ export default async function FreeAgentFinderPage({
       url: PATH,
       category: "SportsApplication",
     }),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: "Tools",
-          item: `${SITE.url}/tools`,
-        },
-        {
-          "@type": "ListItem",
-          position: 3,
-          name: "Free Agent Finder",
-          item: `${SITE.url}${PATH}`,
-        },
-      ],
-    },
   ];
 
   return (

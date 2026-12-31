@@ -24,6 +24,14 @@ describe("player page, defender branch", () => {
     expect(page).toContain('!defender && activeTab === "statistics" && (');
   });
 
+  it("sends the masthead in place, after the not found decision", () => {
+    // One boundary only, around the section under the masthead: a second one
+    // above it would hide the name behind a loading message without JavaScript.
+    expect(page.match(/<Suspense/g)?.length).toBe(1);
+    expect(page.indexOf("<Suspense")).toBeGreaterThan(page.indexOf("<PlayerHero"));
+    expect(page.indexOf("notFound();")).toBeLessThan(page.indexOf("<PlayerPageBody"));
+  });
+
   it("passes the hero variant only inside the defender branch", () => {
     expect(page).toContain('{...(defender ? { variant: "defender" as const } : {})}');
     expect(page.match(/variant: "defender"/g)?.length).toBe(1);
@@ -41,12 +49,18 @@ describe("player page, defender branch", () => {
     expect(defenderDescription).not.toMatch(/trade value/i);
   });
 
-  it("gives a defender a two-crumb trail where every ListItem carries an item URL", () => {
-    // Google fails a BreadcrumbList whose non-final ListItem has no item. The
-    // defender trail used to name a URL-less "Players" crumb in the middle.
-    expect(page).not.toContain('name: "Players" }');
+  it("gives every player the trail the bar shows, each step with an item URL", () => {
+    // Google fails a BreadcrumbList whose non-final ListItem has no item.
+    expect(page).toContain('name: "Players", item: `${SITE.url}/players` }');
     expect(page).toContain(
-      '{ "@type": "ListItem", position: 2, name: fullName, item: canonical }',
+      '{ "@type": "ListItem", position: 3, name: fullName, item: canonical }',
+    );
+    expect(page).not.toContain('name: "Rankings"');
+  });
+
+  it("is noindex only on a ranking read that answered no", () => {
+    expect(page).toContain(
+      "const indexable = !defender && (await isPlayerRanked(supabase, player.id)) !== false;",
     );
   });
 });

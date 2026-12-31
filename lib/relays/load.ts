@@ -316,6 +316,22 @@ async function loadFeedThroughJoin(
   return { rows, total: count ?? 0, error };
 }
 
+/** Why a feed page has nothing to show, when it is not that there is nothing. */
+export type RelayFeedProblem = "out_of_range" | "failed";
+
+/** PostgREST answers PGRST103 for a range that starts past the last row. */
+function feedProblem(error: { message: string; code?: string }): RelayFeedProblem {
+  return error.code === "PGRST103" ? "out_of_range" : "failed";
+}
+
+/**
+ * A range that starts exactly at the last row is not an error to PostgREST: it
+ * answers with no rows and the count. A later page like that does not exist.
+ */
+function startsPastEnd(from: number, rowCount: number, total: number): boolean {
+  return from > 0 && rowCount === 0 && total > 0;
+}
+
 /**
  * One page of the feed, newest first by the post's own timestamp, with the
  * total for pagination. RLS keeps it to published rows.
@@ -325,7 +341,7 @@ export async function loadRelayFeed(
   filter: RelayFeedFilter,
   page: number,
   pageSize: number = RELAY_PAGE_SIZE,
-): Promise<{ relays: RelayCardData[]; total: number }> {
+): Promise<{ relays: RelayCardData[]; total: number; problem?: RelayFeedProblem }> {
   const safePage = Math.max(1, Math.floor(page) || 1);
   const from = (safePage - 1) * pageSize;
   const to = from + pageSize - 1;
@@ -334,8 +350,9 @@ export async function loadRelayFeed(
     const { rows, total, error } = await loadFeedThroughJoin(supabase, filter, { from, to }, null);
     if (error) {
       console.error("[relays] loadRelayFeed (join) failed", error);
-      return { relays: [], total: 0 };
+      return { relays: [], total: 0, problem: feedProblem(error) };
     }
+    if (startsPastEnd(from, rows.length, total)) return { relays: [], total: 0, problem: "out_of_range" };
     return { relays: await hydrate(supabase, rows), total };
   }
 
@@ -353,12 +370,11 @@ export async function loadRelayFeed(
     .range(from, to);
   if (error) {
     console.error("[relays] loadRelayFeed failed", error);
-    return { relays: [], total: 0 };
+    return { relays: [], total: 0, problem: feedProblem(error) };
   }
-  return {
-    relays: await hydrate(supabase, (data ?? []) as unknown as RelayRowLite[]),
-    total: count ?? 0,
-  };
+  const rows = (data ?? []) as unknown as RelayRowLite[];
+  if (startsPastEnd(from, rows.length, count ?? 0)) return { relays: [], total: 0, problem: "out_of_range" };
+  return { relays: await hydrate(supabase, rows), total: count ?? 0 };
 }
 
 /**

@@ -129,7 +129,7 @@ export default async function BriefIndexPage({ searchParams }: PageProps) {
 
   const [sidebarData, feed, latestBrief, monthItems] = await Promise.all([
     loadRelaySidebar(supabase),
-    unrecognized || view === "calendar" ? Promise.resolve({ relays: [], total: 0 }) : loadRelayFeed(supabase, filter, currentPage),
+    unrecognized || view === "calendar" ? Promise.resolve<Awaited<ReturnType<typeof loadRelayFeed>>>({ relays: [], total: 0 }) : loadRelayFeed(supabase, filter, currentPage),
     isBareHub ? loadLatestBrief(supabase) : Promise.resolve(null),
     view === "calendar" && !unrecognized ? loadRelaysBetween(supabase, monthWindow.start, monthWindow.end) : Promise.resolve([]),
   ]);
@@ -200,6 +200,7 @@ export default async function BriefIndexPage({ searchParams }: PageProps) {
       sidebarData={sidebarData}
       active={{ type: "all" }}
       relays={feed.relays}
+      problem={feed.problem}
       total={total}
       currentPage={currentPage}
       pageSize={RELAY_PAGE_SIZE}

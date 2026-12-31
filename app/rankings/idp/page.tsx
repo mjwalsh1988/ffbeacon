@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE, positionHeading, positionNoun, IDP_POSITIONS, type IdpPosition } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { nflTeamName } from "@/lib/nfl-teams";
 import { IDP_PRESETS } from "@/lib/idp/scoring-presets";
@@ -43,11 +44,6 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/rankings/idp" },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   ...pageShareMetadata({ key: "rankings-idp", title: TITLE, description: DESCRIPTION, path: "/rankings/idp" }),
 };
 
@@ -245,15 +241,6 @@ export default async function IdpRankingsPage() {
       author: authorJsonLd(),
     },
     faqPageJsonLd(FAQ),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Rankings", item: `${SITE.url}/rankings` },
-        { "@type": "ListItem", position: 3, name: "IDP Rankings", item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -269,7 +256,9 @@ export default async function IdpRankingsPage() {
           eyebrow="Rankings"
           title="IDP fantasy football rankings"
           chips={chips}
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
       </PageBody>
 
       <PageColumns

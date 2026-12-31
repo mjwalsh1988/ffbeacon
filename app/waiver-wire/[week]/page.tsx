@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import type { Route } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   ArrowRight,
   Calculator,
@@ -11,6 +12,7 @@ import {
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { formatEasternDate } from "@/lib/datetime";
 import { offseasonSeasonFor } from "@/lib/waiver-wire/offseason-build";
 import {
@@ -164,11 +166,6 @@ export async function generateMetadata({
       "faab bids",
       "faab bid percentage",
     ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     openGraph: {
       type: "article",
       title,
@@ -282,6 +279,18 @@ export default async function WaiverWeekPage({
   // fills in three months later is worse than no page at all.
   if (!isPublishableWeek(week, context.currentWeek)) notFound();
 
+  // One address per week: "4" and "week-04" move to "week-4" for good. After
+  // the check above, so a week with no board stays a direct 404.
+  if (weekSegment !== weekPath(week).split("/").pop()) {
+    const query = new URLSearchParams();
+    for (const key of ["pos", "format", "source"] as const) {
+      const value = firstParam(search[key]);
+      if (value) query.set(key, value);
+    }
+    const suffix = query.size > 0 ? `?${query.toString()}` : "";
+    permanentRedirect(`${weekPath(week)}${suffix}` as Route);
+  }
+
   const [isMember, board, spread] = await Promise.all([
     isDiscordMember(),
     context.format && context.sourceSlug
@@ -367,8 +376,10 @@ export default async function WaiverWeekPage({
   const jsonLd = [
     {
       "@context": "https://schema.org",
-      "@type": "Article",
-      headline: title,
+      // WebPage, not Article: the board is rebuilt from data and has no real
+      // publish date, which an Article is expected to state.
+      "@type": "WebPage",
+      name: title,
       description: descriptionFor(week),
       inLanguage: "en-US",
       isAccessibleForFree: true,
@@ -382,9 +393,13 @@ export default async function WaiverWeekPage({
           url: `${SITE.url}/img/ff-beacon-logo.png`,
         },
       },
-      mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
       url: canonical,
-      articleSection: "Waiver Wire",
+      image: {
+        "@type": "ImageObject",
+        url: `${SITE.url}/api/og/waiver-wire/week-${week}`,
+        width: 1200,
+        height: 630,
+      },
       about: {
         "@type": "Thing",
         name: `Week ${week} fantasy football waiver wire`,
@@ -413,20 +428,6 @@ export default async function WaiverWeekPage({
           },
         ]
       : []),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        {
-          "@type": "ListItem",
-          position: 2,
-          name: "Waiver Wire",
-          item: `${SITE.url}/waiver-wire`,
-        },
-        { "@type": "ListItem", position: 3, name: `Week ${week}`, item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -468,7 +469,9 @@ export default async function WaiverWeekPage({
               </Link>
             </>
           }
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
 
         <FormatFallbackBanner fallback={context.formatFallback} className="mt-6" />
         {context.fallbackBanner && (

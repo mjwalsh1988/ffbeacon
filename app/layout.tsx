@@ -18,6 +18,7 @@ import {
 } from "@/lib/json-ld";
 import { SiteHeader } from "@/components/site-header";
 import { SuspendedStrip } from "@/components/suspended-strip";
+import { PolicyNoticeSlot } from "@/components/policy-notice-slot";
 import { SiteFooterFallback, SiteFooterWithLayout } from "@/components/site-footer";
 import { DiscordCta } from "@/components/discord-cta";
 import { SignalGuideMount } from "@/components/signal-guide/signal-guide-mount";
@@ -142,7 +143,7 @@ const displayFont = Big_Shoulders({
   variable: "--font-display",
   display: "swap",
   // Next has no fallback metrics for this family and says so on every build.
-  // The stack in tailwind.config.ts names Arial Narrow as the fallback.
+  // The size-matched stand-in is "Big Shoulders Fallback" in app/globals.css.
   adjustFontFallback: false,
 });
 
@@ -253,6 +254,10 @@ export default async function RootLayout({
               {/* Its own boundary, so no page waits for it. */}
               <Suspense fallback={null}>
                 <SuspendedStrip />
+              </Suspense>
+              {/* The privacy and terms change notice. It reads one cookie. */}
+              <Suspense fallback={null}>
+                <PolicyNoticeSlot />
               </Suspense>
               {/* The bookmark bar, full width directly under the masthead, the
                   way a browser draws one. Its own boundary: it needs an auth

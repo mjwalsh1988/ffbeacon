@@ -46,6 +46,7 @@ export function shareMetadata({
   description,
   path,
   type = "website",
+  imageAlt,
 }: {
   /** The card's path on this site, leading slash, e.g. "/api/og/relay/some-slug". */
   imagePath: string;
@@ -54,6 +55,8 @@ export function shareMetadata({
   /** Canonical path, leading slash, no domain. */
   path: string;
   type?: "website" | "article" | "profile";
+  /** What the card shows, when the title alone does not say it. */
+  imageAlt?: string;
 }): Metadata {
   const image = `${SITE.url}${imagePath}`;
   const url = `${SITE.url}${path}`;
@@ -64,13 +67,13 @@ export function shareMetadata({
       url,
       siteName: SITE.name,
       type,
-      images: [{ url: image, width: 1200, height: 630, alt: `${title}, on FF Beacon` }],
+      images: [{ url: image, width: 1200, height: 630, alt: imageAlt ?? `${title}, on FF Beacon` }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [image],
+      images: imageAlt ? [{ url: image, alt: imageAlt }] : [image],
     },
   };
 }

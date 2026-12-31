@@ -88,23 +88,28 @@ describe("fetchGuildMembership", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("returns unknown on a non-200/404 response and does not cache it", async () => {
+  it("returns unknown on a non-200/404 response and keeps it for one minute only", async () => {
     fetchMock.mockResolvedValueOnce(statusResponse(429));
     const first = await fetchGuildMembership("user-5");
     expect(first).toBe("unknown");
 
-    // Not cached: the very next call (no time advanced) hits Discord again.
+    vi.advanceTimersByTime(59 * 1000);
+    expect(await fetchGuildMembership("user-5")).toBe("unknown");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(2 * 1000);
     fetchMock.mockResolvedValueOnce(statusResponse(200));
     const second = await fetchGuildMembership("user-5");
     expect(second).toBe("member");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("returns unknown when the request throws and does not cache it", async () => {
+  it("returns unknown when the request throws and asks again after a minute", async () => {
     fetchMock.mockRejectedValueOnce(new Error("network down"));
     const first = await fetchGuildMembership("user-6");
     expect(first).toBe("unknown");
 
+    vi.advanceTimersByTime(60 * 1000 + 1);
     fetchMock.mockResolvedValueOnce(statusResponse(200));
     const second = await fetchGuildMembership("user-6");
     expect(second).toBe("member");

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SectionLoadingCard } from "@/components/section-loading-card";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { notFound } from "next/navigation";
@@ -15,6 +14,7 @@ import {
   SCORING_KEYS,
 } from "@/lib/player-profile";
 import { loadPositionalFinishesCached } from "@/lib/player-profile-cache";
+import { isPlayerRanked } from "@/lib/player-indexing";
 import { settleRead } from "@/lib/player-profile/settle-read";
 import { PageBody } from "@/components/app-shell/page-body";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
@@ -182,7 +182,9 @@ export async function generateMetadata({
   // advertised. The pages stay reachable from search, the IDP rankings and
   // League Pulse; lib/sitemap/sections.ts leaves them out to match. Reverse
   // both together if defender profiles ever carry writing of their own.
-  const indexable = !defender;
+  // Nor is a profile with no ranking inside the sitemap's window. A failed
+  // ranking read (null) says nothing, so it leaves the page indexable.
+  const indexable = !defender && (await isPlayerRanked(supabase, player.id)) !== false;
 
   const ogImage = `${SITE.url}/api/og/player/${slug}`;
   return {
@@ -227,10 +229,13 @@ export default async function PlayerPage({
     sourceParam: source,
   });
   // Found or not found is decided HERE, before anything streams, so a
-  // renamed or mistyped slug still answers a real 404. Everything slower
-  // than that one lookup streams behind the loading card below (PERF-T034):
-  // a route-level loading.tsx would flush a 200 before this line ran and
+  // renamed or mistyped slug still answers a real 404 (PERF-T034): a
+  // route-level loading.tsx would flush a 200 before this line ran and
   // turn every missing player into a soft 404 on indexed URLs.
+  //
+  // The masthead has no loading card in front of it, so the name and key facts
+  // are sent first, in place, and read without JavaScript. Only the section
+  // below it streams.
   if (!loaded) {
     notFound();
   }
@@ -241,17 +246,13 @@ export default async function PlayerPage({
 
   return (
     <main id="main">
-      <Suspense
-        fallback={<SectionLoadingCard section="Players" message="Loading this player page." />}
-      >
-        <PlayerPageBody
-          loaded={loaded}
-          slug={slug}
-          activeTab={activeTab}
-          format={format}
-          source={source}
-        />
-      </Suspense>
+      <PlayerPageBody
+        loaded={loaded}
+        slug={slug}
+        activeTab={activeTab}
+        format={format}
+        source={source}
+      />
     </main>
   );
 }
@@ -337,31 +338,12 @@ async function PlayerPageBody({
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      // No rankings board lists defenders (R-18) and /players is not a route,
-      // so a defender's trail has no middle crumb at all. Google requires an
-      // item URL on every ListItem but the last, so a middle crumb named
-      // without one fails the Breadcrumbs report ("Missing field item").
-      itemListElement: defender
-        ? [
-            { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-            { "@type": "ListItem", position: 2, name: fullName, item: canonical },
-          ]
-        : [
-            { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-            {
-              // The rankings hub, canonically. This used to point at
-              // /rankings?position=QB, which is not a page: the hub either
-              // redirects a reader with a saved format or renders the format
-              // directory, and /rankings is what its own canonical tag names.
-              // A breadcrumb item naming a URL that redirects is a breadcrumb
-              // item naming the wrong page.
-              "@type": "ListItem",
-              position: 2,
-              name: "Rankings",
-              item: `${SITE.url}/rankings`,
-            },
-            { "@type": "ListItem", position: 3, name: fullName, item: canonical },
-          ],
+      // The same trail the breadcrumb bar shows: Players, then the name.
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
+        { "@type": "ListItem", position: 2, name: "Players", item: `${SITE.url}/players` },
+        { "@type": "ListItem", position: 3, name: fullName, item: canonical },
+      ],
     },
   ];
 

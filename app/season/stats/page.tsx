@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { formatEastern } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -73,11 +74,6 @@ export async function generateMetadata(): Promise<Metadata> {
       "fantasy points allowed by position",
       "defense vs position",
     ],
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({ key: "season-stats", title, description: DESCRIPTION, path: "/season/stats" }),
   };
 }
@@ -159,15 +155,6 @@ export default async function SeasonStatsPage({
       ...(board ? { dateModified: board.computedAt } : {}),
     },
     faqPageJsonLd(FAQ),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Season Pulse", item: `${SITE.url}/season` },
-        { "@type": "ListItem", position: 3, name: "Season stat leaders", item: canonical },
-      ],
-    },
   ];
 
   return (
@@ -184,7 +171,9 @@ export default async function SeasonStatsPage({
           title="Season stat leaders"
           chips={chips}
           description="The season's leaders in yards, catches and touchdowns, who is getting the targets and carries, every team's record, and what each defense gives up."
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
       </PageBody>
 
       <PageColumns

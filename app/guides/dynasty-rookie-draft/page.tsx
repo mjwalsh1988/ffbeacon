@@ -21,8 +21,7 @@ import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   ClassBoardFigure,
   DraftMonthFigure,
@@ -99,11 +98,6 @@ export const metadata: Metadata = {
     "when to trade rookie picks",
     "dynasty offseason strategy",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -276,10 +270,9 @@ export default async function DynastyRookieDraftGuide({
 }) {
   const params = await searchParams;
   const supabase = await createClient();
-  const [formatResolution, sourceResolution, isMember] = await Promise.all([
+  const [formatResolution, sourceResolution] = await Promise.all([
     resolveFormatSlug(supabase, params.format),
     resolveSourceSlug(supabase, params.source),
-    isDiscordMember(),
   ]);
   const data = await loadRookieGuideData(supabase, formatResolution.slug, sourceResolution.slug);
   const { drafts, board, qbGap, market } = data;
@@ -890,11 +883,10 @@ export default async function DynastyRookieDraftGuide({
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="On the clock"
         heading="Not sure who to take, or what your pick is worth?"
         body="Post your pick and the offer in our Discord and real dynasty players will help you weigh it, free. I am in there too."
-        isMember={isMember}
         memberHeading="You know the odds. Now price your picks."
         memberBody="The trade calculator values every rookie pick slot in your league's format."
         memberCtaHref="/tools/trade-calculator"

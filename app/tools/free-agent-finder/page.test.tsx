@@ -61,7 +61,23 @@ vi.mock("@/app/tools/league-pulse/scroll-to-results", () => ({
   ScrollToResults: ({ headingId }: { headingId: string }) => <i data-focus={headingId} />,
 }));
 
-import FreeAgentFinderPage from "./page";
+import FreeAgentFinderPage, { generateMetadata } from "./page";
+
+describe("the finder in search", () => {
+  const meta = (params: { username?: string }) => generateMetadata({ searchParams: Promise.resolve(params) });
+
+  it("keeps an address naming a person out, with no canonical", async () => {
+    const named = await meta({ username: "someone" });
+    expect(named.robots).toEqual({ index: false, follow: true });
+    expect(named.alternates).toBeUndefined();
+  });
+
+  it.each([{}, { username: "" }, { username: "   " }])("indexes the plain page: %o", async (params) => {
+    const plain = await meta(params);
+    expect(plain.alternates).toEqual({ canonical: "/tools/free-agent-finder" });
+    expect(plain).not.toHaveProperty("robots");
+  });
+});
 
 const SAVED = { username: "me", sleeperUserId: "1", displayName: null, avatar: null, verifiedAt: null };
 const render = async (params: { username?: string } = {}) =>

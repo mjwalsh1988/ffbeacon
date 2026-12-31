@@ -11,8 +11,7 @@ import { GuideToc } from "@/components/guides/guide-toc";
 import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-section-header";
 import { FaqAccordion, type FaqAccordionItem } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 
 /**
  * /guides/faab-settings-by-platform
@@ -75,11 +74,6 @@ export const metadata: Metadata = {
     "how to turn on faab",
     "waiver settings fantasy football",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -152,8 +146,6 @@ const FAQ: FaqAccordionItem[] = [
 ];
 
 export default async function FaabSettingsByPlatformGuide() {
-  const isMember = await isDiscordMember();
-
   const jsonLd = [
     {
       "@context": "https://schema.org",
@@ -239,11 +231,10 @@ export default async function FaabSettingsByPlatformGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Setting up a league?"
         heading="Not sure which waiver settings to pick?"
         body="Ask in our Discord. Plenty of commissioners in there have run both systems and will tell you what actually changed about their league, free."
-        isMember={isMember}
         memberHeading="Settings sorted. Now price a claim."
         memberBody="You're already in the crew, so we'll skip the invite. The FAAB calculator prices a waiver claim against your real roster and what your rivals have left."
         memberCtaHref="/tools/faab"

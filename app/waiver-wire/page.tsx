@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
+import { AuthorByline } from "@/components/author-byline";
 import { pageShareMetadata } from "@/lib/page-og";
 import { PageBody } from "@/components/app-shell/page-body";
 import { FormatFallbackBanner } from "@/components/format-fallback-banner";
@@ -176,11 +177,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: copy.description,
     alternates: { canonical: "/waiver-wire" },
     keywords: KEYWORDS,
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-    },
     ...pageShareMetadata({
       key: "waiver-wire",
       title: copy.title,
@@ -531,8 +527,10 @@ export default async function WaiverWirePage({
   const jsonLd = [
     {
       "@context": "https://schema.org",
-      "@type": "Article",
-      headline: pageCopy(offseasonSeason).title,
+      // WebPage, not Article: the board is rebuilt from data and has no real
+      // publish date, which an Article is expected to state.
+      "@type": "WebPage",
+      name: pageCopy(offseasonSeason).title,
       description: pageCopy(offseasonSeason).description,
       inLanguage: "en-US",
       isAccessibleForFree: true,
@@ -543,9 +541,8 @@ export default async function WaiverWirePage({
         url: SITE.url,
         logo: { "@type": "ImageObject", url: `${SITE.url}/img/ff-beacon-logo.png` },
       },
-      mainEntityOfPage: { "@type": "WebPage", "@id": CANONICAL },
       url: CANONICAL,
-      articleSection: "Waiver Wire",
+      image: { "@type": "ImageObject", url: `${SITE.url}/api/og/page/waiver-wire`, width: 1200, height: 630 },
       about: { "@type": "Thing", name: "Fantasy football waiver wire" },
       ...(board.rosterRatesComputedAt ? { dateModified: board.rosterRatesComputedAt } : {}),
     },
@@ -587,14 +584,6 @@ export default async function WaiverWirePage({
           },
         ]
       : []),
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
-        { "@type": "ListItem", position: 2, name: "Waiver Wire", item: CANONICAL },
-      ],
-    },
   ];
 
   return (
@@ -634,7 +623,9 @@ export default async function WaiverWirePage({
               </Link>
             </>
           }
-        />
+        >
+          <AuthorByline />
+        </PageMasthead>
 
         <FormatFallbackBanner fallback={context.formatFallback} className="mt-6" />
         {context.fallbackBanner && (

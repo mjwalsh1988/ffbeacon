@@ -29,10 +29,10 @@ import { createClient } from "@/lib/supabase/server";
  *     render pass (a page may read it once and pass it down, but this keeps
  *     repeat reads free).
  *   - A module-level TTL map keyed by Discord id avoids hammering the Discord
- *     API across separate requests from the same warm instance. Only
- *     definitive answers (member / not_member) are cached; `unknown` is left
- *     uncached so a transient failure retries on the next navigation. 24 hour
- *     TTL (owner-approved 2026-09-08). This map STAYS in-process rather than
+ *     API across separate requests from the same warm instance. Definitive
+ *     answers (member / not_member) are kept for 24 hours (owner-approved
+ *     2026-09-08). `unknown` is kept for one minute, so a Discord outage does
+ *     not make every page view wait again. This map STAYS in-process rather than
  *     moving to unstable_cache: it is keyed by a reader's own Discord id and
  *     must never be shared between readers, and the Next data cache has no
  *     per-key access control to enforce that.
@@ -41,8 +41,9 @@ import { createClient } from "@/lib/supabase/server";
 export type DiscordMembership = "member" | "not_member" | "no_link" | "unknown";
 
 const DISCORD_API = "https://discord.com/api/v10";
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 1_500;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const UNKNOWN_TTL_MS = 60 * 1000;
 
 type CacheEntry = { status: Exclude<DiscordMembership, "no_link">; expires: number };
 const membershipCache = new Map<string, CacheEntry>();
@@ -65,7 +66,7 @@ function extractDiscordUserId(user: User | null): string | null {
 
 /**
  * Raw guild membership check against the Discord API. Cached per Discord id
- * for CACHE_TTL_MS. Returns "unknown" on any non-definitive outcome.
+ * for CACHE_TTL_MS, "unknown" for UNKNOWN_TTL_MS. Returns "unknown" on any non-definitive outcome.
  *
  * Exported (rather than kept module-private) so the TTL behavior is directly
  * testable: `getDiscordMembership` and `isDiscordMember` are wrapped in React
@@ -105,13 +106,11 @@ export async function fetchGuildMembership(
     status = "unknown";
   }
 
-  // Only persist definitive answers; let "unknown" retry next time.
-  if (status !== "unknown") {
-    membershipCache.set(discordUserId, {
-      status,
-      expires: now + CACHE_TTL_MS,
-    });
-  }
+  membershipCache.set(discordUserId, {
+    status,
+    // Counted from now, after the wait, so a slow failure gets the full minute.
+    expires: Date.now() + (status === "unknown" ? UNKNOWN_TTL_MS : CACHE_TTL_MS),
+  });
   return status;
 }
 

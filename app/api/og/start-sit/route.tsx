@@ -2,6 +2,7 @@ import { OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
 import { ImageResponse } from "next/og";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { sharePictureSettings } from "@/lib/og/share-picture-settings";
 import { loadStartSitLeagueInputs } from "@/app/tools/who-should-i-start/league-inputs";
 import { loadStartSitBoard, normalizeStartSitSlugs, unadjustedPositionsFrom } from "@/lib/start-sit/load";
 import { computeStartSit } from "@/lib/start-sit/engine";
@@ -65,8 +66,8 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/;
  *                        already knows exactly which card it wants and skips
  *                        the cookie/DB resolver chain the page uses (see the
  *                        "TWO ROUTES INTO FORMAT AND SOURCE" note atop
- *                        lib/start-sit/load.ts). Absent, both fall through to
- *                        that resolver's own default.
+ *                        lib/start-sit/load.ts). Absent, both are the site
+ *                        default, never the visitor's own.
  *   ?league=ID           a Sleeper league id: the card is priced and scored as
  *                        that league's board, from the stored row (no Sleeper
  *                        request, and the league's name is never drawn). A
@@ -155,11 +156,11 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
   // Read once; memoised for a minute. Service-role only, hence the admin client.
   const admin = createAdminClient();
   const pulseSettings = await loadPowerPulseSettings(admin);
-  const formatParam = url.searchParams.get("format") ?? undefined;
-  const sourceParam = url.searchParams.get("source") ?? undefined;
+  // What the address names, else the site defaults: never the visitor's own.
+  const settings = await sharePictureSettings(supabase, url);
   const league = await loadStartSitLeagueInputs(admin, url.searchParams.get("league"), {
-    formatSlug: formatParam ?? "",
-    sourceSlug: sourceParam ?? null,
+    formatSlug: settings.formatSlug,
+    sourceSlug: settings.sourceSlug,
   });
   // A card drawn without the league after a failed read would be cached with
   // the wrong figures. The fallback card is only cached for a minute.
@@ -170,8 +171,8 @@ async function buildCardOutcome(supabase: AnySupabase, url: URL): Promise<CardOu
     slugs,
     weekParam: url.searchParams.get("week") ?? undefined,
     startParam: url.searchParams.get("start") ?? undefined,
-    formatSlug: league.valueInputs.formatSlug || undefined,
-    sourceSlug: league.valueInputs.sourceSlug ?? undefined,
+    formatSlug: league.valueInputs.formatSlug || settings.formatSlug,
+    sourceSlug: league.valueInputs.sourceSlug ?? settings.sourceSlug,
     leagueScoring: league.leagueScoring,
     pulseSettings,
     // The same switch the page reads, so a shared defensive board draws the

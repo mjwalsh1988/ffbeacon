@@ -40,7 +40,7 @@ import { PageMasthead, type MastheadStat } from "@/components/app-shell/page-mas
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about" },
-  title: "About FF Beacon",
+  title: { absolute: "About FF Beacon" },
   description:
     "Why a fantasy football site that works with a screen reader had to be built from scratch, who builds it, and how it is paid for.",
   ...pageShareMetadata({

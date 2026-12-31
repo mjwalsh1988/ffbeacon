@@ -8,10 +8,21 @@ vi.mock("react-dom", async (original) => ({
   ...(await original<typeof import("react-dom")>()),
   createPortal: (node: ReactNode) => node,
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
+const m = vi.hoisted(() => ({ push: vi.fn(), rowsMissing: false }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: m.push }), usePathname: () => "/" }));
+vi.mock("@/components/site-search-results", async (original) => {
+  const actual = await original<typeof import("./site-search-results")>();
+  return {
+    get SearchResultList() {
+      return m.rowsMissing ? null : actual.SearchResultList;
+    },
+  };
+});
 vi.mock("next/link", () => ({ default: (p: { children: ReactNode }) => <a href="/x">{p.children}</a> }));
 
 const { SiteSearch } = await import("./site-search");
+// The rows are a chunk of their own; loaded here so it resolves within one act.
+await import("@/components/site-search-results");
 
 const fetchMock = vi.fn();
 let root: ReturnType<typeof createRoot>;
@@ -41,6 +52,8 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", fetchMock);
   vi.stubGlobal("cancelAnimationFrame", clearTimeout);
   fetchMock.mockReset();
+  m.push.mockReset();
+  m.rowsMissing = false;
   container = fakeDocument.createElement("div");
   fakeDocument.body.appendChild(container);
   root = createRoot(container as unknown as Element);
@@ -79,6 +92,24 @@ describe("a failed search", () => {
     expect(status()).toContain("Search is not answering right now. Try again.");
     expect(status()).toContain('for "trade"');
     expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+  });
+
+  it("opens nothing from the keyboard while the rows are not drawn", async () => {
+    // Let the first dialog take its focus frame before it is replaced.
+    await wait();
+    // React reads the selection on a key press, which the fake window lacks.
+    Object.assign(window, { getSelection: () => ({ anchorNode: null, anchorOffset: 0, focusNode: null, focusOffset: 0 }) });
+    m.rowsMissing = true;
+    await act(async () => root.render(<SiteSearch key="no-rows" />));
+    await click(button("Search"));
+    fetchMock.mockRejectedValue(new Error("offline"));
+    await type("trade");
+    expect(container.querySelector('[role="listbox"]')).toBeNull();
+    const input = container.querySelector("input")!;
+    for (const key of ["ArrowDown", "Enter"]) {
+      await act(async () => void input.dispatchEvent(new FakeEvent("keydown", { key })));
+    }
+    expect(m.push).not.toHaveBeenCalled();
   });
 
   it("asks again on Try again and then says there are no matches", async () => {

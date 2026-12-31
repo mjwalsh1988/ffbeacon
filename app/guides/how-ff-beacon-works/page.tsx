@@ -21,8 +21,7 @@ import {
   GuideSectionHeader,
   GuideSubheading,
 } from "@/components/guides/guide-section-header";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 
 /**
  * /guides/how-ff-beacon-works
@@ -53,15 +52,12 @@ import { isDiscordMember } from "@/lib/discord-membership";
  * No HowTo schema (retired since 2023) and no fabricated FAQPage. Article plus
  * BreadcrumbList, matching the two published guides this one joins.
  *
- * The OG card reuses the shared "guides" key from
- * app/api/og/page/[key]/route.tsx rather than a dedicated one: both that
- * registry and the per-guide one in app/api/og/guide/[slug]/route.tsx are
- * outside this page's file scope for this task, and a key with no row 404s.
+ * The OG card is this guide's own entry in app/api/og/guide/[slug]/route.tsx.
  */
 
 const SLUG = "how-ff-beacon-works";
 const CANONICAL = `${SITE.url}/guides/${SLUG}`;
-const OG_IMAGE = `${SITE.url}/api/og/page/guides`;
+const OG_IMAGE = `${SITE.url}/api/og/guide/${SLUG}`;
 
 /**
  * Publication dates come from lib/guides/published.ts, the same register the
@@ -78,7 +74,7 @@ const DESCRIPTION =
   "The projections, matchup model, reliability discount, and confidence figure behind every FF Beacon number, plus what the models do not know.";
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: `/guides/${SLUG}` },
   keywords: [
@@ -89,11 +85,6 @@ export const metadata: Metadata = {
     "fantasy football confidence score",
     "how are fantasy football projections calculated",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -135,8 +126,7 @@ function listSentence(items: string[]): string {
 
 export default async function HowFFBeaconWorksGuide() {
   const supabase = await createClient();
-  const [isMember, registry, projectionSourceSlug] = await Promise.all([
-    isDiscordMember(),
+  const [registry, projectionSourceSlug] = await Promise.all([
     getAvailableSources(supabase),
     currentProjectionSourceCached(),
   ]);
@@ -225,11 +215,10 @@ export default async function HowFFBeaconWorksGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Still have a question about the math?"
         heading="Ask a real person, free."
         body="If a number on the site surprises you, drop the specific player or matchup into our Discord and a real fantasy player will walk through it with you."
-        isMember={isMember}
         memberHeading="Now you know how it works. Go put it to use."
         memberBody="You're already in the crew, so we'll skip the invite. The tools built on everything above are free and live."
         memberCtaHref="/tools"

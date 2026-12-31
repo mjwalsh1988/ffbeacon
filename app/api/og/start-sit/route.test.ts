@@ -39,6 +39,12 @@ vi.mock("@/lib/supabase/server", () => ({
     }),
   }),
 }));
+vi.mock("@/lib/og/share-picture-settings", () => ({
+  sharePictureSettings: async (_db: unknown, url: URL) => ({
+    formatSlug: url.searchParams.get("format") ?? "site-format",
+    sourceSlug: url.searchParams.get("source") ?? "site-source",
+  }),
+}));
 vi.mock("@/lib/rate-limit-actor", () => ({ resolveRateLimitActorKey: async () => "actor" }));
 vi.mock("@/lib/league-format-resolution", () => ({
   resolveLeagueContext: async () => ({ coverage: "fallback", formatSlug: "redraft-ppr-tep" }),
@@ -102,8 +108,8 @@ describe("GET /api/og/start-sit with a league", () => {
     await get("league=999");
     expect(state.boardParams[0]).toMatchObject({
       leagueScoring: null,
-      formatSlug: undefined,
-      sourceSlug: undefined,
+      formatSlug: "site-format",
+      sourceSlug: "site-source",
     });
   });
 

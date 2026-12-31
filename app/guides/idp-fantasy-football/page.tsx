@@ -12,9 +12,8 @@ import { GuideSectionHeader, GuideSubheading } from "@/components/guides/guide-s
 import { FaqAccordion } from "@/components/faq-accordion";
 import { IDP_GUIDE_LESSONS, buildIdpFaq } from "@/lib/guides/idp-fantasy-football";
 import { faqPageJsonLd } from "@/components/tool-explainer";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { DataTable, Td, Th } from "@/components/chart-kit";
-import { isDiscordMember } from "@/lib/discord-membership";
 import { currentNflSeason } from "@/lib/nfl-season";
 import { loadIdpGuideDataCached } from "@/lib/guides/idp-seasons";
 import { draftRoundSentences, loadIdpAdpCached, type IdpAdpSummary } from "@/lib/guides/idp-adp";
@@ -73,11 +72,6 @@ export const metadata: Metadata = {
     "idp positions",
     "dynasty idp strategy",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -198,8 +192,7 @@ function firstVersusTwelfth(byRank: Record<"DL" | "LB" | "DB", number[]>, season
 
 export default async function IdpFantasyFootballGuide() {
   const lastComplete = Number(currentNflSeason()) - 1;
-  const [isMember, data, adp] = await Promise.all([
-    isDiscordMember(),
+  const [data, adp] = await Promise.all([
     loadIdpGuideDataCached(lastComplete),
     // A failed ADP read leaves lesson 7's market figures out; it never takes
     // the page down, and the throw inside means the failure is not cached.
@@ -597,11 +590,10 @@ export default async function IdpFantasyFootballGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Defense wins leagues too"
         heading="Not sure which linebacker to start?"
         body="Post your lineup and your league's defensive scoring in our Discord and real players will help you set it, free. I am in there too."
-        isMember={isMember}
         memberHeading="You know the positions. Now check your league."
         memberBody="League Pulse reads your Sleeper league's own scoring and roster slots."
         memberCtaHref="/tools/league-pulse"

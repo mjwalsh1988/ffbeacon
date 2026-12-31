@@ -25,8 +25,7 @@ import {
   GuideSectionHeader,
   GuideSubheading,
 } from "@/components/guides/guide-section-header";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
-import { isDiscordMember } from "@/lib/discord-membership";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import {
   ABBREVIATION_COUNT,
   ABBREVIATION_GROUPS,
@@ -136,16 +135,6 @@ export const metadata: Metadata = {
     "superflex meaning",
     "FAAB meaning",
   ],
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
   openGraph: {
     type: "article",
     title: TITLE,
@@ -214,7 +203,6 @@ const TOC_ITEMS: GuideTocItem[] = [
 ];
 
 export default async function FantasyFootballTermsGuide() {
-  const isMember = await isDiscordMember();
   const searchIndex = buildGlossarySearchIndex();
 
   const jsonLd = [
@@ -347,11 +335,10 @@ export default async function FantasyFootballTermsGuide() {
         </article>
       </GuideShell>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Still stuck on a word?"
         heading="Ask a real person, free."
         body="If something here still doesn't click, our Discord is full of fantasy players who will explain it without making you feel new. It is free to join, and there are no bad questions."
-        isMember={isMember}
         memberHeading="You know the words. Go use them."
         memberBody="You're already in the crew, so you've got the community covered. Put the vocabulary to work: the rankings board, the trade analyzer, and the rest of the toolkit are free and live."
         memberCtaHref="/rankings"

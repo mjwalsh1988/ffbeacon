@@ -12,6 +12,7 @@ import { unconfirmedCondition } from "@/lib/breakdown/metrics";
 import { affectsEdge, type BreakdownRead } from "@/lib/breakdown/types";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
+import { sharePictureSettings } from "@/lib/og/share-picture-settings";
 import { isLensId, DEFAULT_LENS } from "@/lib/breakdown/types";
 import { OG_FONT_FAMILY, OG_FONTS } from "@/lib/og/assets";
 import { OgBrandMark, OG_COLORS, OG_DISPLAY_STYLE, OG_MONO_STYLE } from "@/lib/og/brand";
@@ -54,7 +55,8 @@ const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{0,95}$/;
  * leak what somebody's team looks like to everyone who sees the post.
  *
  * `?lens=`, `?format=`, and `?source=` are honored so a shared link and its
- * preview match.
+ * preview match. A link that names neither gets the site defaults, never the
+ * visitor's own settings.
  *
  * RATE LIMITED, as some other OG routes are, because this one is not a single
  * cheap row read. Every call runs the full comparison including the projection
@@ -108,17 +110,18 @@ export async function GET(
   const lensParam = url.searchParams.get("lens");
   const lens = isLensId(lensParam) ? lensParam : DEFAULT_LENS;
 
-  // The read client resolves format/source the same way the page does. The admin
-  // client reads only the service-role-only Power Pulse settings row, exactly as
+  // The format and source are settled here from the address and the site
+  // defaults, so the loader never reads the visitor's own. The admin client reads only the service-role-only Power Pulse settings row, exactly as
   // the page's analysis pass does.
   const supabase = await createClient();
 
   let result;
   let condition: string | null = null;
   try {
+    const settings = await sharePictureSettings(supabase, url);
     const lookup = await loadBreakdownPair(supabase, slugA, slugB, {
-      formatParam: url.searchParams.get("format") ?? undefined,
-      sourceParam: url.searchParams.get("source") ?? undefined,
+      formatParam: settings.formatSlug,
+      sourceParam: settings.sourceSlug,
       lens,
     });
     if (!lookup.ok) {
