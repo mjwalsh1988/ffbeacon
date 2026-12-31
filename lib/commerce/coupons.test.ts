@@ -76,10 +76,10 @@ describe("evaluateCoupon", () => {
       "That code has expired.",
     );
     expect(message(coupon({ product_id: "other" }))).toBe(
-      "That code does not apply to this review.",
+      "That code does not apply to this order.",
     );
     expect(message(coupon({ product_family: "other" }))).toBe(
-      "That code does not apply to this review.",
+      "That code does not apply to this order.",
     );
     expect(message(coupon({ max_redemptions: 5 }), { total: 5, byUser: 0 })).toBe(
       "That code has been used up.",
@@ -92,7 +92,7 @@ describe("evaluateCoupon", () => {
       message(coupon({ expires_at: "2026-10-01T00:00:00Z", product_id: "other" })),
     ).toBe("That code has expired.");
     expect(message(coupon({ product_id: "other", max_redemptions: 1 }), { total: 9, byUser: 9 })).toBe(
-      "That code does not apply to this review.",
+      "That code does not apply to this order.",
     );
   });
 

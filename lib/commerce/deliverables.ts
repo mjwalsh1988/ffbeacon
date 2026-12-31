@@ -134,13 +134,23 @@ export async function beginAttachment(
   return signUpload(admin, id, path);
 }
 
-/** A fresh token for a row whose first upload did not finish. */
+/**
+ * A fresh token for a row whose first upload did not finish. The row keeps its name
+ * and type, so only the same file may go to it.
+ */
 export async function retryAttachment(
   admin: Client,
-  row: Pick<OrderDeliverable, "id" | "storage_path" | "upload_state">,
+  row: Pick<OrderDeliverable, "id" | "storage_path" | "upload_state" | "file_name" | "mime_type">,
+  chosen: { fileName: string; mimeType: string },
 ): Promise<BeginAttachmentResult> {
   if (row.upload_state !== "pending" || !row.storage_path) {
     return { ok: false, error: "That upload has already finished." };
+  }
+  if (sanitizeFileName(chosen.fileName) !== row.file_name || chosen.mimeType !== row.mime_type) {
+    return {
+      ok: false,
+      error: "That is a different file. To use it, press Remove, then attach it as a new file.",
+    };
   }
   return signUpload(admin, row.id, row.storage_path);
 }

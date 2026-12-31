@@ -50,11 +50,24 @@ export function TradeReviewCheckoutForm({
   const [notes, setNotes] = useState("");
   const [method, setMethod] = useState<Method | null>(available[0] ?? null);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponNote, setCouponNote] = useState<string | null>(null);
 
   const total = coupon ? coupon.amountCents : product.price_cents;
   const free = total === 0;
   const paused = !free && available.length === 0;
   const line = tradeLine(trade);
+
+  /** Drops an applied code whose total no longer holds, and says so. */
+  const dropCoupon = () => {
+    if (!coupon) return;
+    setCouponNote(`${coupon.code} was removed. Apply it again for this review.`);
+    setCoupon(null);
+  };
+
+  const applyCoupon = (next: AppliedCoupon | null) => {
+    setCouponNote(null);
+    setCoupon(next);
+  };
 
   const summary = coupon
     ? `${product.name} of ${line}: ${formatMoney(product.price_cents)}, ${formatMoney(coupon.discountCents)} off with ${coupon.code}: ${formatMoney(total)}, one time`
@@ -66,6 +79,7 @@ export function TradeReviewCheckoutForm({
     method,
     total,
     productSlug: product.slug,
+    onStale: dropCoupon,
     buildInput: (paymentMethod) => ({
       kind: "trade-review",
       productSlug: product.slug,
@@ -113,7 +127,15 @@ export function TradeReviewCheckoutForm({
         </div>
       </Fieldset>
 
-      {couponsEnabled && <CouponField productSlug={product.slug} applied={coupon} onApply={setCoupon} />}
+      {couponsEnabled && (
+        <>
+          <CouponField productSlug={product.slug} applied={coupon} onApply={applyCoupon} />
+          {/* Outside the disclosure, so a closed "Have a code?" still says why the total moved. */}
+          <p role="status" className={couponNote ? "pb-2 text-sm text-ink-muted" : "sr-only"}>
+            {couponNote ?? ""}
+          </p>
+        </>
+      )}
 
       <Fieldset number="04" title="How you want to pay">
         <PaymentChoices free={free} available={available} method={method} onChange={setMethod} />

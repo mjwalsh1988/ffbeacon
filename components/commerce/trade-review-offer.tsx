@@ -8,6 +8,7 @@
  * the checkout. Counted once per result shown.
  */
 
+import { useId } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { formatMoney } from "@/lib/commerce/constants";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
@@ -19,12 +20,16 @@ export function TradeReviewOffer({
   offer,
   onOrder,
   pending,
+  note,
 }: {
   offer: PublicOffer;
   /** Saves the trade and goes to the checkout. */
   onOrder: () => void;
   pending: boolean;
+  /** Said beside the button: what pressing it does that the reader may not expect. */
+  note?: string;
 }) {
+  const noteId = useId();
   const product = offer.products.find((p) => p.family === "trade-review") ?? null;
   if (!product) return null;
   const booked = offer.availability.reason === "fully_booked";
@@ -82,6 +87,7 @@ export function TradeReviewOffer({
               type="button"
               onClick={onOrder}
               aria-disabled={pending}
+              aria-describedby={note ? noteId : undefined}
               className="ss-btn ss-btn-violet w-full sm:w-auto sm:min-w-[16rem]"
             >
               {pending ? (
@@ -90,6 +96,11 @@ export function TradeReviewOffer({
               {pending ? "Saving this trade..." : `Have us review this trade, ${formatMoney(product.price_cents)}`}
               {!pending && <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />}
             </button>
+            {note && (
+              <p id={noteId} className="max-w-xs text-xs leading-relaxed text-ink-muted lg:text-right">
+                {note}
+              </p>
+            )}
             <p role="status" className="sr-only">
               {pending ? "Saving this trade, then opening the order page." : ""}
             </p>

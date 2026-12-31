@@ -40,7 +40,10 @@ function makeBuilder(table: keyof typeof db) {
   /** A column, or a key inside a json column. */
   const read = (row: Row, col: string) => {
     const [head, key] = col.split("->>");
-    return key ? (row[head] as Row | null | undefined)?.[key] : row[head];
+    if (!key) return row[head];
+    // As text, the way the database answers ->>.
+    const value = (row[head] as Row | null | undefined)?.[key];
+    return value == null ? null : String(value);
   };
   const matches = () =>
     db[table].filter(
@@ -49,6 +52,11 @@ function makeBuilder(table: keyof typeof db) {
         lists.every(([col, values]) => values.includes(row[col])) &&
         below.every(([col, value]) => ((row[col] as number | undefined) ?? 0) < value),
     );
+  /** Saves the patch, and the time on an order, as its database trigger does. */
+  const save = (found: Row[]) => {
+    const saved = table === "orders" ? { updated_at: new Date().toISOString() } : {};
+    found.forEach((r) => Object.assign(r, patch, saved));
+  };
 
   const builder = {
     select: () => builder,
@@ -80,15 +88,18 @@ function makeBuilder(table: keyof typeof db) {
         const exists = db.payment_webhook_events.some((r) => r.event_id === row.event_id);
         if (exists) return { error: { code: "23505", message: "duplicate" } };
       }
-      db[table].push({ ...row });
+      const received = table === "payment_webhook_events" ? { received_at: new Date().toISOString() } : {};
+      db[table].push({ ...received, ...row });
       return { error: null };
     },
     maybeSingle: async () => {
       const error = readError();
       if (error) return { data: null, error };
+      // A copy, as a read is: a later write by someone else does not change it.
       const rows = matches();
-      if (mode === "update") rows.forEach((r) => Object.assign(r, patch));
-      return { data: rows[rows.length - 1] ?? null, error: null };
+      if (mode === "update") save(rows);
+      const last = rows[rows.length - 1];
+      return { data: last ? { ...last } : null, error: null };
     },
     then: (resolve: (v: { data: Row[] | null; error: { message: string } | null }) => void) => {
       if (mode === "update" && failNextWrite) {
@@ -97,7 +108,7 @@ function makeBuilder(table: keyof typeof db) {
         return;
       }
       const rows = matches();
-      if (mode === "update") rows.forEach((r) => Object.assign(r, patch));
+      if (mode === "update") save(rows);
       resolve({ data: rows, error: null });
     },
   };
@@ -132,6 +143,8 @@ const notify = vi.hoisted(() => ({
   mismatch: vi.fn(async () => {}),
   opened: vi.fn(async () => {}),
   closed: vi.fn(async () => {}),
+  refundFailed: vi.fn(async () => {}),
+  paid: vi.fn(async () => {}),
 }));
 const emailCustomer = vi.hoisted(() => vi.fn(async () => ({ status: "sent" })));
 
@@ -140,7 +153,8 @@ vi.mock("@/lib/commerce/notify", () => ({
   notifyAmountMismatch: notify.mismatch,
   notifyDisputeOpened: notify.opened,
   notifyDisputeClosed: notify.closed,
-  notifyOrderPaid: vi.fn(async () => {}),
+  notifyOrderPaid: notify.paid,
+  notifyRefundFailed: notify.refundFailed,
   adminEmailFor: () => "owner@example.com",
 }));
 
@@ -151,9 +165,12 @@ vi.mock("@/lib/email/send", async (original) => ({
 }));
 
 const intent = vi.hoisted(() => vi.fn());
+/** Stripe's list of refunds for a payment, the only bare request these events make. */
+const refundList = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/stripe/client", async (original) => ({
   ...(await original<typeof import("@/lib/stripe/client")>()),
   retrievePaymentIntent: intent,
+  stripeRequest: refundList,
 }));
 
 vi.mock("@/lib/commerce/orders", async (original) => ({
@@ -183,6 +200,8 @@ vi.mock("@/lib/membership/grants", async (original) => ({
 import { closeOpenSession } from "@/lib/commerce/stripe";
 import { POST } from "./route";
 
+const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
 function baseOrder(patch: Row = {}): Row {
   return {
     id: ORDER_ID,
@@ -200,6 +219,8 @@ function baseOrder(patch: Row = {}): Row {
     duplicate_resolved_at: null,
     mismatch_amount_cents: null,
     livemode: null,
+    receipt_email_attempts: 1,
+    updated_at: minutesAgo(60),
     ...patch,
   };
 }
@@ -239,6 +260,19 @@ async function deliver(type: string, object: Row, id?: string, livemode = false)
 
 const order = () => db.orders[0];
 
+/** The ledger row of a delivery that was cut off, `minutes` ago. */
+const cutOff = (event_id: string, minutes: number) =>
+  db.payment_webhook_events.push({
+    provider: "stripe",
+    event_id,
+    completed_at: null,
+    received_at: minutesAgo(minutes),
+  });
+const rows = (kind: string) => db.order_events.filter((e) => e.kind === kind);
+const runAfter = async () => {
+  for (const task of afterTasks.splice(0)) await task();
+};
+
 beforeEach(() => {
   process.env.STRIPE_ORDERS_WEBHOOK_SECRET = SECRET;
   db.orders.length = 0;
@@ -247,6 +281,7 @@ beforeEach(() => {
   db.donation_receipts.length = 0;
   send.mockReset().mockResolvedValue({ ok: true, id: "re_1" });
   intent.mockReset().mockResolvedValue({ ok: true, data: { metadata: {} } });
+  refundList.mockReset().mockResolvedValue({ ok: true, data: { data: [] } });
   db.orders.push(baseOrder());
   afterTasks.length = 0;
   rpcResult = true;
@@ -263,6 +298,7 @@ beforeEach(() => {
       payment_status: "paid",
       fulfillment_status: "queued",
       stripe_payment_intent_id: args.p_payment_intent_id ?? order().stripe_payment_intent_id,
+      updated_at: new Date().toISOString(),
     });
     rpcResult = false;
     return { data: true, error: null };
@@ -385,7 +421,7 @@ describe("a failed order read", () => {
   it("is retried for a refund of a duplicate payment", async () => {
     paid();
     order().duplicate_payment_intent_id = "pi_second";
-    const charge = { payment_intent: "pi_second", amount_refunded: 1995 };
+    const charge = { payment_intent: "pi_second", amount: 1995, amount_refunded: 1995 };
     await failsThenWorks("charge.refunded", charge, 1);
     expect(order().duplicate_resolved_at).toEqual(expect.any(String));
   });
@@ -711,11 +747,21 @@ describe("charge.refunded", () => {
     expect(first.status).toBe(500);
     expect(order().payment_status).toBe("refunded");
 
-    const again = await deliver("charge.refunded", charge(1995), "evt_died");
-    expect(again.body).toMatchObject({ reason: "refund-already-recorded" });
+    // At once the first one could still be running, so Stripe is asked to come back.
+    const soon = await deliver("charge.refunded", charge(1995), "evt_died");
+    expect(soon.status).toBe(500);
     expect(revoke).toHaveBeenCalledTimes(2);
     expect(revoke).toHaveBeenLastCalledWith(fakeAdmin, ORDER_ID, "refund", expect.any(String));
-    expect(db.order_events.filter((e) => e.kind === "refunded")).toHaveLength(1);
+    expect(afterTasks).toHaveLength(0);
+
+    db.payment_webhook_events[0].received_at = minutesAgo(10);
+    order().updated_at = minutesAgo(10);
+    const again = await deliver("charge.refunded", charge(1995), "evt_died");
+    expect(again.body).toMatchObject({ reason: "refund-already-recorded" });
+    expect(rows("refunded")).toHaveLength(1);
+    // The email the first delivery never got to.
+    await runAfter();
+    expect(emailCustomer).toHaveBeenCalledTimes(1);
   });
 
   it("emails the customer the delta", async () => {
@@ -733,12 +779,110 @@ describe("charge.refunded", () => {
     order().duplicate_payment_intent_id = "pi_second";
     const { body } = await deliver("charge.refunded", {
       payment_intent: "pi_second",
+      amount: 1995,
       amount_refunded: 1995,
     });
     expect(body).toMatchObject({ reason: "duplicate-refunded" });
     expect(order().duplicate_resolved_at).toEqual(expect.any(String));
     expect(order().refunded_cents).toBe(0);
     expect(emailCustomer).not.toHaveBeenCalled();
+  });
+
+  it("keeps the duplicate flagged until all of it is refunded", async () => {
+    order().duplicate_payment_intent_id = "pi_second";
+    const second = (amount_refunded: number) => ({
+      payment_intent: "pi_second",
+      amount: 2500,
+      amount_refunded,
+    });
+    // More than the order cost, and still not all of the second payment.
+    const part = await deliver("charge.refunded", second(2000));
+    expect(part.body).toMatchObject({ reason: "duplicate-partly-refunded" });
+    expect(order().duplicate_resolved_at).toBeNull();
+    expect(rows("note")[0]).toMatchObject({
+      visible_to_customer: false,
+      title: "Duplicate payment partly refunded in Stripe",
+    });
+    await deliver("charge.refunded", second(2500));
+    expect(order().duplicate_resolved_at).toEqual(expect.any(String));
+  });
+
+  it("counts a refund after a partly lost chargeback in full, once", async () => {
+    const lost = { id: "dp_1", amount: 500, payment_intent: "pi_first", status: "lost" };
+    await deliver("charge.dispute.closed", lost);
+    expect(order()).toMatchObject({
+      refunded_cents: 500,
+      payment_status: "paid",
+      metadata: { counted_disputes: ["dp_1"], chargeback_cents: 500 },
+    });
+    // The same loss again, from a delivery that was cut off.
+    await deliver("charge.dispute.closed", lost);
+    expect(order().metadata).toMatchObject({ chargeback_cents: 500 });
+
+    order().context = { kind: "membership" };
+    await deliver("charge.refunded", charge(1495));
+    expect(order()).toMatchObject({ refunded_cents: 1995, payment_status: "refunded" });
+    expect(revoke).toHaveBeenCalledTimes(1);
+    const { body } = await deliver("charge.refunded", charge(1495));
+    expect(body).toMatchObject({ reason: "refund-already-recorded" });
+    expect(rows("refunded")).toHaveLength(2);
+  });
+
+  it("counts nothing twice when the admin typed the refund in first", async () => {
+    Object.assign(order(), { refunded_cents: 1500, metadata: { chargeback_cents: 500 } });
+    const { body } = await deliver("charge.refunded", charge(1000));
+    expect(body).toMatchObject({ reason: "refund-already-recorded" });
+    expect(order().refunded_cents).toBe(1500);
+  });
+
+  it("writes the row and sends the email a cut off delivery left out, once", async () => {
+    order().refunded_cents = 500;
+    db.order_events.push({
+      order_id: ORDER_ID,
+      kind: "refunded",
+      actor: "system",
+      visible_to_customer: true,
+      data: { deltaCents: 200, totalCents: 200 },
+    });
+    cutOff("evt_cut", 1);
+    expect((await deliver("charge.refunded", charge(500), "evt_cut")).status).toBe(500);
+    expect(rows("refunded")).toHaveLength(1);
+
+    db.payment_webhook_events.length = 0;
+    cutOff("evt_cut", 10);
+    expect((await deliver("charge.refunded", charge(500), "evt_cut")).status).toBe(200);
+    expect(rows("refunded")).toHaveLength(2);
+    expect(rows("refunded")[1]).toMatchObject({
+      title: "Partly refunded",
+      data: { deltaCents: 300, totalCents: 500 },
+    });
+    await runAfter();
+    expect(emailCustomer).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.anything(),
+      "E8",
+      expect.objectContaining({ refundDeltaCents: 300, refundTotalCents: 500 }),
+    );
+  });
+
+  it.each([
+    ["the admin recorded it", { actor: "admin", visible_to_customer: true }, []],
+    ["it was a chargeback", { actor: "system", visible_to_customer: false }, []],
+    [
+      "the email went out",
+      { actor: "system", visible_to_customer: true },
+      [{ kind: "email_sent", data: { template: "E8", extra: { refundTotalCents: 500 } } }],
+    ],
+  ])("sends no refund email on a repeat when %s", async (_why, row, more) => {
+    order().refunded_cents = 500;
+    const data = { deltaCents: 500, totalCents: 500 };
+    for (const e of [{ kind: "refunded", data, ...row }, ...more]) {
+      db.order_events.push({ order_id: ORDER_ID, ...e });
+    }
+    cutOff("evt_cut", 10);
+    expect((await deliver("charge.refunded", charge(500), "evt_cut")).status).toBe(200);
+    expect(rows("refunded")).toHaveLength(1);
+    expect(afterTasks).toHaveLength(0);
   });
 
   it("leaves an unknown payment alone", async () => {
@@ -813,17 +957,300 @@ describe("chargebacks", () => {
     expect(order()).toMatchObject({ dispute_status: "won", refunded_cents: 0 });
   });
 
-  it("stamps the duplicate when the dispute is on it", async () => {
+  it("tells the admin of one on the duplicate, and keeps the duplicate flagged", async () => {
     order().duplicate_payment_intent_id = "pi_second";
-    await deliver("charge.dispute.created", dispute({ payment_intent: "pi_second" }));
-    expect(order().duplicate_resolved_at).toEqual(expect.any(String));
+    const second = (patch: Row = {}) => dispute({ payment_intent: "pi_second", ...patch });
+    await deliver("charge.dispute.created", second());
+    await deliver("charge.dispute.closed", second({ status: "lost" }));
+    await runAfter();
+    expect(notify.opened).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        secondPayment: true,
+        disputeUrl: expect.stringContaining("pi_second"),
+      }),
+    );
+    expect(notify.closed).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        outcome: "lost",
+        recorded: expect.stringContaining("$19.95 went back to the customer."),
+      }),
+    );
+    expect(order()).toMatchObject({
+      duplicate_resolved_at: null,
+      payment_status: "paid",
+      refunded_cents: 0,
+    });
     expect(order().dispute_status).toBeUndefined();
+    expect(rows("note").every((e) => e.visible_to_customer === false)).toBe(true);
+  });
+
+  it("does not announce one on the duplicate that has already closed", async () => {
+    order().duplicate_payment_intent_id = "pi_second";
+    const second = dispute({ payment_intent: "pi_second", status: "won" });
+    await deliver("charge.dispute.closed", second);
+    await deliver("charge.dispute.created", second);
+    await runAfter();
+    expect(notify.opened).not.toHaveBeenCalled();
+    expect(notify.closed).toHaveBeenCalledTimes(1);
   });
 
   it("writes nothing for an unknown payment", async () => {
     const { body } = await deliver("charge.dispute.created", dispute({ payment_intent: "pi_x" }));
     expect(body).toMatchObject({ handled: false, reason: "no-order" });
     expect(db.order_events).toHaveLength(0);
+  });
+});
+
+describe("a refund or chargeback that comes before its payment", () => {
+  const tags = { product: "ffbeacon_order", order_id: ORDER_ID };
+  const refunded = (metadata: Row = tags) => ({
+    payment_intent: "pi_first",
+    amount: 1995,
+    amount_refunded: 1995,
+    metadata,
+  });
+  const listed = (amount: number, status = "succeeded") =>
+    refundList.mockResolvedValue({
+      ok: true,
+      data: { data: [{ amount, status, created: 1_800_000_100 }] },
+    });
+
+  it.each(["unpaid", "expired"])("is sent again while the order is %s", async (payment_status) => {
+    Object.assign(order(), { payment_status });
+    intent.mockResolvedValue({ ok: true, data: { metadata: tags } });
+    expect((await deliver("charge.refunded", refunded(), "evt_r")).status).toBe(500);
+    const early = { id: "dp_1", amount: 1995, payment_intent: "pi_first" };
+    expect((await deliver("charge.dispute.created", early, "evt_d")).status).toBe(500);
+
+    await deliver("checkout.session.completed", session());
+    expect((await deliver("charge.dispute.created", early, "evt_d")).status).toBe(200);
+    expect(order()).toMatchObject({ payment_status: "paid", dispute_status: "open" });
+    expect((await deliver("charge.refunded", refunded(), "evt_r")).status).toBe(200);
+    expect(order().payment_status).toBe("refunded");
+  });
+
+  it.each([
+    ["has a wrong amount", { mismatch_amount_cents: 100 }, tags],
+    ["is canceled", { payment_status: "cancelled" }, tags],
+    ["is not named by a real id", {}, { ...tags, order_id: "1 or 1=1" }],
+    ["does not exist", {}, { ...tags, order_id: "22222222-2222-4222-8222-222222222222" }],
+    ["is not ours", {}, { ...tags, product: "something_else" }],
+  ])("is not retried when the order %s", async (_why, patch, metadata) => {
+    Object.assign(order(), patch);
+    intent.mockResolvedValue({ ok: true, data: { metadata } });
+    const refund = await deliver("charge.refunded", refunded(metadata));
+    expect(refund).toMatchObject({ status: 200, body: { reason: "no-order" } });
+    const dispute = await deliver("charge.dispute.created", { id: "dp_1", payment_intent: "pi_first" });
+    expect(dispute).toMatchObject({ status: 200, body: { reason: "no-order" } });
+  });
+
+  it("records a full refund with the payment, and sends no receipt", async () => {
+    listed(1995);
+    const { status } = await deliver("checkout.session.completed", session());
+    expect(status).toBe(200);
+    expect(refundList.mock.calls[0][0]).toContain("/refunds?payment_intent=pi_first");
+    expect(order()).toMatchObject({ payment_status: "refunded", refunded_cents: 1995 });
+    await runAfter();
+    expect(rows("email_sent").map((e) => e.data)).toEqual([
+      expect.objectContaining({
+        template: "E8",
+        extra: expect.objectContaining({ refundTotalCents: 1995 }),
+      }),
+    ]);
+    expect(notify.paid).not.toHaveBeenCalled();
+  });
+
+  it("ignores a refund that failed", async () => {
+    listed(1995, "failed");
+    await deliver("checkout.session.completed", session());
+    expect(order()).toMatchObject({ payment_status: "paid", refunded_cents: 0 });
+  });
+
+  it("keeps the payment when Stripe cannot be read, and asks again on the retry", async () => {
+    refundList.mockResolvedValueOnce({ ok: false, reason: "error", detail: "stripe 500" });
+    const first = await deliver("checkout.session.completed", session(), "evt_p");
+    expect(first.status).toBe(500);
+    expect(order().payment_status).toBe("paid");
+    // The receipt is not lost with it.
+    expect(afterTasks).toHaveLength(1);
+
+    listed(1995);
+    const again = await deliver("checkout.session.completed", session(), "evt_p");
+    expect(again.status).toBe(200);
+    expect(order().payment_status).toBe("refunded");
+    expect(rows("paid")).toHaveLength(1);
+  });
+
+  it("sends one refund email when both are retried together", async () => {
+    // The refund came first and was turned away an hour ago. Now Stripe sends both.
+    listed(1995);
+    cutOff("evt_r", 60);
+    expect((await deliver("checkout.session.completed", session(), "evt_p")).status).toBe(200);
+    expect(rows("refunded")).toHaveLength(1);
+    const paymentEmails = afterTasks.splice(0);
+
+    // The payment's delivery has saved the refund and not sent its email yet.
+    expect((await deliver("charge.refunded", refunded(), "evt_r")).status).toBe(500);
+    expect(afterTasks).toHaveLength(0);
+
+    for (const task of paymentEmails) await task();
+    order().updated_at = minutesAgo(10);
+    const later = await deliver("charge.refunded", refunded(), "evt_r");
+    expect(later).toMatchObject({ status: 200, body: { reason: "refund-already-recorded" } });
+    expect(afterTasks).toHaveLength(0);
+    expect(rows("refunded")).toHaveLength(1);
+    expect(rows("email_sent")).toHaveLength(1);
+    expect(emailCustomer).not.toHaveBeenCalled();
+  });
+
+  it("writes no second refund row while the payment's delivery is between its writes", async () => {
+    // The refund is saved on the order and its row is not on the timeline yet.
+    Object.assign(order(), {
+      payment_status: "refunded",
+      refunded_cents: 1995,
+      stripe_payment_intent_id: "pi_first",
+      updated_at: minutesAgo(0),
+    });
+    cutOff("evt_r", 60);
+    expect((await deliver("charge.refunded", refunded(), "evt_r")).status).toBe(500);
+    expect(rows("refunded")).toHaveLength(0);
+    expect(afterTasks).toHaveLength(0);
+  });
+});
+
+describe("a delivery cut off after the money was saved", () => {
+  const paidWith = (patch: Row = {}) => {
+    rpcResult = false;
+    Object.assign(order(), {
+      payment_status: "paid",
+      fulfillment_status: "queued",
+      stripe_payment_intent_id: "pi_first",
+      receipt_email_attempts: 0,
+      ...patch,
+    });
+  };
+  const pay = (payment_intent = "pi_first") =>
+    deliver("checkout.session.completed", session({ payment_intent }), "evt_cut");
+
+  it("writes the payment row and tells the admin, once the first one must be over", async () => {
+    paidWith();
+    cutOff("evt_cut", 1);
+    expect((await pay()).status).toBe(500);
+    expect(rows("paid")).toHaveLength(0);
+
+    db.payment_webhook_events.length = 0;
+    cutOff("evt_cut", 10);
+    expect((await pay()).status).toBe(200);
+    expect(rows("paid")).toHaveLength(1);
+    await runAfter();
+    expect(notify.paid).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves a payment someone else has just recorded to them", async () => {
+    // An hour old event, on an order the order page check marked paid a moment ago.
+    paidWith({ updated_at: minutesAgo(0) });
+    cutOff("evt_cut", 60);
+    expect((await pay()).status).toBe(500);
+    expect(rows("paid")).toHaveLength(0);
+
+    paidWith({ duplicate_payment_intent_id: "pi_second", updated_at: minutesAgo(0) });
+    expect((await pay("pi_second")).status).toBe(500);
+    expect(rows("duplicate_payment")).toHaveLength(0);
+    expect(afterTasks).toHaveLength(0);
+  });
+
+  it("does nothing for a new event on a paid order, or when all of it was done", async () => {
+    paidWith();
+    await deliver("checkout.session.completed", session());
+    expect(rows("paid")).toHaveLength(0);
+    db.order_events.push({ order_id: ORDER_ID, kind: "paid" });
+    order().receipt_email_attempts = 1;
+    cutOff("evt_cut", 10);
+    await pay();
+    expect(rows("paid")).toHaveLength(1);
+    expect(afterTasks).toHaveLength(0);
+  });
+
+  it("writes the second payment's row and tells the admin", async () => {
+    paidWith({ duplicate_payment_intent_id: "pi_second" });
+    cutOff("evt_cut", 10);
+    expect((await pay("pi_second")).body).toMatchObject({ reason: "duplicate-payment" });
+    expect(rows("duplicate_payment")).toHaveLength(1);
+    await runAfter();
+    expect(notify.duplicate).toHaveBeenCalledTimes(1);
+
+    db.payment_webhook_events.length = 0;
+    cutOff("evt_cut", 10);
+    expect((await pay("pi_second")).body).toMatchObject({ reason: "already-paid" });
+    expect(rows("duplicate_payment")).toHaveLength(1);
+  });
+});
+
+describe("a third payment", () => {
+  it("is flagged even when the second one was settled", async () => {
+    rpcResult = false;
+    Object.assign(order(), {
+      payment_status: "paid",
+      stripe_payment_intent_id: "pi_first",
+      duplicate_payment_intent_id: "pi_second",
+      duplicate_resolved_at: "2026-12-01T00:00:00Z",
+    });
+    await deliver("checkout.session.completed", session({ payment_intent: "pi_third" }));
+    expect(order()).toMatchObject({
+      duplicate_payment_intent_id: "pi_third",
+      duplicate_resolved_at: null,
+    });
+  });
+});
+
+describe("refund.failed", () => {
+  const failed = (patch: Row = {}) => ({
+    id: "re_1",
+    amount: 1995,
+    payment_intent: "pi_first",
+    failure_reason: "expired_or_canceled_card",
+    ...patch,
+  });
+
+  beforeEach(() => {
+    Object.assign(order(), {
+      payment_status: "refunded",
+      refunded_cents: 1995,
+      stripe_payment_intent_id: "pi_first",
+    });
+  });
+
+  it("notes it for the admin alone, emails once and leaves the order", async () => {
+    const before = { ...order() };
+    const { body } = await deliver("refund.failed", failed());
+    expect(body).toMatchObject({ handled: true, reason: "refund-failed" });
+    expect((await deliver("refund.failed", failed())).body).toMatchObject({ reason: "already-noted" });
+    expect(rows("note")).toHaveLength(1);
+    expect(rows("note")[0]).toMatchObject({
+      visible_to_customer: false,
+      body: "$19.95 did not reach the customer. Reason: expired or canceled card.",
+    });
+    await runAfter();
+    expect(notify.refundFailed).toHaveBeenCalledTimes(1);
+    expect(notify.refundFailed).toHaveBeenCalledWith(
+      fakeAdmin,
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ amountCents: 1995, secondPayment: false }),
+    );
+    expect(emailCustomer).not.toHaveBeenCalled();
+    expect(order()).toEqual(before);
+  });
+
+  it("ignores a payment that is not on an order", async () => {
+    const { body } = await deliver("refund.failed", failed({ payment_intent: "pi_gift" }));
+    expect(body).toMatchObject({ handled: false, reason: "no-order" });
   });
 });
 

@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
-import { buildTradeReviewContext } from "./context";
+import { buildTradeReviewContext, shareTurnedOff } from "./context";
 
 const SHARE_ID = "0b4f2a6e-5c1d-4e8a-9f3b-2d7c8e1a4b5f";
 
@@ -102,5 +102,21 @@ describe("buildTradeReviewContext", () => {
     expect(
       await buildTradeReviewContext(clientWith({ ...PRIVATE_ROW, public_payload: null }).client, SHARE_ID, "owner"),
     ).toBeNull();
+  });
+});
+
+describe("shareTurnedOff", () => {
+  const off = (row: Parameters<typeof clientWith>[0]) => shareTurnedOff(clientWith(row).client, SHARE_ID);
+
+  it("is true for a private or missing row and false for a public one", async () => {
+    expect(await off(PRIVATE_ROW)).toBe(true);
+    expect(await off(null)).toBe(true);
+    expect(await off({ ...PRIVATE_ROW, is_public: true })).toBe(false);
+  });
+
+  it("keeps the link when the row cannot be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await shareTurnedOff({} as SupabaseClient<Database>, SHARE_ID)).toBe(false);
+    log.mockRestore();
   });
 });

@@ -19,6 +19,7 @@ import { loadCustomerHistory } from "./orders";
 import {
   adminEmailFor,
   notifyDuplicatePayment,
+  notifyOrderDue,
   notifyOrderPaid,
   notifyOrderPlaced,
   notifyPaymentReported,
@@ -89,6 +90,24 @@ describe("admin notices", () => {
   it("A2 carries the reply-to too", async () => {
     await notifyOrderPaid(admin, ORDER.id, DEFAULT_COMMERCE_SETTINGS);
     expect(lastSend().replyTo).toBe("reader@example.com");
+  });
+});
+
+describe("the due date alert", () => {
+  const sent = () => sendEmail.mock.calls.at(-1)?.[0] as { to: string; subject: string; text: string };
+
+  it("says the date is near, then that it has passed", async () => {
+    await notifyOrderDue(admin, ORDER, DEFAULT_COMMERCE_SETTINGS, false);
+    expect(sent().to).toBe(DEFAULT_COMMERCE_SETTINGS.notifications.adminEmail);
+    expect(sent().subject).toBe("[Orders] FFB-100001: due in less than a day");
+    expect(sent().text).toMatch(/Due by Nov 6, 2026.*E[SD]T/);
+    expect(sent().text).toContain("The review has not been started.");
+
+    const started = { ...ORDER, fulfillment_status: "in_progress" } as Order;
+    await notifyOrderDue(admin, started, DEFAULT_COMMERCE_SETTINGS, true);
+    expect(sent().subject).toBe("[Orders] FFB-100001: past its due date");
+    expect(sent().text).toContain("It was due by Nov 6, 2026");
+    expect(sent().text).toContain("The review is in progress and has not been delivered.");
   });
 });
 

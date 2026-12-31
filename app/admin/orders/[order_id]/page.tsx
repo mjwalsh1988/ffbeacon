@@ -9,10 +9,12 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { loadSleeperHandleForUser } from "@/lib/sleeper-handle/resolve";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/commerce/constants";
+import { mailtoHref } from "@/lib/mailto";
 import { lookupCustomersStrict } from "@/lib/commerce/customers";
 import { isoToEasternLocal } from "@/lib/commerce/eastern-input";
 import { TEAM_REVIEW_QUESTIONS } from "@/lib/commerce/intake";
 import { loadCustomerHistory, loadOrderForAdmin } from "@/lib/commerce/orders";
+import { shareTurnedOff } from "@/lib/commerce/context";
 import { loadOrderBlueprintView, loadOrderChoices } from "@/lib/commerce/order-snapshot";
 import { membershipPlanName, membershipPriceLines, withinDays } from "@/lib/commerce/describe";
 import { isMembershipContext, isTradeReviewContext, isTradeReviewIntake } from "@/lib/commerce/types";
@@ -246,7 +248,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               </Leader>
               <Leader label="Email">
                 {customer?.email ? (
-                  <a href={`mailto:${customer.email}`} className={LINK}>
+                  <a href={mailtoHref(customer.email)} className={LINK}>
                     {customer.email}
                   </a>
                 ) : customers ? (
@@ -450,18 +452,20 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
               )}
             </Panel>
           ) : (
-            isTradeReviewContext(context) && (
-              <Panel id="trade" title="Trade">
+            isTradeReviewContext(context) &&
+            // One read, made only for a trade order that stored a share link.
+            [context.links.share ? await shareTurnedOff(admin, context.shareId) : false].map((shareOff) => (
+              <Panel key="trade" id="trade" title="Trade">
                 <TradeSummary trade={context.trade} compact />
                 <dl className="mt-3">
                   <Leader label="Values">FF Beacon Values</Leader>
                   {context.trade.valueSnapshotLabel && (
                     <Leader label="Priced">{context.trade.valueSnapshotLabel}</Leader>
                   )}
-                  <Leader label="Saved">{context.isPublic ? "Public share link" : "Private copy"}</Leader>
+                  <Leader label="Saved">{shareOff ? "Share link turned off" : context.isPublic ? "Public share link" : "Private copy"}</Leader>
                 </dl>
                 <ul role="list" className="mt-2 flex flex-wrap gap-x-4">
-                  {context.links.share && (
+                  {context.links.share && !shareOff && (
                     <li>
                       <Link href={context.links.share as Route} className={LINK}>
                         Share page
@@ -475,7 +479,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                   </li>
                 </ul>
               </Panel>
-            )
+            ))
           )}
 
           {intake.kind !== "membership" && (

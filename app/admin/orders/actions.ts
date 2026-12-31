@@ -769,12 +769,19 @@ export async function requestAttachmentUploadAction(
   return beginAttachment(admin, { orderId, ...parsed.data });
 }
 
-export async function retryAttachmentUploadAction(deliverableId: unknown): Promise<UploadStart> {
+export async function retryAttachmentUploadAction(
+  deliverableId: unknown,
+  file: unknown,
+): Promise<UploadStart> {
   await requireAdmin(BASE);
   if (!isUuid(deliverableId)) return { ok: false, error: "That file was not found." };
+  const chosen = z
+    .object({ fileName: z.string().max(500), mimeType: z.string().max(200) })
+    .safeParse(file);
+  if (!chosen.success) return { ok: false, error: "That file was not found." };
   const row = await readDeliverable(deliverableId);
   if (!row) return { ok: false, error: "That file was not found." };
-  return retryAttachment(createAdminClient(), row);
+  return retryAttachment(createAdminClient(), row, chosen.data);
 }
 
 export async function finalizeAttachmentAction(deliverableId: unknown): Promise<ActionResult> {
@@ -984,6 +991,88 @@ export async function resendDeliveryEmailAction(orderId: unknown): Promise<Actio
     : { ok: false, error: sent.error ?? "The email was not sent." };
 }
 
+const STALE_EMAIL = "That email no longer matches this order, so it was not sent.";
+
+/** Whether what a failed email says about the order is still true. */
+function stillTrue(
+  template: OrderEmailTemplate,
+  extra: OrderEmailExtra | undefined,
+  order: Order,
+): boolean {
+  const waiting =
+    order.payment_status === "awaiting_confirmation" && !order.customer_reported_paid_at;
+  switch (template) {
+    case "E2":
+      return order.payment_status === "awaiting_confirmation";
+    case "E5":
+      return order.fulfillment_status === "delivered";
+    case "E6":
+      return waiting;
+    case "E7":
+      return extra?.failure === "card" ? order.payment_status === "unpaid" : waiting;
+    case "E9":
+      return order.payment_status === "cancelled";
+    case "E10":
+      return order.payment_status === "expired";
+    default:
+      return true;
+  }
+}
+
+/** jsonb hands keys back in its own order. */
+const extraKey = (extra: OrderEmailExtra | undefined) =>
+  JSON.stringify(Object.entries(extra ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+
+/**
+ * After a resend went out: every failed event for this same email is marked, so it
+ * loses its Resend button, and a typed message is marked sent, so the customer's
+ * order page shows it. The original status stays on the event.
+ */
+async function recordResend(
+  admin: ReturnType<typeof createAdminClient>,
+  orderId: string,
+  template: OrderEmailTemplate,
+  extra: OrderEmailExtra | undefined,
+  anyExtra: boolean,
+): Promise<void> {
+  const { data: rows, error } = await admin
+    .from("order_events")
+    .select("id, data")
+    .eq("order_id", orderId)
+    .eq("kind", "email_sent")
+    .eq("data->>template", template);
+  if (error) console.error("[orders] resend mark read failed", orderId, error.message);
+  const resentAt = new Date().toISOString();
+  for (const row of rows ?? []) {
+    const data = row.data as { status?: string; extra?: OrderEmailExtra; resentAt?: string };
+    if (data.status === "sent" || data.resentAt) continue;
+    if (!anyExtra && extraKey(data.extra) !== extraKey(extra)) continue;
+    const { error: writeError } = await admin
+      .from("order_events")
+      .update({ data: { ...data, resentAt } })
+      .eq("id", row.id);
+    if (writeError) console.error("[orders] resend mark write failed", orderId, writeError.message);
+  }
+  if (template !== "E11" || !extra?.subject || !extra.body) return;
+  const { data: message, error: messageError } = await admin
+    .from("order_messages")
+    .select("id")
+    .eq("order_id", orderId)
+    .eq("subject", extra.subject)
+    .eq("body_text", extra.body)
+    .neq("status", "sent")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (messageError) console.error("[orders] message read failed", orderId, messageError.message);
+  if (!message) return;
+  const { error: sentError } = await admin
+    .from("order_messages")
+    .update({ status: "sent", error: null })
+    .eq("id", message.id);
+  if (sentError) console.error("[orders] message write failed", orderId, sentError.message);
+}
+
 /** Rebuild a failed email from what its event recorded. */
 export async function resendEventEmailAction(eventId: unknown): Promise<ActionResult> {
   const { userId } = await requireAdmin(BASE);
@@ -994,10 +1083,15 @@ export async function resendEventEmailAction(eventId: unknown): Promise<ActionRe
     .select("order_id, kind, data")
     .eq("id", eventId)
     .maybeSingle();
-  const data = event?.data as { template?: OrderEmailTemplate; extra?: OrderEmailExtra } | null;
+  const data = event?.data as {
+    template?: OrderEmailTemplate;
+    extra?: OrderEmailExtra;
+    resentAt?: string;
+  } | null;
   if (!event || event.kind !== "email_sent" || !data?.template) {
     return { ok: false, error: "That email cannot be rebuilt." };
   }
+  if (data.resentAt) return { ok: false, error: "That email has already been sent again." };
   const order = await readOrder(admin, event.order_id);
   if (!order) return NOT_FOUND;
 
@@ -1005,9 +1099,12 @@ export async function resendEventEmailAction(eventId: unknown): Promise<ActionRe
   if (receipt && !receiptable(order)) {
     return { ok: false, error: "This order has not been paid, so there is no receipt to send." };
   }
+  if (!stillTrue(data.template, data.extra, order)) return { ok: false, error: STALE_EMAIL };
   const status = receipt
     ? await sendReceipt(admin, order.id, data.extra)
     : (await emailCustomer(admin, order, data.template, data.extra ?? {}, "admin", userId)).status;
+  // There is one receipt per order, whatever each attempt recorded beside it.
+  if (status === "sent") await recordResend(admin, order.id, data.template, data.extra, receipt);
   refresh(order.id);
   return status === "sent"
     ? { ok: true, message: "Email sent." }
@@ -1379,9 +1476,15 @@ const complimentarySchema = z.object({
   rosterId: z.number().int().min(1).max(99),
   customerNote: z.string().trim().max(1000),
   internalNote: z.string().trim().max(5000),
+  /** Set after the owner was told a matching free order was just made. */
+  confirmDuplicate: z.boolean().optional(),
 });
 
-export type CreateComplimentaryResult = { ok: true; orderId: string } | { ok: false; error: string };
+export type CreateComplimentaryResult =
+  | { ok: true; orderId: string }
+  | { ok: false; error: string; duplicate?: boolean };
+
+const DUPLICATE_WINDOW_MINUTES = 10;
 
 export async function createComplimentaryOrderAction(
   raw: unknown,
@@ -1415,6 +1518,33 @@ export async function createComplimentaryOrderAction(
   if (!built) return { ok: false, error: "That team is not in that league." };
   const { context, blueprintView } = built;
 
+  // A first try whose answer was lost must not quietly become a second order.
+  if (!input.confirmDuplicate) {
+    const since = new Date(Date.now() - DUPLICATE_WINDOW_MINUTES * 60_000).toISOString();
+    const { data: recent, error: recentError } = await admin
+      .from("orders")
+      .select("order_number")
+      .eq("user_id", input.userId)
+      .eq("product_id", product.id)
+      .eq("payment_method", "complimentary")
+      .eq("context->>sleeperLeagueId", input.sleeperLeagueId)
+      .eq("context->>rosterId", String(input.rosterId))
+      .neq("payment_status", "cancelled")
+      .gte("created_at", since)
+      .limit(1)
+      .maybeSingle();
+    if (recentError) {
+      return { ok: false, error: "We could not check for an earlier order. Try again." };
+    }
+    if (recent) {
+      return {
+        ok: false,
+        duplicate: true,
+        error: `Order ${recent.order_number} was made for this customer and team in the last ${DUPLICATE_WINDOW_MINUTES} minutes. Open it from the order list, or create a second one.`,
+      };
+    }
+  }
+
   // Capacity is not checked: the admin is choosing to do the work.
   const order = await createOrder(admin, {
     userId: input.userId,
@@ -1434,6 +1564,8 @@ export async function createComplimentaryOrderAction(
     createdActor: "admin",
     createdActorUserId: adminId,
     createdTitle: "We set up this order for you",
+    // Kept from the start, so a receipt sent later still carries it.
+    createdNote: input.customerNote || undefined,
   });
   if (!order) return { ok: false, error: "The order could not be created." };
   await saveOrderBlueprintView(admin, order.id, blueprintView);

@@ -260,6 +260,7 @@ export function OrderSheet({
   payNotice,
   readOnly = false,
   perk = null,
+  shareOff = false,
   activationHours = DEFAULT_MEMBERSHIP_SETTINGS.manualActivationHours,
 }: {
   detail: OrderDetail;
@@ -269,6 +270,8 @@ export function OrderSheet({
   readOnly?: boolean;
   /** The review code a membership order issued. */
   perk?: OrderPerk;
+  /** The order's share page has been turned off, so it is not linked. */
+  shareOff?: boolean;
   /** The membership setting; only a membership order says it. */
   activationHours?: number;
 }) {
@@ -491,7 +494,7 @@ export function OrderSheet({
         >
           <div className="max-w-2xl">
             <TradeSummary trade={context.trade} />
-            {context.links.share && (
+            {context.links.share && !shareOff && (
               <Link href={context.links.share as Route} className={`mt-3 ${LINK}`}>
                 Open this verdict in Signal Check
               </Link>

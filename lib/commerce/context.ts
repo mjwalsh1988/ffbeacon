@@ -68,6 +68,25 @@ export async function buildTradeReviewContext(
   };
 }
 
+/**
+ * Whether the share page stored on an order has since been turned off. A failed
+ * read is false, so the stored link stays rather than being called gone.
+ */
+export async function shareTurnedOff(admin: Client, shareId: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin
+      .from("signal_check_analyses")
+      .select("is_public")
+      .eq("public_share_id", shareId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return !data?.is_public;
+  } catch (err) {
+    console.error("[orders] share link state read failed", err);
+    return false;
+  }
+}
+
 export function reviewLinks(sleeperLeagueId: string, rosterId: number): TeamReviewContext["links"] {
   return {
     blueprint: leaguePath(sleeperLeagueId, `/game-plan?roster=${rosterId}`),

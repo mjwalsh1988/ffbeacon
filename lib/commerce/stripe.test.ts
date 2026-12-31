@@ -131,7 +131,7 @@ describe("stripe orders", () => {
     function fakeAdmin(held = 1) {
       const updates: Array<Record<string, unknown>> = [];
       const inserted: unknown[] = [];
-      const state = { attempts: held, failStore: false };
+      const state = { attempts: held, failStore: false, code: "" };
       const admin = {
         from: (table: string) =>
           table === "order_events"
@@ -153,7 +153,7 @@ describe("stripe orders", () => {
                     select: () => chain,
                     maybeSingle: async () => {
                       if (state.failStore && "stripe_session_id" in row) {
-                        return { data: null, error: { message: "boom" } };
+                        return { data: null, error: { code: state.code, message: "boom" } };
                       }
                       if (!hit) return { data: null, error: null };
                       updates.push(row);
@@ -208,6 +208,16 @@ describe("stripe orders", () => {
       fetchMock.mockResolvedValueOnce(opened());
       await start(fake, { ...FIRST, stripe_session_attempts: fake.state.attempts });
       expect(keys()).toEqual([`order:${ORDER.id}:1`, `order:${ORDER.id}:2`]);
+    });
+
+    it("says another order is open when the index refuses the reopen", async () => {
+      const fake = fakeAdmin(0);
+      fake.state.failStore = true;
+      fake.state.code = "23505";
+      fetchMock.mockResolvedValueOnce(opened());
+      fetchMock.mockResolvedValueOnce(respond(200, { status: "expired" }));
+      expect(await start(fake, FIRST)).toEqual({ kind: "already-open" });
+      expect(String(fetchMock.mock.calls[1][0])).toContain("/cs_test_new1234567890/expire");
     });
 
     it("opens one session for two tabs that read the same order", async () => {

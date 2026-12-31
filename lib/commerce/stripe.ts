@@ -169,6 +169,8 @@ export type StartCheckoutResult =
   | { kind: "already-paid" }
   | { kind: "pending" }
   | { kind: "reset-failed" }
+  /** An expired order was reopened while another one for the same thing is open. */
+  | { kind: "already-open" }
   | { kind: "failed" };
 
 /**
@@ -252,7 +254,7 @@ export async function startStripeCheckout(
     // session must not stay payable.
     console.error("[orders] session write failed", order.order_number, error?.message);
     await expireCheckoutSession(session.data.id);
-    return { kind: "failed" };
+    return { kind: error?.code === "23505" ? "already-open" : "failed" };
   }
 
   // The first session this order has had; an earlier try may have failed.

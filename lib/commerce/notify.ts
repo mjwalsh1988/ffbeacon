@@ -1,13 +1,13 @@
 /**
- * The admin's notices, A1 to A7.
+ * The admin's notices, A1 to A9.
  *
  * The ONE place in the store that sets `replyTo`: a notice is addressed to Michael
  * and a reply from his inbox should reach the customer. Customer messages never set
  * it, so they take the default. lib/email/reply-to-guard.test.ts names this file
  * and nothing else in lib/commerce.
  *
- * The duplicate, mismatch and chargeback notices have no switch: they are always
- * sent. When one of those does not go out, an internal note says so on the order.
+ * The duplicate, mismatch, chargeback, failed refund and due date notices have no
+ * switch: they are always sent. When one of those does not go out, an internal note says so on the order.
  * Logs carry order numbers, never an address.
  */
 
@@ -19,10 +19,12 @@ import {
   buildAdminDisputeClosed,
   buildAdminDisputeOpened,
   buildAdminDuplicatePayment,
+  buildAdminOrderDue,
   buildAdminOrderPaid,
   buildAdminOrderPlaced,
   buildAdminPaymentReported,
   buildAdminQuestionsAdded,
+  buildAdminRefundFailed,
   type BuiltEmail,
 } from "@/lib/email/order-emails";
 import { SELLER_EMAIL } from "./constants";
@@ -67,7 +69,7 @@ async function sendNotice(
 }
 
 /**
- * A money notice with no switch. It is tried once; a send that fails or is skipped
+ * A notice with no switch. It is tried once; a send that fails or is skipped
  * is written on the order, for the admin alone.
  */
 async function sendUrgentNotice(
@@ -183,4 +185,24 @@ export async function notifyDisputeClosed(
   args: Parameters<typeof buildAdminDisputeClosed>[1],
 ): Promise<void> {
   await sendUrgentNotice(admin, order, settings, buildAdminDisputeClosed(order, args));
+}
+
+/** A9. Always sent. */
+export async function notifyRefundFailed(
+  admin: Client,
+  order: Order,
+  settings: CommerceSettings,
+  args: Parameters<typeof buildAdminRefundFailed>[1],
+): Promise<void> {
+  await sendUrgentNotice(admin, order, settings, buildAdminRefundFailed(order, args));
+}
+
+/** A8. Always sent. The hourly job calls it once for each of the two alerts. */
+export async function notifyOrderDue(
+  admin: Client,
+  order: Order,
+  settings: CommerceSettings,
+  late: boolean,
+): Promise<void> {
+  await sendUrgentNotice(admin, order, settings, buildAdminOrderDue(order, late));
 }

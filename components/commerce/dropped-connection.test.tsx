@@ -68,6 +68,7 @@ function Checkout() {
     method: null,
     total: 0,
     productSlug: "review",
+    onStale: vi.fn(),
     buildInput: () => ({}) as never,
   });
   return (

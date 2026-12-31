@@ -1,5 +1,5 @@
 /**
- * Every email about an order, E1 to E14 to the customer and A1 to A7 to the admin.
+ * Every email about an order, E1 to E14 to the customer and A1 to A8 to the admin.
  *
  * Each `buildX` is pure and returns { subject, html, text }, so the wording is
  * tested without a network call. `renderOrderEmail` is the dispatcher: an order and
@@ -959,7 +959,15 @@ export function buildAdminAmountMismatch(
 /** A6. */
 export function buildAdminDisputeOpened(
   order: Order,
-  args: { amountCents: number; reason: string | null; dueByIso: string | null; disputeUrl: string | null; fulfillment: string },
+  args: {
+    amountCents: number;
+    reason: string | null;
+    dueByIso: string | null;
+    disputeUrl: string | null;
+    fulfillment: string;
+    /** It is on the second payment for the order, so nothing the order gave changes. */
+    secondPayment?: boolean;
+  },
 ): BuiltEmail {
   const due = args.dueByIso ? `, evidence due ${formatEastern(args.dueByIso)}` : "";
   return adminNotice(
@@ -968,14 +976,21 @@ export function buildAdminDisputeOpened(
       `Amount: ${formatMoney(args.amountCents)}.`,
       `Reason code: ${args.reason ?? "not given"}.`,
       ...(args.disputeUrl ? [`In Stripe: ${args.disputeUrl}`] : []),
-      ...(isMembershipOrder(order)
+      ...(args.secondPayment
         ? [
-            `${soldLine(order)}. The member's card renewal is stopped until the dispute closes. Losing it ends the access the order paid for and keeps every membership renewal on the account off.`,
+            "It is on the second payment for this order. The first payment and the order have not changed.",
+            ...(order.duplicate_resolved_at
+              ? []
+              : ["The duplicate payment stays flagged on the order until it is refunded or you press Mark duplicate refunded."]),
           ]
-        : [
-            `Fulfillment: ${args.fulfillment}.`,
-            "Do not deliver until this is resolved unless you choose to.",
-          ]),
+        : isMembershipOrder(order)
+          ? [
+              `${soldLine(order)}. The member's card renewal is stopped until the dispute closes. Losing it ends the access the order paid for and keeps every membership renewal on the account off.`,
+            ]
+          : [
+              `Fulfillment: ${args.fulfillment}.`,
+              "Do not deliver until this is resolved unless you choose to.",
+            ]),
     ],
     order.id,
   );
@@ -989,6 +1004,43 @@ export function buildAdminDisputeClosed(
   return adminNotice(
     `[Orders] ${order.order_number}: chargeback ${args.outcome}`,
     [`Outcome: ${args.outcome}.`, args.recorded],
+    order.id,
+  );
+}
+
+/** A9. Stripe took a refund and could not pay it out. The order is left for the admin. */
+export function buildAdminRefundFailed(
+  order: Order,
+  args: { amountCents: number; reason: string; paymentUrl: string; secondPayment: boolean },
+): BuiltEmail {
+  return adminNotice(
+    `[Orders] ${order.order_number}: a refund of ${formatMoney(args.amountCents)} failed`,
+    [
+      `Stripe could not return ${formatMoney(args.amountCents)} to the customer. Reason: ${args.reason}.`,
+      "The money goes back to your Stripe balance, so the customer does not have it.",
+      `In Stripe: ${args.paymentUrl}`,
+      args.secondPayment
+        ? "It was a refund of the second payment for this order."
+        : isMembershipOrder(order)
+          ? "The site has not changed the order. If it was refunded in full, the member's access is still off."
+          : "The site has not changed the order.",
+      "Pay the customer back another way, or decide what to do on the order page.",
+    ],
+    order.id,
+  );
+}
+
+/** A8. Sent once when the due date is a day away or less, and once when it has passed. */
+export function buildAdminOrderDue(order: Order, late: boolean): BuiltEmail {
+  return adminNotice(
+    `[Orders] ${order.order_number}: ${late ? "past its due date" : "due in less than a day"}`,
+    [
+      `${soldLine(order)}.`,
+      `${late ? "It was due by" : "Due by"} ${formatEastern(order.due_at)}.`,
+      order.fulfillment_status === "in_progress"
+        ? "The review is in progress and has not been delivered."
+        : "The review has not been started.",
+    ],
     order.id,
   );
 }

@@ -3,11 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { shareTurnedOff } from "@/lib/commerce/context";
 import { loadOfferState } from "@/lib/commerce/offer";
 import { orderPayNotice } from "@/lib/commerce/order-notice";
 import { loadOrderForOwner } from "@/lib/commerce/orders";
 import { canReconcile, reconcileStripeOrder } from "@/lib/commerce/reconcile";
-import { isMembershipContext } from "@/lib/commerce/types";
+import { isMembershipContext, isTradeReviewContext } from "@/lib/commerce/types";
 import { withGivenAccess } from "@/lib/membership/given-access";
 import { listPerkCodes } from "@/lib/membership/perk-codes";
 import { loadMembershipSettings } from "@/lib/membership/settings";
@@ -93,6 +94,11 @@ export default async function OrderPage({
     ? (await loadMembershipSettings(admin)).manualActivationHours
     : undefined;
 
+  const shareOff =
+    isTradeReviewContext(order.context) && order.context.links?.share
+      ? await shareTurnedOff(admin, order.context.shareId)
+      : false;
+
   return (
     <>
       {/* The path ends in the order's id, so the page names itself by its number. */}
@@ -119,6 +125,7 @@ export default async function OrderPage({
         payNotice={payNotice}
         readOnly={suspended}
         perk={perk}
+        shareOff={shareOff}
         activationHours={activationHours}
       />
     </>

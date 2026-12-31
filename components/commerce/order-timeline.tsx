@@ -1,6 +1,7 @@
 /**
  * The customer's timeline: every visible event, oldest first, then the messages
- * we sent. The rows reach here through RLS, so an internal note cannot appear.
+ * we sent. The rows reach here through RLS, so an internal note cannot appear. A
+ * message whose email did not go out is left off.
  */
 
 import { formatEastern } from "@/lib/datetime";
@@ -22,6 +23,7 @@ export function OrderTimeline({
   /** Some of the history or the messages did not load. */
   unread?: boolean;
 }) {
+  const sent = messages.filter((message) => message.status === "sent");
   return (
     <>
       {unread && (
@@ -42,11 +44,11 @@ export function OrderTimeline({
           </li>
         ))}
       </ol>
-      {messages.length > 0 && (
+      {sent.length > 0 && (
         <div className="mt-6">
           <h3 className="text-sm font-bold text-ink">Messages from FF Beacon</h3>
           <ul role="list" className={`mt-2 ${RULED}`}>
-            {messages.map((message) => (
+            {sent.map((message) => (
               <li key={message.id}>
                 <details className="py-1">
                   <summary className="flex min-h-11 cursor-pointer flex-col justify-center text-sm">

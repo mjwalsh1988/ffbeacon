@@ -11,3 +11,24 @@ describe("order timeline", () => {
     expect(draw(false)).not.toContain("could not be loaded");
   });
 });
+
+it("leaves off a message whose email did not go out", () => {
+  const message = (id: string, status: string) => ({
+    id,
+    order_id: "o",
+    subject: `Subject ${id}`,
+    body_text: "Body",
+    status,
+    created_at: "2026-12-01T12:00:00Z",
+    sent_by: null,
+    resend_message_id: null,
+    error: null,
+  });
+  const draw = (messages: ReturnType<typeof message>[]) =>
+    renderToStaticMarkup(<OrderTimeline events={[]} messages={messages as never} />);
+  const html = draw([message("a", "sent"), message("b", "failed"), message("c", "skipped")]);
+  expect(html).toContain("Subject a");
+  expect(html).not.toContain("Subject b");
+  expect(html).not.toContain("Subject c");
+  expect(draw([message("b", "failed")])).not.toContain("Messages from FF Beacon");
+});

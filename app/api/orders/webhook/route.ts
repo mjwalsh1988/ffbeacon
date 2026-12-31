@@ -10,9 +10,18 @@ import {
   type StripeDispute,
 } from "@/lib/commerce/disputes";
 import {
+  finishPaid,
+  finishRefund,
+  mustBeOver,
+  rowIsMissing,
+  type EarlierDelivery,
+} from "@/lib/commerce/cut-off-delivery";
+import { recordEarlierRefund } from "@/lib/commerce/earlier-refund";
+import {
   emailCustomer,
   insertEvent,
   markPaidIfWon,
+  newRefundCents,
   readOrder,
   readOrderStrict,
   recordRefund,
@@ -26,9 +35,11 @@ import {
 import { handleRenewalEvent, RENEWAL_EVENTS } from "@/lib/membership/renewals";
 import { followCustomerDefaultCard } from "@/lib/membership/stripe";
 import { stripeDashboardUrl } from "@/lib/commerce/stripe";
-import { adminEmailFor, notifyDuplicatePayment } from "@/lib/commerce/notify";
+import { formatMoney } from "@/lib/commerce/constants";
+import { adminEmailFor, notifyDuplicatePayment, notifyRefundFailed } from "@/lib/commerce/notify";
 import { recordDonationDispute, recordDonationRefund } from "@/lib/donate/money-events";
 import type { Order } from "@/lib/commerce/types";
+import { retrievePaymentIntent } from "@/lib/stripe/client";
 
 /**
  * POST /api/orders/webhook
@@ -42,7 +53,9 @@ import type { Order } from "@/lib/commerce/types";
  * EVERY EVENT IS RECORDED BY ID BEFORE IT IS ACTED ON (payment_webhook_events), so
  * a redelivery writes no second timeline row. A row with a null `completed_at` is
  * an earlier delivery that is in flight or died, and it is processed again: every
- * write below is idempotent on its own.
+ * write below is idempotent on its own. When the money was saved and the delivery
+ * died before the timeline row or the emails, the repeat does the rest
+ * (lib/commerce/cut-off-delivery.ts).
  *
  * THE AMOUNT IS CHECKED BEFORE ANY PAID TRANSITION. A session whose amount or
  * currency differs from the order is recorded and reported, and the admin decides.
@@ -55,14 +68,16 @@ import type { Order } from "@/lib/commerce/types";
  *
  * A refund or dispute that matches no order may belong to a donation. It is then
  * stamped on the donation ledger (lib/donate/money-events.ts) and a new dispute
- * is emailed to the owner.
+ * is emailed to the owner. One that names a card order of ours still waiting for its
+ * payment came first, and is answered 500 until the payment is recorded.
  *
- * THE EVENT TYPES THE STRIPE ENDPOINT MUST SEND (14; any other is ignored):
+ * THE EVENT TYPES THE STRIPE ENDPOINT MUST SEND (15; any other is ignored):
  *   checkout.session.completed
  *   checkout.session.async_payment_succeeded
  *   checkout.session.async_payment_failed
  *   checkout.session.expired
  *   charge.refunded
+ *   refund.failed
  *   charge.dispute.created
  *   charge.dispute.closed
  *   charge.dispute.funds_withdrawn
@@ -78,6 +93,11 @@ import type { Order } from "@/lib/commerce/types";
 // as text. Parsing and re-serializing the JSON changes the bytes.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/**
+ * Seconds. A delivery that started longer ago than this is over, finished or not.
+ * RUN_LIMIT_MS in lib/commerce/cut-off-delivery.ts is the same limit: change both.
+ */
+export const maxDuration = 300;
 
 const SESSION_EVENTS = new Set([
   "checkout.session.completed",
@@ -89,6 +109,7 @@ const SESSION_EVENTS = new Set([
 const HANDLED_EVENTS = new Set<string>([
   ...SESSION_EVENTS,
   "charge.refunded",
+  "refund.failed",
   ...DISPUTE_EVENTS,
   ...RENEWAL_EVENTS,
   "customer.updated",
@@ -111,8 +132,16 @@ type StripeSession = {
 type StripeCharge = {
   id?: string;
   payment_intent?: string | { id?: string } | null;
+  amount?: number;
   amount_refunded?: number;
   metadata?: Record<string, string> | null;
+};
+
+type StripeRefund = {
+  id?: string;
+  payment_intent?: string | { id?: string } | null;
+  amount?: number;
+  failure_reason?: string | null;
 };
 
 type StripeEvent = {
@@ -127,11 +156,11 @@ type Admin = ReturnType<typeof createAdminClient>;
 
 type Handled = { handled: boolean; reason?: string; orderId?: string | null };
 
-/** The dedupe ledger. Null means carry on; a response means stop here. */
+/** The dedupe ledger. A response means stop here; otherwise what came before this. */
 async function claimEvent(
   admin: Admin,
   event: StripeEvent & { id: string; type: string },
-): Promise<NextResponse | null> {
+): Promise<NextResponse | EarlierDelivery> {
   const { error } = await admin.from("payment_webhook_events").insert({
     provider: "stripe",
     event_id: event.id,
@@ -139,7 +168,7 @@ async function claimEvent(
     event_type: event.type,
     livemode: event.livemode ?? null,
   });
-  if (!error) return null;
+  if (!error) return "none";
   if (error.code !== "23505") {
     console.error("[orders] could not record the event", error.message);
     return NextResponse.json({ received: false }, { status: 500 });
@@ -147,14 +176,14 @@ async function claimEvent(
 
   const { data } = await admin
     .from("payment_webhook_events")
-    .select("completed_at")
+    .select("completed_at, received_at")
     .eq("provider", "stripe")
     .eq("event_id", event.id)
     .maybeSingle();
   if (data?.completed_at) {
     return NextResponse.json({ received: true, handled: false, reason: "duplicate-event" });
   }
-  return null;
+  return mustBeOver(data?.received_at) ? "dead" : "recent";
 }
 
 async function finish(admin: Admin, eventId: string, result: Handled): Promise<NextResponse> {
@@ -217,6 +246,34 @@ async function findOrderByIntent(
   return null;
 }
 
+/**
+ * Whether a payment no order holds is for one of our card orders that has yet to
+ * record it. Read from the payment's own tags, because donations share the account.
+ * A wrong amount and a canceled order are never recorded as paid, so they do not
+ * count: Stripe would send the event for days.
+ */
+async function isAheadOfItsOrder(
+  admin: Admin,
+  paymentIntentId: string,
+  metadata: Record<string, string> | null | undefined,
+): Promise<boolean> {
+  const orderId = metadata?.order_id;
+  if (metadata?.product !== "ffbeacon_order" || !orderId || !UUID.test(orderId)) return false;
+  const order = await readOrderStrict(admin, orderId);
+  if (!order) return false;
+  // Recorded since the lookup, so the next delivery finds it.
+  if (
+    order.stripe_payment_intent_id === paymentIntentId ||
+    order.duplicate_payment_intent_id === paymentIntentId
+  ) {
+    return true;
+  }
+  const waiting = order.payment_status === "unpaid" || order.payment_status === "expired";
+  return waiting && order.mismatch_amount_cents == null;
+}
+
+const TOO_EARLY = "The payment is not on its order yet.";
+
 function eventIso(event: StripeEvent): string {
   return typeof event.created === "number"
     ? new Date(event.created * 1000).toISOString()
@@ -230,6 +287,7 @@ async function handlePaidSession(
   session: StripeSession & { id: string },
   order: Order,
   settings: CommerceSettings,
+  earlier: EarlierDelivery,
 ): Promise<Handled> {
   const livemode = event.livemode ?? null;
   const paymentIntentId = paymentIntentIdOf(session.payment_intent);
@@ -251,6 +309,8 @@ async function handlePaidSession(
   });
   if (marked.won) {
     after(marked.followUp);
+    // The payment is recorded and its emails go out once. The retry asks again.
+    if (marked.refundUnread) throw new Error("Stripe did not say whether the payment was refunded.");
     return { handled: true, orderId: order.id };
   }
   if (marked.error) throw new Error(marked.error);
@@ -272,6 +332,16 @@ async function handlePaidSession(
       .update({ stripe_payment_intent_id: paymentIntentId, livemode })
       .eq("id", fresh.id);
     if (error) throw new Error(error.message);
+    fresh.stripe_payment_intent_id = paymentIntentId;
+    fresh.livemode = livemode;
+  }
+
+  if (paymentIntentId && paymentIntentId === fresh.stripe_payment_intent_id) {
+    const refund = await recordEarlierRefund(admin, fresh);
+    if (refund) after(refund.email);
+    if (refund?.full) fresh.payment_status = "refunded";
+    const finished = await finishPaid(admin, fresh, settings, earlier);
+    if (finished) after(finished);
     return { handled: false, reason: "already-paid", orderId: order.id };
   }
 
@@ -279,12 +349,20 @@ async function handlePaidSession(
     paymentIntentId != null &&
     paymentIntentId !== fresh.stripe_payment_intent_id &&
     paymentIntentId !== fresh.duplicate_payment_intent_id;
-  if (isSecondPayment) {
-    const { error } = await admin
-      .from("orders")
-      .update({ duplicate_payment_intent_id: paymentIntentId })
-      .eq("id", fresh.id);
-    if (error) throw new Error(error.message);
+  const unreported =
+    paymentIntentId != null &&
+    !isSecondPayment &&
+    !fresh.duplicate_resolved_at &&
+    (await rowIsMissing(admin, earlier, fresh, "duplicate_payment", paymentIntentId));
+  if (isSecondPayment || unreported) {
+    if (isSecondPayment) {
+      const { error } = await admin
+        .from("orders")
+        // An earlier extra payment may be settled. This one is not.
+        .update({ duplicate_payment_intent_id: paymentIntentId, duplicate_resolved_at: null })
+        .eq("id", fresh.id);
+      if (error) throw new Error(error.message);
+    }
     await insertEvent(admin, {
       orderId: fresh.id,
       kind: "duplicate_payment",
@@ -311,6 +389,7 @@ async function handleSessionEvent(
   admin: Admin,
   event: StripeEvent & { type: string },
   settings: CommerceSettings,
+  earlier: EarlierDelivery,
 ): Promise<Handled> {
   const session = (event.data?.object ?? {}) as StripeSession;
   if (session.metadata?.product !== "ffbeacon_order") {
@@ -384,7 +463,7 @@ async function handleSessionEvent(
   }
 
   if (session.payment_status === "paid" || session.payment_status === "no_payment_required") {
-    return handlePaidSession(admin, event, known, order, settings);
+    return handlePaidSession(admin, event, known, order, settings, earlier);
   }
 
   // A delayed method: Checkout finished and the money has not arrived. A late copy
@@ -417,6 +496,7 @@ async function handleSessionEvent(
 async function handleRefund(
   admin: Admin,
   event: StripeEvent,
+  earlier: EarlierDelivery,
 ): Promise<Handled> {
   const charge = (event.data?.object ?? {}) as StripeCharge;
   const paymentIntentId = paymentIntentIdOf(charge.payment_intent);
@@ -430,16 +510,36 @@ async function handleRefund(
       atIso: eventIso(event),
       product: charge.metadata?.product ?? null,
     });
-    return donation ?? { handled: false, reason: "no-order" };
+    if (donation) return donation;
+    // Stripe copies the payment's tags to its charge.
+    if (await isAheadOfItsOrder(admin, paymentIntentId, charge.metadata)) throw new Error(TOO_EARLY);
+    return { handled: false, reason: "no-order" };
   }
   const { order, target } = found;
 
   if (target === "duplicate") {
+    // Against the charge itself: the order does not hold the second payment's amount.
+    const returned = charge.amount_refunded ?? 0;
+    if (charge.amount == null || returned < charge.amount) {
+      if (!order.duplicate_resolved_at) {
+        await insertEvent(admin, {
+          orderId: order.id,
+          kind: "note",
+          actor: "system",
+          visible: false,
+          title: "Duplicate payment partly refunded in Stripe",
+          body: `${formatMoney(returned)} has gone back so far. The rest still has to be refunded.`,
+        });
+      }
+      return { handled: true, reason: "duplicate-partly-refunded", orderId: order.id };
+    }
     if (!order.duplicate_resolved_at) {
       const { error } = await admin
         .from("orders")
         .update({ duplicate_resolved_at: eventIso(event) })
-        .eq("id", order.id);
+        .eq("id", order.id)
+        // A third payment may have taken its place since the read.
+        .eq("duplicate_payment_intent_id", paymentIntentId);
       if (error) throw new Error(error.message);
       await insertEvent(admin, {
         orderId: order.id,
@@ -453,9 +553,9 @@ async function handleRefund(
   }
 
   const refundedAtIso = eventIso(event);
-  const stripeTotal = Math.min(charge.amount_refunded ?? 0, order.amount_cents);
+  const deltaCents = newRefundCents(order, charge.amount_refunded ?? 0);
   const result = await recordRefund(admin, order, {
-    deltaCents: stripeTotal - order.refunded_cents,
+    deltaCents,
     note: null,
     refundedAtIso,
     actor: "system",
@@ -465,6 +565,10 @@ async function handleRefund(
     if (result.error) throw new Error(result.error);
     // recordRefund has taken a membership's access back again, in case the delivery
     // that recorded this refund died before it could.
+    if (deltaCents === 0) {
+      const finished = await finishRefund(admin, order, refundedAtIso, earlier);
+      if (finished) after(finished);
+    }
     return { handled: false, reason: "refund-already-recorded", orderId: order.id };
   }
   after(async () => {
@@ -476,6 +580,57 @@ async function handleRefund(
     });
   });
   return { handled: true, reason: result.full ? "refunded" : "partly-refunded", orderId: order.id };
+}
+
+/**
+ * Stripe took a refund and could not pay it out, for example to a closed account. The
+ * order is left as it is: the admin is told and decides.
+ */
+async function handleRefundFailed(
+  admin: Admin,
+  event: StripeEvent,
+  settings: CommerceSettings,
+): Promise<Handled> {
+  const refund = (event.data?.object ?? {}) as StripeRefund;
+  const paymentIntentId = paymentIntentIdOf(refund.payment_intent);
+  if (!paymentIntentId || !refund.id) return { handled: false, reason: "no-payment-intent" };
+  const found = await findOrderByIntent(admin, paymentIntentId);
+  if (!found) return { handled: false, reason: "no-order" };
+  const { order, target } = found;
+
+  const { data: noted, error } = await admin
+    .from("order_events")
+    .select("id")
+    .eq("order_id", order.id)
+    .eq("kind", "note")
+    .eq("data->>failedRefundId", refund.id)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (noted) return { handled: false, reason: "already-noted", orderId: order.id };
+
+  const amountCents = refund.amount ?? 0;
+  const reason = (refund.failure_reason ?? "unknown").replace(/_/g, " ");
+  const secondPayment = target === "duplicate";
+  const written = await insertEvent(admin, {
+    orderId: order.id,
+    kind: "note",
+    actor: "system",
+    visible: false,
+    title: secondPayment ? "A refund of the duplicate payment failed" : "A refund failed in Stripe",
+    body: `${formatMoney(amountCents)} did not reach the customer. Reason: ${reason}.`,
+    data: { failedRefundId: refund.id, paymentIntentId, amount: amountCents },
+  });
+  if (!written) throw new Error("The failed refund could not be added to the order's timeline.");
+  after(() =>
+    notifyRefundFailed(admin, order, settings, {
+      amountCents,
+      reason,
+      paymentUrl: stripeDashboardUrl(paymentIntentId, event.livemode ?? null),
+      secondPayment,
+    }),
+  );
+  return { handled: true, reason: "refund-failed", orderId: order.id };
 }
 
 async function handleDispute(
@@ -501,7 +656,14 @@ async function handleDispute(
       to: adminEmailFor(settings),
       dashboardUrl: stripeDashboardUrl(paymentIntentId, event.livemode ?? null),
     });
-    return donation ?? { handled: false, reason: "no-order" };
+    if (donation) return donation;
+    // A dispute does not carry the payment's tags, so the payment is asked.
+    const intent = await retrievePaymentIntent(paymentIntentId);
+    if (!intent.ok) throw new Error("The disputed payment could not be read from Stripe.");
+    if (await isAheadOfItsOrder(admin, paymentIntentId, intent.data.metadata)) {
+      throw new Error(TOO_EARLY);
+    }
+    return { handled: false, reason: "no-order" };
   }
 
   const notice = await applyDisputeEvent(
@@ -570,16 +732,18 @@ export async function POST(req: Request) {
   const admin = createAdminClient();
 
   // 4. THE LEDGER, before any other read.
-  const stop = await claimEvent(admin, known);
-  if (stop) return stop;
+  const earlier = await claimEvent(admin, known);
+  if (typeof earlier !== "string") return earlier;
 
   try {
     const settings = await loadCommerceSettings(admin);
     let result: Handled;
     if (SESSION_EVENTS.has(known.type)) {
-      result = await handleSessionEvent(admin, known, settings);
+      result = await handleSessionEvent(admin, known, settings, earlier);
     } else if (known.type === "charge.refunded") {
-      result = await handleRefund(admin, known);
+      result = await handleRefund(admin, known, earlier);
+    } else if (known.type === "refund.failed") {
+      result = await handleRefundFailed(admin, known, settings);
     } else if (known.type === "customer.updated") {
       result = await handleCustomerUpdated(admin, known);
     } else if (RENEWALS.has(known.type)) {

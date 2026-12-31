@@ -87,3 +87,47 @@ describe("creating an order", () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe("a free order made a moment ago", () => {
+  it("is refused with a button that asks for the second one", async () => {
+    createComplimentaryOrderAction.mockReset();
+    createComplimentaryOrderAction.mockResolvedValue({ ok: false, duplicate: true, error: "Made already." });
+    vi.stubGlobal("FormData", class {});
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(new FakeEvent("submit"));
+      await new Promise((done) => setTimeout(done, 5));
+    });
+    const anyway = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Create a second order anyway",
+    )!;
+    await act(async () => {
+      anyway.dispatchEvent(new FakeEvent("click", { button: 0 }));
+      await new Promise((done) => setTimeout(done, 5));
+    });
+    expect(createComplimentaryOrderAction.mock.calls[1][0]).toMatchObject({ confirmDuplicate: true });
+    vi.unstubAllGlobals();
+  });
+
+  it("moves focus to the error when the second order fails", async () => {
+    createComplimentaryOrderAction.mockReset();
+    createComplimentaryOrderAction
+      .mockResolvedValueOnce({ ok: false, duplicate: true, error: "Made already." })
+      .mockResolvedValueOnce({ ok: false, error: "Not made." });
+    vi.stubGlobal("FormData", class {});
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(new FakeEvent("submit"));
+      await new Promise((done) => setTimeout(done, 5));
+    });
+    const anyway = [...container.querySelectorAll("button")].find(
+      (button) => button.textContent === "Create a second order anyway",
+    )!;
+    await act(async () => {
+      anyway.dispatchEvent(new FakeEvent("click", { button: 0 }));
+      await new Promise((done) => setTimeout(done, 5));
+    });
+    const alert = container.querySelector("[role=alert]")!;
+    expect(alert.textContent).toBe("Not made.");
+    expect(fakeDocument.activeElement).toBe(alert);
+    vi.unstubAllGlobals();
+  });
+});

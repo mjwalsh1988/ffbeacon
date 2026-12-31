@@ -193,3 +193,40 @@ describe("markPaidIfWon", () => {
     expect(sendEmail).not.toHaveBeenCalled();
   });
 });
+
+describe("the note on a complimentary receipt", () => {
+  it("comes from the order itself when no earlier email recorded one", async () => {
+    sendEmail.mockResolvedValue({ ok: true, id: "re_1" });
+    const fake = fakeAdmin();
+    const inner = fake.admin as unknown as { from: (table: string) => Record<string, unknown> };
+    const from = inner.from;
+    inner.from = (table) => {
+      if (table === "orders") {
+        const orders = from(table);
+        return {
+          ...orders,
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: { ...ORDER, origin: "admin" }, error: null }) }),
+          }),
+        };
+      }
+      if (table !== "order_events") return from(table);
+      let kind = "";
+      const chain: Record<string, unknown> = {
+        ...from(table),
+        maybeSingle: async () => ({
+          data: kind === "created" ? { data: { note: "Enjoy the review" } } : null,
+          error: null,
+        }),
+      };
+      for (const name of ["select", "not", "order", "limit"]) chain[name] = () => chain;
+      chain.eq = (column: string, value: string) => {
+        if (column === "kind") kind = value;
+        return chain;
+      };
+      return chain;
+    };
+    await sendReceipt(fake.admin, "o1");
+    expect(fake.events[0]).toMatchObject({ data: { template: "E13", extra: { note: "Enjoy the review" } } });
+  });
+});

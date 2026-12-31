@@ -149,6 +149,8 @@ beforeEach(() => {
     payment_method: "stripe",
     payment_status: "expired",
     coupon_code: CODE,
+    list_price_cents: 700,
+    discount_cents: 700,
     context: { kind: "trade-review" },
   };
   seed();
@@ -206,7 +208,55 @@ describe("reopening an expired review that used the code", () => {
 
   it("is not refused for it once yearly is canceled", async () => {
     seed({ yearly: { payment_status: "cancelled" } });
-    expect(await startStripeCheckoutAction(REVIEW_ID)).not.toMatchObject({ message: FINISH });
+    h.order = { ...(h.order as Row), created_at: new Date().toISOString() };
+    expect(await startStripeCheckoutAction(REVIEW_ID)).toMatchObject({ ok: true });
+  });
+});
+
+describe("the price of an expired review order when it is reopened", () => {
+  const CHANGED =
+    "The price of this order has changed. Start a new order from the trade calculator.";
+  const reopen = (over: Row) => {
+    seed({ yearly: null });
+    h.order = { ...(h.order as Row), created_at: new Date().toISOString(), ...over };
+  };
+  const paths = [
+    ["card", () => startStripeCheckoutAction(REVIEW_ID)],
+    ["PayPal", () => switchPaymentMethodAction(REVIEW_ID, "paypal")],
+  ] as const;
+
+  it.each(paths)("refuses a list price that has moved, by %s", async (_name, act) => {
+    for (const was of [600, 800]) {
+      reopen({ coupon_code: null, list_price_cents: was, discount_cents: 0 });
+      expect(await act()).toEqual({ ok: false, message: CHANGED });
+    }
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it.each(paths)("refuses a discount that has moved, by %s", async (_name, act) => {
+    reopen({ discount_cents: 350 });
+    expect(await act()).toEqual({ ok: false, message: CHANGED });
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it.each(paths)("closes an unpaid order past its time and refuses a moved price, by %s", async (_name, act) => {
+    h.expire.mockClear();
+    reopen({
+      payment_status: "unpaid",
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+      coupon_code: null,
+      list_price_cents: 600,
+      discount_cents: 0,
+    });
+    expect(await act()).toEqual({ ok: false, message: CHANGED });
+    expect(h.expire).toHaveBeenCalledTimes(1);
+    expect(h.stripe).not.toHaveBeenCalled();
+  });
+
+  it("opens the payment page when neither has moved", async () => {
+    reopen({ coupon_code: null, discount_cents: 0 });
+    expect(await startStripeCheckoutAction(REVIEW_ID)).toMatchObject({ ok: true });
+    expect(h.stripe).toHaveBeenCalled();
   });
 });
 

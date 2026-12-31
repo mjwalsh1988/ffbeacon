@@ -18,6 +18,10 @@
  * row that cannot be written is an error, and Stripe sends the event again. Two
  * events handled at once are each checked against the other after their writes.
  *
+ * A chargeback on a SECOND payment for an order leaves the order and its money alone.
+ * It is an internal note and an email to the owner, and the duplicate stays flagged:
+ * only a full refund or the admin's button settles it.
+ *
  * A chargeback on a membership payment also holds the account's card renewal while it
  * is open (lib/membership/chargeback-hold.ts). The order says whether it is open, so a
  * hold that could not be settled here is settled by the hourly run.
@@ -34,7 +38,7 @@ import type { CommerceSettings } from "./default-settings";
 import { CHARGEBACK_NOTE, insertEvent, recordRefund } from "./orders";
 import { notifyDisputeClosed, notifyDisputeOpened } from "./notify";
 import { closeOpenSession, stripeDisputeUrl } from "./stripe";
-import type { DisputeStatus, Order } from "./types";
+import type { DisputeStatus, Order, OrderEvent } from "./types";
 
 type Client = SupabaseClient<Database>;
 
@@ -72,7 +76,7 @@ export type DisputeTarget = "primary" | "duplicate";
 
 export type DisputeOutcome = {
   /** What the row gets before anything else. */
-  columns: Partial<Pick<Order, "dispute_id" | "dispute_status" | "disputed_at" | "duplicate_resolved_at">>;
+  columns: Partial<Pick<Order, "dispute_id" | "dispute_status" | "disputed_at">>;
   event: { kind: "dispute_opened" | "dispute_updated" | "dispute_closed" | "note"; title: string };
   /** Cents to record as gone. */
   refundCents: number;
@@ -99,12 +103,22 @@ export type DisputeHistory = {
 
 const NO_HISTORY: DisputeHistory = { opened: [], closed: new Set(), lost: new Set() };
 
-async function readHistory(admin: Client, orderId: string): Promise<DisputeHistory> {
+/** A second payment's disputes are notes, and only a closed one's has a result. */
+const HISTORY_KINDS: Record<DisputeTarget, OrderEvent["kind"][]> = {
+  primary: ["dispute_opened", "dispute_closed"],
+  duplicate: ["note"],
+};
+
+async function readHistory(
+  admin: Client,
+  orderId: string,
+  target: DisputeTarget = "primary",
+): Promise<DisputeHistory> {
   const { data, error } = await admin
     .from("order_events")
     .select("id, kind, data, created_at")
     .eq("order_id", orderId)
-    .in("kind", ["dispute_opened", "dispute_closed"])
+    .in("kind", HISTORY_KINDS[target])
     .order("created_at")
     .order("id")
     .limit(1000);
@@ -119,7 +133,7 @@ async function readHistory(admin: Client, orderId: string): Promise<DisputeHisto
       result?: string | null;
     };
     if (!disputeId) continue;
-    if (row.kind === "dispute_closed") {
+    if (row.kind === "dispute_closed" || (row.kind === "note" && result)) {
       closed.add(disputeId);
       if (result === "lost") lost.add(disputeId);
     } else opened.push({ id: disputeId, at: at ?? row.created_at });
@@ -152,6 +166,46 @@ function anotherOpen(
   );
 }
 
+/** An event on the second payment. The order's own columns and money are never touched. */
+function duplicateOutcome(
+  type: DisputeEventType,
+  dispute: StripeDispute,
+  history: DisputeHistory,
+): DisputeOutcome {
+  const said = (title: string, notify: DisputeOutcome["notify"]): DisputeOutcome => ({
+    columns: {},
+    event: { kind: "note", title },
+    refundCents: 0,
+    notify,
+  });
+  switch (type) {
+    case "charge.dispute.created":
+      return dispute.id && history.closed.has(dispute.id)
+        ? said("Chargeback opened on the duplicate payment (this notice arrived after it closed)", null)
+        : said("Chargeback opened on the duplicate payment", "opened");
+    case "charge.dispute.funds_withdrawn":
+      return said("Stripe withdrew the disputed funds of the duplicate payment", null);
+    case "charge.dispute.funds_reinstated":
+      return said("Stripe returned the disputed funds of the duplicate payment", null);
+    case "charge.dispute.closed":
+      return said(
+        `Chargeback on the duplicate payment closed: ${closedWord(closedStatus(dispute.status))}`,
+        "closed",
+      );
+  }
+}
+
+/** What the closed email says of a second payment, and what is left to do. */
+function duplicateRecorded(order: Order, dispute: StripeDispute): string {
+  const where = "It was on the second payment for this order. The first payment and the order have not changed.";
+  const lost = closedStatus(dispute.status) === "lost";
+  const back = lost ? ` ${formatMoney(dispute.amount ?? 0)} went back to the customer.` : "";
+  if (order.duplicate_resolved_at) return `${where}${back}`;
+  return lost
+    ? `${where}${back} Press Mark duplicate refunded on the order if that was all of it.`
+    : `${where} Refund it in Stripe, then press Mark duplicate refunded on the order.`;
+}
+
 /** The decision for one event. Pure. */
 export function disputeOutcome(
   type: DisputeEventType,
@@ -161,14 +215,7 @@ export function disputeOutcome(
   order: Pick<Order, "dispute_id" | "dispute_status"> & Partial<Pick<Order, "disputed_at">>,
   history: DisputeHistory = NO_HISTORY,
 ): DisputeOutcome {
-  if (target === "duplicate") {
-    return {
-      columns: { duplicate_resolved_at: eventIso },
-      event: { kind: "note", title: "A chargeback landed on the duplicate payment" },
-      refundCents: 0,
-      notify: null,
-    };
-  }
+  if (target === "duplicate") return duplicateOutcome(type, dispute, history);
 
   switch (type) {
     case "charge.dispute.created":
@@ -399,15 +446,14 @@ export async function applyDisputeEvent(
   settings: CommerceSettings,
 ): Promise<DisputeNotice | null> {
   const decides = type === "charge.dispute.created" || type === "charge.dispute.closed";
-  const history =
-    target === "primary" && decides ? await readHistory(admin, order.id) : NO_HISTORY;
+  const history = decides ? await readHistory(admin, order.id, target) : NO_HISTORY;
   const outcome = disputeOutcome(type, dispute, target, eventIso, order, history);
   const renews =
     target === "primary" &&
     order.user_id !== null &&
     order.context?.kind === "membership" &&
     stripeMode(order.livemode) !== "other";
-  const closedAs = outcome.event.kind === "dispute_closed" ? closedStatus(dispute.status) : null;
+  const closedAs = type === "charge.dispute.closed" ? closedStatus(dispute.status) : null;
   if (renews && closedAs === "lost" && !alreadyClosed(order, dispute)) {
     await endChargebackHolds(admin, order.user_id as string, order.id);
   }
@@ -447,6 +493,7 @@ export async function applyDisputeEvent(
   if (target === "primary" && decides) await checkMeanwhile(admin, order, type, dispute, outcome);
 
   let recorded = "Nothing else was recorded.";
+  if (target === "duplicate") recorded = duplicateRecorded(order, dispute);
   if (outcome.event.title.endsWith(ANOTHER_OPEN)) recorded = `${ANOTHER_OPEN}.`;
   if (outcome.event.title.endsWith(ANOTHER_LOST)) recorded = `${ANOTHER_LOST}.`;
   if (outcome.refundCents > 0) {
@@ -473,7 +520,10 @@ export async function applyDisputeEvent(
   const settles = outcome.notify === "opened" || (closedAs !== null && closedAs !== "lost");
   const notices = renews && settles ? await settleRenewal(admin, order) : [];
 
-  const paymentIntent = order.stripe_payment_intent_id;
+  const secondPayment = target === "duplicate";
+  const paymentIntent = secondPayment
+    ? order.duplicate_payment_intent_id
+    : order.stripe_payment_intent_id;
   if (outcome.notify === "opened") {
     notices.push(() =>
       notifyDisputeOpened(admin, order, settings, {
@@ -482,6 +532,7 @@ export async function applyDisputeEvent(
         dueByIso: dueByIso(dispute),
         disputeUrl: paymentIntent ? stripeDisputeUrl(paymentIntent, order.livemode) : null,
         fulfillment: order.fulfillment_status,
+        ...(secondPayment ? { secondPayment } : {}),
       }),
     );
   }

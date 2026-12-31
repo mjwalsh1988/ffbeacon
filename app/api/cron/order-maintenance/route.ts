@@ -24,8 +24,9 @@ const MEMBERSHIP_DEADLINE_MS = 90_000;
  * GET /api/cron/order-maintenance
  *
  * Hourly at minute 40. Expires unpaid orders, sends the one PayPal and Venmo
- * reminder, retries a receipt that did not go out, clears abandoned uploads and
- * prunes the webhook ledger (lib/commerce/maintenance.ts). Bounded by limits, it
+ * reminder, retries a receipt that did not go out, emails the owner about work
+ * near or past its due date, clears abandoned uploads and prunes the webhook
+ * ledger (lib/commerce/maintenance.ts). Bounded by limits, it
  * iterates orders rather than leagues and recomputes nothing.
  *
  * The Beacon Plus housekeeping (lib/membership/maintenance.ts) runs after it, in

@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   unread: false,
   delivered: false,
   events: [] as Array<{ kind: string; data: null }>,
+  email: "",
 }));
 
 vi.mock("server-only", () => ({}));
@@ -19,7 +20,7 @@ vi.mock("@/lib/commerce/orders", () => ({
     order: {
       id: "o1",
       order_number: "FFB-100001",
-      user_id: null,
+      user_id: h.email ? "u1" : null,
       amount_cents: 1000,
       refunded_cents: 0,
       payment_status: "paid",
@@ -37,7 +38,11 @@ vi.mock("@/lib/commerce/orders", () => ({
     unread: { events: h.unread, messages: false },
   }),
 }));
-vi.mock("@/lib/commerce/customers", () => ({ lookupCustomersStrict: async () => new Map() }));
+vi.mock("@/lib/commerce/customers", () => ({
+  lookupCustomersStrict: async () =>
+    new Map(h.email ? [["u1", { email: h.email, displayName: "Buyer" }]] : []),
+}));
+vi.mock("@/lib/sleeper-handle/resolve", () => ({ loadSleeperHandleForUser: async () => null }));
 vi.mock("@/lib/membership/given-access", () => ({ withGivenAccess: async (_a: unknown, o: unknown) => o }));
 
 const { DeliverableEditor } = await import("@/components/admin/deliverable-editor");
@@ -85,4 +90,27 @@ it.each<[string, boolean, string[], boolean, boolean]>([
     params: Promise.resolve({ order_id: "ce97f51a-9aa0-4711-879b-829db1a09739" }),
   });
   expect(editorProps(page)).toMatchObject({ unfinished, delivered, everDelivered: delivered });
+});
+
+/** The first mailto link the page places. */
+function mailHref(node: ReactNode): string | null {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = mailHref(child);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!isValidElement<{ children?: ReactNode; href?: unknown }>(node)) return null;
+  const { href } = node.props;
+  if (typeof href === "string" && href.startsWith("mailto:")) return href;
+  return mailHref(node.props.children);
+}
+
+it("encodes the customer address in its mail link", async () => {
+  h.email = "a?bcc=x@example.com";
+  const page = await AdminOrderPage({
+    params: Promise.resolve({ order_id: "ce97f51a-9aa0-4711-879b-829db1a09739" }),
+  });
+  expect(mailHref(page)).toBe("mailto:a%3Fbcc%3Dx@example.com");
 });

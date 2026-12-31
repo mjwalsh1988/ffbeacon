@@ -39,15 +39,20 @@ export function OrderTimelineAdmin({
     <>
       <ol role="list" className={RULED}>
         {rows.map((event) => {
-          const data = event.data as { status?: string } | null;
+          const data = event.data as { status?: string; resentAt?: string } | null;
+          const resent = data?.resentAt != null;
           const emailFailed =
-            event.kind === "email_sent" && data?.status != null && data.status !== "sent";
+            event.kind === "email_sent" &&
+            data?.status != null &&
+            data.status !== "sent" &&
+            !resent;
           return (
             <li key={event.id} className="py-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="min-w-0 break-words text-sm font-semibold text-ink">{event.title}</span>
                 {!event.visible_to_customer && <StatusChip chip={{ word: "Internal", tone: "muted" }} />}
                 {emailFailed && <StatusChip chip={{ word: `Email ${data?.status}`, tone: "danger" }} />}
+                {resent && <StatusChip chip={{ word: "Sent again", tone: "muted" }} />}
               </div>
               <p className="mt-1 font-mono text-xs text-ink-muted">
                 {formatEastern(event.created_at)}, {ACTOR_WORDS[event.actor] ?? event.actor}

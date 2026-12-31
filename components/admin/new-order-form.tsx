@@ -6,7 +6,7 @@
  * syncs one.
  */
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import {
@@ -49,6 +49,17 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
   const [internalNote, setInternalNote] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  /** The choices a "made a moment ago" refusal was about. */
+  const [duplicateOf, setDuplicateOf] = useState("");
+  const choices = `${userId}|${slug}|${leagueId.trim()}|${rosterId}`;
+  // "Create a second order anyway" leaves when pressed, so a failure takes focus.
+  const errorText = useRef<HTMLParagraphElement>(null);
+  const focusError = useRef(false);
+  useEffect(() => {
+    if (!error || !focusError.current) return;
+    focusError.current = false;
+    errorText.current?.focus();
+  }, [error]);
 
   const find = () => {
     // Cleared first, so the same answer twice is announced twice.
@@ -80,9 +91,10 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
     });
   };
 
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const create = (confirmDuplicate: boolean) => {
+    focusError.current = confirmDuplicate;
     setError("");
+    setDuplicateOf("");
     startTransition(async () => {
       const result = await answerOr(
         () =>
@@ -93,12 +105,21 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
             rosterId,
             customerNote,
             internalNote,
+            confirmDuplicate,
           }),
         CREATE_LOST,
       );
       if (result.ok) router.push(`/admin/orders/${result.orderId}` as Route);
-      else setError(result.error);
+      else {
+        setError(result.error);
+        if ("duplicate" in result && result.duplicate) setDuplicateOf(choices);
+      }
     });
+  };
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    create(false);
   };
 
   return (
@@ -234,9 +255,19 @@ export function NewOrderForm({ products }: { products: ProductChoice[] }) {
       </div>
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-signal-danger">
+        <p ref={errorText} tabIndex={-1} role="alert" className="text-sm font-medium text-signal-danger">
           {error}
         </p>
+      )}
+      {duplicateOf === choices && (
+        <button
+          type="button"
+          onClick={() => create(true)}
+          disabled={pending}
+          className={`${ADMIN_BUTTON} w-full sm:w-auto`}
+        >
+          Create a second order anyway
+        </button>
       )}
       <button
         type="submit"

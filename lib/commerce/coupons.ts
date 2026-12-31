@@ -78,7 +78,7 @@ export function evaluateCoupon(
     (coupon.product_id && coupon.product_id !== product.id) ||
     (coupon.product_family && coupon.product_family !== product.family)
   ) {
-    return { ok: false, message: "That code does not apply to this review." };
+    return { ok: false, message: "That code does not apply to this order." };
   }
   if (coupon.max_redemptions != null && counts.total >= coupon.max_redemptions) {
     return { ok: false, message: "That code has been used up." };

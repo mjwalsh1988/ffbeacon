@@ -6,6 +6,7 @@ vi.mock("./pay-panel", () => ({ PayPanel: () => <button type="button">Pay now</b
 vi.mock("./intake-update-form", () => ({ IntakeUpdateForm: () => <form>Send your answers</form> }));
 vi.mock("./order-progress", () => ({ OrderProgress: () => <p>Four step tracker</p>, CompactProgress: () => null }));
 vi.mock("./order-timeline", () => ({ OrderTimeline: () => null }));
+vi.mock("./trade-summary", () => ({ TradeSummary: () => null }));
 
 const { OrderSheet } = await import("./order-sheet");
 
@@ -242,5 +243,28 @@ describe("order sheet", () => {
     expect(html).toContain("FFB-100001");
     expect(html).not.toContain("Pay now");
     expect(html).not.toContain("Send your answers");
+  });
+});
+
+describe("a trade order whose share link was turned off", () => {
+  const trade = {
+    ...detail,
+    order: {
+      ...detail.order,
+      context: {
+        kind: "trade-review",
+        shareId: "s",
+        summary: "A for B",
+        trade: { verdictLabel: "Even", formatDisplay: "PPR", sides: [] },
+        links: { share: "/tools/trade-calculator/v/s", calculator: "/tools/trade-calculator" },
+      },
+    },
+  } as unknown as Parameters<typeof OrderSheet>[0]["detail"];
+  const html = (shareOff: boolean) =>
+    renderToStaticMarkup(<OrderSheet detail={trade} methods={["stripe"]} payNotice={null} shareOff={shareOff} />);
+
+  it("does not link the dead page", () => {
+    expect(html(false)).toContain("Open this verdict in Signal Check");
+    expect(html(true)).not.toContain("Open this verdict in Signal Check");
   });
 });

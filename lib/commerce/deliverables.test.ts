@@ -5,6 +5,7 @@ import {
   beginAttachment,
   finalizeAttachment,
   objectInListing,
+  retryAttachment,
   sanitizeFileName,
 } from "./deliverables";
 
@@ -141,5 +142,30 @@ describe("finalizeAttachment", () => {
     });
     expect(result).toEqual({ ok: true });
     expect(fake.update.mock.calls[0]).toEqual([{ file_size: 777, upload_state: "ready" }]);
+  });
+});
+
+describe("retryAttachment", () => {
+  const row = {
+    id: "d1",
+    storage_path: "orders/o/d1/My-review.pdf",
+    upload_state: "pending" as const,
+    file_name: "My-review.pdf",
+    mime_type: "application/pdf",
+  };
+  const admin = {
+    storage: { from: () => ({ createSignedUploadUrl: async () => ({ data: { token: "t" }, error: null }) }) },
+  } as never;
+
+  it("takes the same file, compared by its cleaned name", async () => {
+    const chosen = { fileName: "My review.pdf", mimeType: "application/pdf" };
+    expect(await retryAttachment(admin, row, chosen)).toMatchObject({ ok: true, token: "t" });
+  });
+
+  it.each([
+    { fileName: "other.pdf", mimeType: "application/pdf" },
+    { fileName: "My review.pdf", mimeType: "image/png" },
+  ])("refuses a different file %o", async (chosen) => {
+    expect(await retryAttachment(admin, row, chosen)).toMatchObject({ ok: false });
   });
 });

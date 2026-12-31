@@ -92,12 +92,16 @@ export function CheckoutForm({
   const free = total === 0;
   const paused = !free && available.length === 0;
 
+  /** Drops an applied code whose total no longer holds, and says so. */
+  const dropCoupon = () => {
+    if (!coupon) return;
+    setCouponNote(`${coupon.code} was removed. Apply it again for this review.`);
+    setCoupon(null);
+  };
+
   const pickProduct = (nextSlug: string) => {
     setSlug(nextSlug);
-    if (coupon) {
-      setCouponNote(`${coupon.code} was removed. Apply it again for this review.`);
-      setCoupon(null);
-    }
+    dropCoupon();
   };
 
   const applyCoupon = (next: AppliedCoupon | null) => {
@@ -115,6 +119,7 @@ export function CheckoutForm({
     method,
     total,
     productSlug: product.slug,
+    onStale: dropCoupon,
     buildInput: (paymentMethod) => ({
       kind: "team-review",
       productSlug: product.slug,

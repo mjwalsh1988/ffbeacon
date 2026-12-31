@@ -3,7 +3,8 @@ import { DEFAULT_COMMERCE_SETTINGS } from "./default-settings";
 
 const emailCustomer = vi.hoisted(() => vi.fn(async () => ({ status: "sent" })));
 const sendReceipt = vi.hoisted(() => vi.fn(async () => "sent"));
-const insertEvent = vi.hoisted(() => vi.fn(async () => {}));
+const insertEvent = vi.hoisted(() => vi.fn(async (_admin: unknown, _event: unknown) => true));
+const notifyOrderDue = vi.hoisted(() => vi.fn(async () => {}));
 const clearAbandonedUploads = vi.hoisted(() => vi.fn(async () => 0));
 
 const paidFollowUp = vi.hoisted(() => vi.fn(async () => {}));
@@ -21,6 +22,7 @@ vi.mock("./orders", () => ({
     stored.orders.find((row) => row.id === id) ?? null,
 }));
 vi.mock("@/lib/stripe/client", () => ({ retrieveCheckoutSession }));
+vi.mock("./notify", () => ({ notifyOrderDue }));
 vi.mock("./deliverables", () => ({ clearAbandonedUploads }));
 vi.mock("./reconcile", () => ({
   expireStripeOrder: async () => true,
@@ -36,12 +38,12 @@ type Row = Record<string, unknown>;
 const NOW = new Date("2026-11-10T12:00:00Z");
 
 /** Enough of PostgREST to evaluate the filters this module uses. */
-function fakeAdmin(orders: Row[], ledger: Row[] = []) {
+function fakeAdmin(orders: Row[], ledger: Row[] = [], events: Row[] = []) {
   const limits: number[] = [];
   const orderings: string[] = [];
   const admin = {
     from(table: string) {
-      const rows = table === "orders" ? orders : ledger;
+      const rows = table === "orders" ? orders : table === "order_events" ? events : ledger;
       const filters: Array<(r: Row) => boolean> = [];
       let patch: Row | null = null;
       let remove = false;
@@ -96,7 +98,8 @@ const run = (admin: never) => runOrderMaintenance(admin, DEFAULT_COMMERCE_SETTIN
 beforeEach(() => {
   emailCustomer.mockClear();
   sendReceipt.mockClear();
-  insertEvent.mockClear();
+  insertEvent.mockReset().mockResolvedValue(true);
+  notifyOrderDue.mockClear();
   clearAbandonedUploads.mockClear();
   paidFollowUp.mockClear();
   recordMismatch.mockClear();
@@ -213,7 +216,7 @@ describe("runOrderMaintenance", () => {
         DEFAULT_COMMERCE_SETTINGS,
         expect.objectContaining({ paidVia: "stripe-reconcile", paymentIntentId: "pi_missed" }),
       );
-      expect(orderings).toEqual(["expires_at", "id"]);
+      expect(orderings).toEqual(["expires_at", "id", "due_at", "id"]);
       expect(await run(admin)).toMatchObject({ paymentsRecovered: 0 });
       expect(paidFollowUp).toHaveBeenCalledTimes(1);
     });
@@ -274,6 +277,70 @@ describe("runOrderMaintenance", () => {
     expect(sendReceipt.mock.calls.map((c) => (c as unknown as string[])[1])).toEqual(["due", "skipped"]);
   });
 
+  describe("work near or past its due date", () => {
+    const work = (id: string, due_at: string | null, fulfillment_status = "queued"): Row => ({
+      id,
+      due_at,
+      fulfillment_status,
+    });
+    /** The real insert writes the row the next run reads. */
+    const keep = (events: Row[]) =>
+      insertEvent.mockImplementation(async (_admin, event) => {
+        const e = event as { orderId: string; kind: string; visible: boolean; title: string };
+        events.push({ order_id: e.orderId, kind: e.kind, visible_to_customer: e.visible, title: e.title });
+        return true;
+      });
+    const told = () =>
+      notifyOrderDue.mock.calls.map((call) => {
+        const [, order, , late] = call as unknown as [unknown, Row, unknown, boolean];
+        return [order.id, late];
+      });
+
+    it("emails the owner once a day before and once after, never on the customer's timeline", async () => {
+      const events: Row[] = [];
+      keep(events);
+      const orders = [work("o1", "2026-11-11T11:00:00Z", "in_progress")];
+      const { admin } = fakeAdmin(orders, [], events);
+      const at = (iso: string) => runOrderMaintenance(admin, DEFAULT_COMMERCE_SETTINGS, new Date(iso));
+      expect((await at("2026-11-10T10:00:00Z")).dueAlerts).toBe(0);
+      expect((await at("2026-11-10T12:00:00Z")).dueAlerts).toBe(1);
+      expect((await at("2026-11-10T13:00:00Z")).dueAlerts).toBe(0);
+      expect((await at("2026-11-11T12:00:00Z")).dueAlerts).toBe(1);
+      expect((await at("2026-11-11T13:00:00Z")).dueAlerts).toBe(0);
+      expect(told()).toEqual([["o1", false], ["o1", true]]);
+      expect(events.map((e) => e.visible_to_customer)).toEqual([false, false]);
+    });
+
+    it("waits until half the time is left on a one day order", async () => {
+      const events: Row[] = [];
+      keep(events);
+      const order = { ...work("o1", "2026-11-11T00:00:00Z"), paid_at: "2026-11-10T00:00:00Z" };
+      const { admin } = fakeAdmin([order], [], events);
+      const at = (iso: string) => runOrderMaintenance(admin, DEFAULT_COMMERCE_SETTINGS, new Date(iso));
+      expect((await at("2026-11-10T00:05:00Z")).dueAlerts).toBe(0);
+      expect((await at("2026-11-10T11:00:00Z")).dueAlerts).toBe(0);
+      expect((await at("2026-11-10T13:00:00Z")).dueAlerts).toBe(1);
+      expect(told()).toEqual([["o1", false]]);
+    });
+
+    it("leaves finished work, later work and work with no due date alone", async () => {
+      const { admin } = fakeAdmin([
+        work("done", "2026-11-01T00:00:00Z", "delivered"),
+        work("later", "2026-11-12T00:00:00Z"),
+        work("none", null),
+      ]);
+      expect((await run(admin)).dueAlerts).toBe(0);
+    });
+
+    it("sends nothing it could not record, and the later steps still run", async () => {
+      insertEvent.mockResolvedValue(false);
+      const { admin } = fakeAdmin([work("o1", "2026-11-01T00:00:00Z")]);
+      await expect(run(admin)).rejects.toThrow("due date alerts:");
+      expect(notifyOrderDue).not.toHaveBeenCalled();
+      expect(clearAbandonedUploads).toHaveBeenCalled();
+    });
+  });
+
   it("clears uploads and prunes the ledger past 90 days", async () => {
     clearAbandonedUploads.mockResolvedValueOnce(2);
     const ledger = [{ received_at: "2026-01-01T00:00:00Z" }, { received_at: "2026-11-01T00:00:00Z" }];
@@ -287,7 +354,7 @@ describe("runOrderMaintenance", () => {
   it("holds its limits", async () => {
     const { admin, limits } = fakeAdmin([]);
     await run(admin);
-    expect(limits).toEqual([50, 100, 100, 50]);
+    expect(limits).toEqual([50, 100, 100, 50, 100]);
   });
 
   it("runs every step and reports a failure at the end", async () => {

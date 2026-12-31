@@ -53,6 +53,7 @@ export function AttachmentUploader({
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const [retryFor, setRetryFor] = useState<string | null>(null);
+  const retryName = pendingRows.find((row) => row.id === retryFor)?.file_name;
 
   const upload = (file: File, retryId: string | null) => {
     setFailed(false);
@@ -65,7 +66,10 @@ export function AttachmentUploader({
     startTransition(async () => {
       const error = await answerOr(async () => {
         const start = retryId
-          ? await retryAttachmentUploadAction(retryId)
+          ? await retryAttachmentUploadAction(retryId, {
+              fileName: file.name,
+              mimeType: file.type,
+            })
           : await requestAttachmentUploadAction(orderId, {
               fileName: file.name,
               mimeType: file.type,
@@ -87,6 +91,7 @@ export function AttachmentUploader({
   };
 
   const remove = (id: string) => {
+    if (id === retryFor) setRetryFor(null);
     setFailed(false);
     setStatus(WORKING);
     startTransition(async () => {
@@ -100,7 +105,7 @@ export function AttachmentUploader({
   return (
     <div>
       <label htmlFor="attachment-file" className={ADMIN_LABEL}>
-        {retryFor ? "Choose the file again" : "Attach a file"}
+        {retryName ? `Choose ${retryName} again` : "Attach a file"}
       </label>
       <p id="attachment-hint" className="mt-1 text-xs text-ink-subtle">
         PDF, PNG, JPEG, WebP, plain text or Markdown, up to 10 MB
@@ -114,10 +119,25 @@ export function AttachmentUploader({
         disabled={pending}
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file) upload(file, retryFor);
+          // A retry whose row is gone is a new file.
+          if (file) upload(file, retryName ? retryFor : null);
         }}
         className="mt-1 block min-h-11 w-full text-sm text-ink-muted file:mr-3 file:min-h-11 file:border file:border-line file:bg-ground file:px-4 file:text-sm file:font-semibold file:text-ink"
       />
+      {retryName && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => {
+            setRetryFor(null);
+            // The button leaves with the retry, so focus goes to the file field.
+            input.current?.focus();
+          }}
+          className={`${ADMIN_BUTTON} mt-2`}
+        >
+          Stop retrying
+        </button>
+      )}
       {pendingRows.length > 0 && (
         <ul role="list" className="mt-2 space-y-2">
           {pendingRows.map((row) => (

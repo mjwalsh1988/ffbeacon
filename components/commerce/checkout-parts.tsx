@@ -258,7 +258,8 @@ export function useLeaving() {
 /**
  * Posts the order and follows the answer: Stripe's page, the order page, or the
  * sign-in page with the way back. A stale price refreshes the page so the new one
- * is on screen under the alert. `buildInput` is given the method to post, which
+ * is on screen under the alert, and `onStale` drops an applied code, whose total
+ * was worked out from the old price. `buildInput` is given the method to post, which
  * is "none" when a code covers the whole price.
  */
 export function useCheckoutSubmit(args: {
@@ -267,6 +268,7 @@ export function useCheckoutSubmit(args: {
   method: Method | null;
   total: number;
   productSlug: string;
+  onStale: () => void;
   buildInput: (method: Method | "none") => CreateOrderInput;
 }) {
   const router = useRouter();
@@ -321,7 +323,10 @@ export function useCheckoutSubmit(args: {
         return;
       }
       showError(result.message);
-      if (result.code === "stale") router.refresh();
+      if (result.code === "stale") {
+        args.onStale();
+        router.refresh();
+      }
     });
   };
 

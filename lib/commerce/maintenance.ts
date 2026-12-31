@@ -1,5 +1,5 @@
 /**
- * The hourly order housekeeping. Six bounded steps over orders, never leagues, and
+ * The hourly order housekeeping. Seven bounded steps over orders, never leagues, and
  * nothing recomputed. A step that fails does not stop the next one; the run reports
  * the failure at the end.
  *
@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { CommerceSettings } from "./default-settings";
 import { clearAbandonedUploads } from "./deliverables";
+import { notifyOrderDue } from "./notify";
 import { emailCustomer, insertEvent, markPaidIfWon, readOrderStrict, sendReceipt } from "./orders";
 import { amountMatches, expireStripeOrder, paymentIntentIdOf, recordMismatch } from "./reconcile";
 import { redactStripeEvent } from "@/lib/donate/redact";
@@ -29,6 +30,8 @@ export type MaintenanceResult = {
   /** Card payments whose Stripe event never arrived, recorded by this run. */
   paymentsRecovered: number;
   receiptsRetried: number;
+  /** Emails to the owner about work near or past its due date. */
+  dueAlerts: number;
   uploadsCleared: number;
   eventsPruned: number;
   /** True when the deadline stopped a step before its rows ran out. */
@@ -238,6 +241,71 @@ async function retryReceipts(
   return retried;
 }
 
+/** Internal notes on the order. Each one is also the record that its email was sent. */
+const DUE_SOON_NOTE = "Due date alert for you: less than a day left";
+const PAST_DUE_NOTE = "Due date alert for you: past due";
+
+/**
+ * Tells the owner once when unfinished work is near its due date, and once when
+ * that date passes. Near is within a day, or within half the time from payment to
+ * the due date when that is shorter, so a one day review is not "near" as soon as
+ * it is paid. Work first seen already late gets the second alone.
+ */
+async function alertDueOrders(
+  admin: Client,
+  settings: CommerceSettings,
+  now: Date,
+  clock: Clock,
+): Promise<number> {
+  const { data, error } = await admin
+    .from("orders")
+    .select("*")
+    .in("fulfillment_status", ["queued", "in_progress"])
+    .lt("due_at", new Date(now.getTime() + DAY_MS).toISOString())
+    .order("due_at")
+    .order("id")
+    .limit(100);
+  if (error) throw new Error(error.message);
+  const orders = (data ?? []) as unknown as Order[];
+  if (orders.length === 0) return 0;
+
+  // At most two rows for each order.
+  const { data: notes, error: notesError } = await admin
+    .from("order_events")
+    .select("order_id, title")
+    .in("order_id", orders.map((order) => order.id))
+    .eq("kind", "note")
+    .eq("visible_to_customer", false)
+    .in("title", [DUE_SOON_NOTE, PAST_DUE_NOTE]);
+  if (notesError) throw new Error(notesError.message);
+  const told = new Set((notes ?? []).map((note) => `${note.order_id} ${note.title}`));
+
+  let sent = 0;
+  for (const order of orders) {
+    if (clock.outOfTime()) break;
+    const due = new Date(order.due_at as string).getTime();
+    const late = due < now.getTime();
+    const window = order.paid_at
+      ? Math.min(DAY_MS, (due - new Date(order.paid_at).getTime()) / 2)
+      : DAY_MS;
+    if (!late && due - now.getTime() >= window) continue;
+    const title = late ? PAST_DUE_NOTE : DUE_SOON_NOTE;
+    if (told.has(`${order.id} ${title}`)) continue;
+    // Written before the send: without it the email would repeat every hour.
+    const claimed = await insertEvent(admin, {
+      orderId: order.id,
+      kind: "note",
+      actor: "system",
+      visible: false,
+      title,
+    });
+    if (!claimed) throw new Error("the alert could not be recorded, so it was not sent");
+    await notifyOrderDue(admin, order, settings, late);
+    sent += 1;
+  }
+  return sent;
+}
+
 async function pruneLedger(admin: Client, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - 90 * DAY_MS).toISOString();
   const { count, error } = await admin
@@ -250,7 +318,7 @@ async function pruneLedger(admin: Client, now: Date): Promise<number> {
 
 /**
  * `deadlineMs` is a wall clock instant (Date.now() based, not `now`), after which
- * no per-row loop starts another row. After an email or webhook outage the four
+ * no per-row loop starts another row. After an email or webhook outage the
  * row loops could otherwise queue about 1,500 round trips and 200 outbound calls
  * behind a 60 second function limit, get killed mid-run, and never reach the
  * prune. The next hourly tick picks up where this one stopped: every row is
@@ -290,6 +358,7 @@ export async function runOrderMaintenance(
     // Read after the step above, which is what fills it.
     paymentsRecovered: tally.recovered,
     receiptsRetried: await step("receipts", () => retryReceipts(admin, settings, now, clock)),
+    dueAlerts: await step("due date alerts", () => alertDueOrders(admin, settings, now, clock)),
     uploadsCleared: await step("uploads", () => clearAbandonedUploads(admin, now)),
     eventsPruned: await step("ledger", () => pruneLedger(admin, now)),
     partial: false,

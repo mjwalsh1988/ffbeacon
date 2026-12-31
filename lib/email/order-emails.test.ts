@@ -9,6 +9,7 @@ import {
   buildAdminOrderPlaced,
   buildAdminPaymentReported,
   buildAdminQuestionsAdded,
+  buildAdminRefundFailed,
   renderOrderEmail,
   type OrderEmailTemplate,
 } from "./order-emails";
@@ -543,6 +544,35 @@ describe("membership orders", () => {
       "The member's card renewal is stopped until the dispute closes. Losing it ends the access the order paid for and keeps every membership renewal on the account off.",
     );
     expect(buildAdminDisputeOpened(ORDER, args).text).not.toContain("renewal");
+  });
+
+  it("says a chargeback on the second payment leaves the order and its renewal alone", () => {
+    const args = {
+      amountCents: 4248,
+      reason: null,
+      dueByIso: null,
+      disputeUrl: null,
+      fulfillment: "delivered",
+      secondPayment: true,
+    };
+    const { text } = buildAdminDisputeOpened(member(), args);
+    expect(text).toContain("It is on the second payment for this order.");
+    expect(text).toContain("stays flagged");
+    expect(text).not.toContain("renewal");
+    const settled = member({ duplicate_resolved_at: "2027-10-06T00:00:00Z" });
+    expect(buildAdminDisputeOpened(settled, args).text).not.toContain("stays flagged");
+  });
+
+  it("tells the admin a refund failed, and what the order still says", () => {
+    const args = { amountCents: 4248, reason: "declined", paymentUrl: "u1", secondPayment: false };
+    const notice = buildAdminRefundFailed(member(), args);
+    expect(notice.subject).toBe("[Orders] FFB-100001: a refund of $42.48 failed");
+    expect(notice.text).toContain("Reason: declined.");
+    expect(notice.text).toContain("the member's access is still off");
+    expect(buildAdminRefundFailed(ORDER, args).text).not.toContain("member");
+    expect(buildAdminRefundFailed(ORDER, { ...args, secondPayment: true }).text).toContain(
+      "It was a refund of the second payment for this order.",
+    );
   });
 
   it("gives the admin the plan, its access and its renewal on A2", () => {

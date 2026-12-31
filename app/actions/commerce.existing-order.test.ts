@@ -48,6 +48,10 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
   },
   createOrderResult: h.create,
 }));
+vi.mock("@/lib/commerce/reconcile", () => ({
+  expireStripeOrder: async () => true,
+  reconcileStripeOrder: vi.fn(),
+}));
 vi.mock("@/lib/commerce/products", () => ({
   loadActiveProducts: async () => [{ id: "p", slug: "review", intake_form: "trade-review", price_cents: 1000 }],
   snapshotProduct: vi.fn(),
@@ -148,6 +152,27 @@ describe("an order that cannot be read", () => {
     expect(await cancelOwnOrderAction(ID)).toEqual({
       ok: false,
       message: "We could not load that order. Try again in a moment.",
+    });
+  });
+});
+
+describe("an order another tab placed between the check and the insert", () => {
+  it("sends the reader to it", async () => {
+    h.duplicate = null;
+    h.create.mockImplementation(async () => {
+      h.duplicate = "open";
+      return { ok: false, reason: "failed", message: "We could not place the order." };
+    });
+    expect(await createOrderAction(form)).toEqual(PLAIN);
+  });
+
+  it("keeps the refusal when no order is open", async () => {
+    h.duplicate = null;
+    h.create.mockResolvedValue({ ok: false, reason: "failed", message: "We could not place the order." });
+    expect(await createOrderAction(form)).toEqual({
+      ok: false,
+      code: "refused",
+      message: "We could not place the order.",
     });
   });
 });

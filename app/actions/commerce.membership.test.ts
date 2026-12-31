@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
   check: vi.fn(),
   close: vi.fn(),
   stripe: vi.fn(),
+  eligible: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -45,6 +46,10 @@ vi.mock("@/lib/commerce/orders", async (original) => ({
   readOrderStrict: async () => h.order,
   insertEvent: vi.fn(),
   emailCustomer: vi.fn(),
+}));
+vi.mock("@/lib/commerce/context", () => ({
+  readLeagueRow: async () => ({}),
+  teamReviewRefusal: h.eligible,
 }));
 vi.mock("@/lib/membership/reopen", () => ({ checkMembershipReopen: h.check }));
 
@@ -152,6 +157,41 @@ describe("a card page opened in another tab while this one acts", () => {
     });
     expect(await run()).toMatchObject({ ok: false, message: expect.stringContaining(words) });
     expect(h.db.tables.orders[0]).toMatchObject({ payment_method: "stripe", payment_status: "unpaid" });
+  });
+});
+
+it("does not cancel an order whose payment another tab has just reported", async () => {
+  seed("awaiting_confirmation", { payment_method: "paypal", stripe_session_attempts: 0 });
+  h.db.tables.orders[0].customer_reported_paid_at = "2026-12-30T12:00:00Z";
+  expect(await cancelOwnOrderAction(ORDER_ID)).toEqual({
+    ok: false,
+    message: "We could not cancel that. Refresh and try again.",
+  });
+  expect(h.db.tables.orders[0].payment_status).toBe("awaiting_confirmation");
+});
+
+describe("a review order reopened while another for the same thing is open", () => {
+  it.each([
+    ["trade", { kind: "trade-review", shareId: "s" }, { kind: "trade-review", shareId: "other" }],
+    ["team", { sleeperLeagueId: "9", rosterId: 2 }, { sleeperLeagueId: "9", rosterId: 3 }],
+  ])("goes to the open %s order", async (_name, context, other) => {
+    // Still "unpaid" to this tab, so only the database can refuse it.
+    seed("unpaid", { product_id: "p", context });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.stripe.mockImplementation(async () => {
+      const open = { user_id: "u", product_id: "p", payment_status: "unpaid" };
+      h.db.tables.orders[0].payment_status = "expired";
+      h.db.tables.orders.push(
+        { ...open, id: "not-this", context: other },
+        { ...open, id: "open", context },
+      );
+      return { kind: "already-open" };
+    });
+    h.eligible.mockResolvedValue(null);
+    expect(await startStripeCheckoutAction(ORDER_ID)).toEqual({
+      ok: true,
+      redirect: "/my-beacon/orders/open",
+    });
   });
 });
 

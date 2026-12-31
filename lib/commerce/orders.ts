@@ -45,6 +45,7 @@ import { revokePeriodForOrder } from "@/lib/membership/grants";
 import { loadMembershipSettings } from "@/lib/membership/settings";
 import { COUPON_NOT_VALID } from "./coupons";
 import { lookupCustomers, lookupCustomersStrict } from "./customers";
+import { recordEarlierRefund, type EarlierRefund } from "./earlier-refund";
 import { notifyOrderPaid } from "./notify";
 import type {
   DisputeStatus,
@@ -196,6 +197,8 @@ export type CreateOrderArgs = {
   createdActor: EventActor;
   createdActorUserId?: string | null;
   createdTitle: string;
+  /** A note to the customer, kept on the `created` event for the receipt. */
+  createdNote?: string;
   /** Set for a membership renewal; unique per invoice. */
   stripeInvoiceId?: string;
   subscriptionId?: string;
@@ -273,6 +276,7 @@ export async function createOrderResult(
       method: args.paymentMethod,
       listPriceCents: args.listPriceCents,
       discountCents: args.discountCents,
+      ...(args.createdNote ? { note: args.createdNote } : {}),
     },
   });
   if (args.couponCode) {
@@ -974,7 +978,8 @@ export async function sendReceipt(
   if (!order) return null;
 
   const template = receiptTemplate(order);
-  // E13 carries the admin's note. A retry has only what the first attempt recorded.
+  // E13 carries the admin's note. A retry has what an earlier attempt recorded, or
+  // what was saved with the order when no attempt got that far.
   let receiptExtra = extra;
   if (template === "E13" && !extra.note) {
     const { data: last } = await admin
@@ -983,10 +988,22 @@ export async function sendReceipt(
       .eq("order_id", order.id)
       .eq("kind", "email_sent")
       .eq("data->>template", "E13")
+      .not("data->extra->>note", "is", null)
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    receiptExtra = (last?.data as { extra?: OrderEmailExtra } | null)?.extra ?? extra;
+    let note = (last?.data as { extra?: OrderEmailExtra } | null)?.extra?.note;
+    if (!note) {
+      const { data: created } = await admin
+        .from("order_events")
+        .select("data")
+        .eq("order_id", order.id)
+        .eq("kind", "created")
+        .limit(1)
+        .maybeSingle();
+      note = (created?.data as { note?: string } | null)?.note;
+    }
+    if (note) receiptExtra = { ...extra, note };
   }
   const result = await emailCustomer(admin, order, template, receiptExtra);
   const now = new Date().toISOString();
@@ -1039,7 +1056,12 @@ export type MarkPaidArgs = {
 };
 
 export type MarkPaidResult =
-  | { won: true; followUp: () => Promise<void> }
+  | {
+      won: true;
+      followUp: () => Promise<void>;
+      /** Stripe did not say whether the payment was already refunded. */
+      refundUnread?: true;
+    }
   | { won: false; error: string | null };
 
 /**
@@ -1073,6 +1095,10 @@ async function noteBlockedPayment(
  * The one path to paid: the RPC, then the `paid` event. `followUp` sends the
  * receipt and the admin notice, and the caller runs it inside `after()` so neither
  * Stripe nor a reader waits on an email.
+ *
+ * A first card payment may already have been refunded, so Stripe is asked before a
+ * membership is given its access and renewal. A renewal asks for itself
+ * (lib/membership/renewals.ts). A failed answer never undoes the payment.
  */
 export async function markPaidIfWon(
   admin: Client,
@@ -1110,8 +1136,19 @@ export async function markPaidIfWon(
     title: args.title,
     data: { via: args.via },
   });
-  if (args.paidVia === "stripe-webhook" || args.paidVia === "stripe-reconcile") {
-    await noteBlockedPayment(admin, order);
+  const byCard = args.paidVia === "stripe-webhook" || args.paidVia === "stripe-reconcile";
+  if (byCard) await noteBlockedPayment(admin, order);
+
+  let refund: EarlierRefund | null = null;
+  let refundUnread = false;
+  const isRenewal = order.context?.kind === "membership" && order.context.renewal;
+  if (byCard && args.paymentIntentId && !isRenewal) {
+    try {
+      refund = await recordEarlierRefund(admin, await readOrderStrict(admin, order.id));
+    } catch (err) {
+      console.error("[orders] earlier refund not checked", order.id, err instanceof Error ? err.message : err);
+      refundUnread = true;
+    }
   }
 
   // The access is granted before this returns, so the page the buyer lands on
@@ -1125,11 +1162,15 @@ export async function markPaidIfWon(
 
   return {
     won: true,
+    ...(refundUnread ? { refundUnread: true as const } : {}),
     followUp: async () => {
+      // All of it went back already, so only the refund is announced.
+      if (refund?.full) return refund.email();
       await sendReceipt(admin, order.id, args.receiptExtra);
       // Only the call that made the code emails it, so the hourly repair never repeats it.
       if (membership?.perkCode?.created) await sendPerkCodeEmail(admin, order.id, membership.perkCode);
       await notifyOrderPaid(admin, order.id, settings);
+      await refund?.email();
     },
   };
 }
@@ -1203,6 +1244,26 @@ function countedDisputes(order: Pick<Order, "metadata">): string[] {
   return Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : [];
 }
 
+/**
+ * Beside that list: the cents of `refunded_cents` that lost chargebacks added. Stripe's
+ * refund totals leave them out. An order from before this was kept has none, read as zero.
+ */
+const CHARGEBACK_CENTS = "chargeback_cents";
+
+function chargebackCents(order: Pick<Order, "metadata">): number {
+  const cents = (order.metadata as Record<string, unknown> | null | undefined)?.[CHARGEBACK_CENTS];
+  return typeof cents === "number" && cents > 0 ? cents : 0;
+}
+
+/** What Stripe's running total of refunds adds to the order. Zero or less is nothing new. */
+export function newRefundCents(
+  order: Pick<Order, "amount_cents" | "refunded_cents" | "metadata">,
+  stripeRefundedCents: number,
+): number {
+  const total = Math.min(stripeRefundedCents + chargebackCents(order), order.amount_cents);
+  return total - order.refunded_cents;
+}
+
 export type RecordRefundResult =
   | { applied: false; error: string | null; counted?: true }
   | { applied: true; deltaCents: number; totalCents: number; full: boolean };
@@ -1252,6 +1313,8 @@ export async function recordRefund(
             metadata: {
               ...((order.metadata as Record<string, Json> | null | undefined) ?? {}),
               [COUNTED_DISPUTES]: [...counted, args.disputeId],
+              // What was applied, which can be less than the chargeback itself.
+              [CHARGEBACK_CENTS]: chargebackCents(order) + decision.deltaCents,
             },
           }
         : {}),

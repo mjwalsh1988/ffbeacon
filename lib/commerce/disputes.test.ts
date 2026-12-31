@@ -167,11 +167,15 @@ describe("disputeOutcome", () => {
     expect(closed("lost")).toEqual({ dispute_id: "dp_1", dispute_status: "lost" });
   });
 
-  it("stamps duplicate_resolved_at for a dispute on the duplicate payment", () => {
-    const outcome = disputeOutcome("charge.dispute.created", DISPUTE, "duplicate", NOW, OPENABLE);
-    expect(outcome.columns).toEqual({ duplicate_resolved_at: NOW });
-    expect(outcome.notify).toBeNull();
-    expect(outcome.refundCents).toBe(0);
+  it("tells the admin of one on the duplicate payment and settles nothing", () => {
+    const on = (type: Parameters<typeof disputeOutcome>[0], status?: string) =>
+      disputeOutcome(type, { ...DISPUTE, status }, "duplicate", NOW, OPENABLE);
+    expect(on("charge.dispute.created").notify).toBe("opened");
+    expect(on("charge.dispute.closed", "lost").notify).toBe("closed");
+    expect(on("charge.dispute.funds_withdrawn").notify).toBeNull();
+    for (const outcome of [on("charge.dispute.created"), on("charge.dispute.closed", "lost")]) {
+      expect(outcome).toMatchObject({ columns: {}, refundCents: 0, event: { kind: "note" } });
+    }
   });
 });
 

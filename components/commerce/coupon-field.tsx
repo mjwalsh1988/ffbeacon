@@ -46,9 +46,7 @@ export function CouponField({
           discountCents: result.discountCents,
           amountCents: result.amountCents,
         });
-        setMessage(
-          `${result.code} applied: ${formatMoney(result.discountCents)} off. New total ${formatMoney(result.amountCents)}.`,
-        );
+        setMessage("");
       } else {
         onApply(null);
         setMessage(result.message);
@@ -61,6 +59,11 @@ export function CouponField({
     setCode("");
     setMessage("Code removed.");
   };
+
+  // Read from the applied code, so it goes when the form drops the code itself.
+  const appliedLine = applied
+    ? `${applied.code} applied: ${formatMoney(applied.discountCents)} off. New total ${formatMoney(applied.amountCents)}.`
+    : "";
 
   return (
     <details className="border-t border-line py-4">
@@ -97,7 +100,7 @@ export function CouponField({
           )}
         </div>
         <p role="status" className="mt-2 min-h-5 text-sm text-ink-muted">
-          {message}
+          {message || appliedLine}
         </p>
       </div>
     </details>

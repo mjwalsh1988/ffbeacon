@@ -325,7 +325,14 @@ export async function createOrderAction(raw: unknown): Promise<CreateOrderResult
     createdActor: "system",
     createdTitle: "Order placed",
   });
-  if (!created.ok) return refused(created.message);
+  if (!created.ok) {
+    // Another tab placed the same order since the check above, and an index
+    // allows one open order for a subject: go to that one.
+    const raced = await openOrder().catch(() => null);
+    if (!raced) return refused(created.message);
+    const asked = { couponCode: coupon?.code ?? null, amountCents: price.amountCents, method: paymentMethod };
+    return { ok: true, redirect: await openOrderPath(raced, asked) };
+  }
   const { order } = created;
   await saveOrderBlueprintView(admin, order.id, blueprintView);
   if (input.kind === "team-review" && league) await saveOrderChoices(admin, order.id, league, input.rosterId);
@@ -465,7 +472,8 @@ export type ActionResult = { ok: true; redirect?: string } | { ok: false; messag
 
 /**
  * Reopening an expired order is a new purchase in all but name: it released its
- * place and its code when it expired, so the door and the code are checked again.
+ * place and its code when it expired, so the door, the code and the price are
+ * checked again. A changed price or discount is refused, never charged as it was.
  */
 async function reopenRefusal(order: Order, userId: string): Promise<string | null> {
   // A membership has its own check, in checkPayable.
@@ -475,17 +483,10 @@ async function reopenRefusal(order: Order, userId: string): Promise<string | nul
   if (isPastCardDeadline(order, new Date())) {
     return `This order is more than 24 hours old, so it can no longer be paid. Start a new order from ${reorderPlace(order.context)}.`;
   }
-  // An unpaid order past its time no longer holds a place, so paying it late is
-  // counted against the account's limit like a reopened one.
-  const lapsed =
-    order.payment_status === "unpaid" &&
-    order.expires_at != null &&
-    Date.parse(order.expires_at) <= Date.now();
-  if (order.payment_status !== "expired" && !lapsed) return null;
+  if (order.payment_status !== "expired") return null;
   const admin = createAdminClient();
   const full = await unpaidLimitRefusal(admin, userId);
   if (full) return full;
-  if (lapsed) return null;
   const settings = await loadCommerceSettings(admin, { forSale: true });
   if (!settings.storefront.enabled) return "Reviews are not on sale right now.";
   const open = await countOpenOrders(admin, settings);
@@ -495,10 +496,17 @@ async function reopenRefusal(order: Order, userId: string): Promise<string | nul
   const products = await loadActiveProducts(admin);
   const product = products.find((p) => p.id === order.product_id);
   if (!product) return "That review is no longer offered.";
+  const again = `Start a new order from ${reorderPlace(order.context)}.`;
+  let discountCents = 0;
   if (order.coupon_code) {
     const coupon = await resolveCoupon(admin, order.coupon_code, product, userId);
-    if (!coupon.ok) return `${coupon.message} Start a new order from ${reorderPlace(order.context)}.`;
-    return includedReviewRefusal(admin, coupon.coupon, userId);
+    if (!coupon.ok) return `${coupon.message} ${again}`;
+    const held = await includedReviewRefusal(admin, coupon.coupon, userId);
+    if (held) return held;
+    discountCents = coupon.discountCents;
+  }
+  if (product.price_cents !== order.list_price_cents || discountCents !== order.discount_cents) {
+    return `The price of this order has changed. ${again}`;
   }
   return null;
 }
@@ -573,15 +581,27 @@ function rewriteColumns(rewrite: MembershipRewrite) {
 }
 
 /**
- * An account holds one open membership order (a unique index), so reopening a
- * second one fails: send the reader to the one that is open. Null for any other
- * failure.
+ * An account holds one open membership order, and one open review order for each
+ * subject (unique indexes), so reopening a second one fails: send the reader to
+ * the one that is open. Null for any other failure.
  */
-async function openMembershipInstead(
+async function openOrderInstead(
   error: { code?: string } | null,
+  order: Order,
   userId: string,
 ): Promise<ActionResult | null> {
   if (error?.code !== "23505") return null;
+  const { context } = order;
+  if (!isMembershipContext(context)) {
+    if (!order.product_id) return null;
+    const contextKeys: Record<string, string> =
+      context.kind === "trade-review"
+        ? { shareId: context.shareId }
+        : { sleeperLeagueId: context.sleeperLeagueId, rosterId: String(context.rosterId) };
+    const args = { userId, productId: order.product_id, contextKeys };
+    const id = await findOpenDuplicate(createAdminClient(), args).catch(() => null);
+    return id ? { ok: true, redirect: orderPath(id) } : null;
+  }
   const { data } = await createAdminClient()
     .from("orders")
     .select("id")
@@ -618,10 +638,17 @@ async function answerFromSession(order: Order): Promise<ActionResult | null> {
 /**
  * An unpaid order past its day is closed first, so the rest treats it as any
  * expired order. A membership is priced again with its code checked, and is out
- * of the way of a new purchase when the price has moved. A review is refused.
+ * of the way of a new purchase when the price has moved. A review past the day is
+ * refused. A review whose payment page has run out, and that the hourly job has
+ * not closed yet, is closed here too, so it is checked like any expired one.
  */
 async function closeIfTooOld(order: Order): Promise<Order | ActionResult> {
-  if (order.payment_status !== "unpaid" || !isPastCardDeadline(order, new Date())) return order;
+  if (order.payment_status !== "unpaid") return order;
+  const lapsed =
+    !isMembershipContext(order.context) &&
+    order.expires_at != null &&
+    Date.parse(order.expires_at) <= Date.now();
+  if (!lapsed && !isPastCardDeadline(order, new Date())) return order;
   return closeUnpaid(order);
 }
 
@@ -699,7 +726,7 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
       .select("*")
       .maybeSingle();
     if (error || !data) {
-      return (await openMembershipInstead(error, owned.userId)) ?? { ok: false, message: OPEN_FAILED };
+      return (await openOrderInstead(error, order, owned.userId)) ?? { ok: false, message: OPEN_FAILED };
     }
     payable = data as unknown as Order;
   }
@@ -714,6 +741,13 @@ export async function startStripeCheckoutAction(orderId: unknown): Promise<Actio
       return { ok: false, message: SETTLING };
     case "reset-failed":
       return { ok: false, message: RESET_FAILED };
+    case "already-open":
+      return (
+        (await openOrderInstead({ code: "23505" }, order, owned.userId)) ?? {
+          ok: false,
+          message: OPEN_FAILED,
+        }
+      );
     case "failed":
       return { ok: false, message: OPEN_FAILED };
   }
@@ -793,7 +827,7 @@ export async function switchPaymentMethodAction(
     .maybeSingle();
   if (error || !data) {
     return (
-      (await openMembershipInstead(error, owned.userId)) ?? {
+      (await openOrderInstead(error, order, owned.userId)) ?? {
         ok: false,
         message: "We could not switch that. Refresh and try again.",
       }
@@ -860,6 +894,8 @@ export async function cancelOwnOrderAction(orderId: unknown): Promise<ActionResu
     .eq("id", order.id)
     // As for a switch: a card page opened since the read is not canceled under.
     .eq("stripe_session_attempts", order.stripe_session_attempts)
+    // Nor is a payment reported since the read: that order waits for the admin.
+    .is("customer_reported_paid_at", null)
     .in("payment_status", ["unpaid", "awaiting_confirmation", "expired"])
     .select("id")
     .maybeSingle();
