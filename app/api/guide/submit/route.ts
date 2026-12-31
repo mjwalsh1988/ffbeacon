@@ -27,8 +27,8 @@ import { suspendedJson } from "@/lib/account-tracking/reader-access";
  *      database call, after a cap on the declared body size.
  * On success it queues the row and fires two emails (team always; asker only when
  * they provided an address, and only a few a day to any one address). Email
- * failures never fail the request: the queue is
- * the source of truth.
+ * failures never fail the request: the queue is the source of truth, and the
+ * admin overview counts what is waiting in it.
  */
 
 export const runtime = "nodejs";
@@ -240,18 +240,30 @@ export async function POST(req: Request) {
 
   after(async () => {
     const adminMail = buildAdminNotificationEmail({ ...emailData, reviewUrl });
-    const tasks: Promise<unknown>[] = [
-      sendEmail({
-        to: ADMIN_EMAIL,
-        subject: isQuestion
-          ? `New Signal question from ${v.value.name}`
-          : `New contact message from ${v.value.name}`,
-        html: adminMail.html,
-        text: adminMail.text,
-        // Let the team reply straight to the asker when an address was given.
-        replyTo: v.value.email ?? undefined,
-      }),
-    ];
+    const notice = {
+      to: ADMIN_EMAIL,
+      subject: isQuestion
+        ? `New Signal question from ${v.value.name}`
+        : `New contact message from ${v.value.name}`,
+      html: adminMail.html,
+      text: adminMail.text,
+    };
+    const notifyTeam = async () => {
+      // Let the team reply straight to the asker when an address was given.
+      const sent = await sendEmail({ ...notice, replyTo: v.value.email ?? undefined });
+      // The typed address can be what the provider refused. A refusal (4xx) sent
+      // nothing, so one more try without it cannot make a second copy. A timeout
+      // or a server error might have been accepted, so neither is retried.
+      if (
+        v.value.email &&
+        !sent.ok &&
+        !sent.skipped &&
+        /^Resend error 4\d\d$/.test(sent.error)
+      ) {
+        await sendEmail(notice);
+      }
+    };
+    const tasks: Promise<unknown>[] = [notifyTeam()];
 
     // A refusal or a failed key skips only the confirmation, never the row or
     // the team's notice. The ledger holds a keyed hash, not the address.

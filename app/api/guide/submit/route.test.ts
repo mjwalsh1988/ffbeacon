@@ -153,6 +153,31 @@ describe("POST /api/guide/submit confirmation", () => {
   });
 });
 
+describe("POST /api/guide/submit team notice", () => {
+  const run = async (first: unknown) => {
+    m.email = "reader@example.com";
+    m.claim.mockResolvedValue(false);
+    m.send.mockResolvedValueOnce(first).mockResolvedValue({ ok: true, id: null });
+    await POST(req());
+    await m.after.mock.calls[0][0]();
+    return m.send.mock.calls.map(([mail]) => (mail as { replyTo?: string }).replyTo);
+  };
+
+  it("tries once more without the reply address when it is refused", async () => {
+    const sent = await run({ ok: false, skipped: false, error: "Resend error 422" });
+    expect(sent).toEqual(["reader@example.com", undefined]);
+  });
+
+  it.each([
+    ["delivered", { ok: true, id: "1" }],
+    ["timed out", { ok: false, skipped: false, error: "send failed" }],
+    ["failed at the provider", { ok: false, skipped: false, error: "Resend error 500" }],
+    ["not configured", { ok: false, skipped: true }],
+  ])("sends once when the first was %s", async (_name, first) => {
+    expect(await run(first)).toHaveLength(1);
+  });
+});
+
 describe("POST /api/guide/submit form kind", () => {
   const send = (body: object) =>
     POST(

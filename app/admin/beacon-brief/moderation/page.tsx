@@ -6,6 +6,7 @@ import { BeaconBriefPageShell } from "@/components/admin/beacon-brief-page-shell
 import {
   ModerationManager,
   type IngestedPost,
+  type LinkedRelay,
   type ModerationItem,
   type TeamOption,
 } from "@/components/admin/beacon-brief/moderation-manager";
@@ -95,24 +96,28 @@ export default async function BeaconBriefModerationPage() {
     for (const e of editionRows ?? []) editionIdByArticle.set(e.article_id, e.id);
   }
 
-  // A name is linked to its post's Relay, and a held Relay stays hidden after
-  // the choice, so each row says which case it is.
-  const matchIngestionIds = [
+  // A name or a deletion item is about its post's Relay. Each row names it, and
+  // says when a held Relay stays hidden after the choice.
+  const relayIngestionIds = [
     ...new Set(
       (data ?? []).flatMap((m) =>
-        (m.type === "player_match" || m.type === "team_match") && m.ingestion_id ? [m.ingestion_id] : [],
+        (m.type === "player_match" || m.type === "team_match" || m.type === "deletion") && m.ingestion_id
+          ? [m.ingestion_id]
+          : [],
       ),
     ),
   ];
-  const relayStatusByIngestion = new Map<string, string>();
+  const relayByIngestion = new Map<string, LinkedRelay>();
   let relaysRead = true;
-  for (let i = 0; i < matchIngestionIds.length; i += 200) {
+  for (let i = 0; i < relayIngestionIds.length; i += 200) {
     const { data: relayRows, error } = await admin
       .from("relays")
-      .select("ingestion_id, status")
-      .in("ingestion_id", matchIngestionIds.slice(i, i + 200));
+      .select("ingestion_id, status, headline, slug")
+      .in("ingestion_id", relayIngestionIds.slice(i, i + 200));
     if (error) relaysRead = false;
-    for (const r of relayRows ?? []) relayStatusByIngestion.set(r.ingestion_id, r.status);
+    for (const r of relayRows ?? []) {
+      relayByIngestion.set(r.ingestion_id, { headline: r.headline, slug: r.slug, status: r.status });
+    }
   }
 
   const items: ModerationItem[] = (data ?? []).map((m) => {
@@ -141,7 +146,8 @@ export default async function BeaconBriefModerationPage() {
         articleSlug,
         articleReady: Boolean(m.article_id),
         relayStatus:
-          relayStatusByIngestion.get(m.ingestion_id ?? "") ?? (relaysRead ? null : "unknown"),
+          relayByIngestion.get(m.ingestion_id ?? "")?.status ?? (relaysRead ? null : "unknown"),
+        relay: relayByIngestion.get(m.ingestion_id ?? "") ?? null,
         post,
       };
     }
@@ -183,6 +189,8 @@ export default async function BeaconBriefModerationPage() {
       created_at: m.created_at,
       articleTitle,
       articleSlug,
+      relay: relayByIngestion.get(m.ingestion_id ?? "") ?? null,
+      relayUnread: !relaysRead && !relayByIngestion.has(m.ingestion_id ?? ""),
       detail: detail?.source_external_id
         ? `source post ${detail.source_external_id}`
         : "",

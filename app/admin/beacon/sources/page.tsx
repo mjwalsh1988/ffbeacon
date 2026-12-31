@@ -6,6 +6,9 @@ import { BeaconPageShell } from "@/components/admin/beacon-page-shell";
 import { SourcesManager, type ManagedSource } from "@/components/admin/sources-manager";
 import { FormatNamesEditor, type FormatNameRow } from "@/components/admin/format-names-editor";
 
+/** The recompute button on this page runs for as long as the nightly route may. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Sources" };
 export const dynamic = "force-dynamic";
 
@@ -16,7 +19,8 @@ export default async function BeaconSourcesPage() {
     admin
       .from("source_registry")
       .select("slug, display_name, is_active, is_default, priority")
-      .order("priority"),
+      .order("priority")
+      .order("slug"),
     admin
       .from("format_configs")
       .select("id, slug, display_name, display_order")

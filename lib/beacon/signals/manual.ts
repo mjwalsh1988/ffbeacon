@@ -14,6 +14,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../database.types";
 import type { OverrideInput } from "../engine";
+import { fetchAllRows } from "../../supabase/fetch-all";
 
 export interface ManualSignalRow {
   id: string;
@@ -36,15 +37,20 @@ export async function loadManualSignals(
   nowMs: number,
 ): Promise<ManualSignalRow[]> {
   const nowIso = new Date(nowMs).toISOString();
-  const { data, error } = await supabase
-    .from("beacon_manual_signals")
-    .select(
-      "id, target, player_id, pick_season, pick_round, pick_position, format_config_id, adjustment_type, magnitude, silent, decay_days, created_at, expires_at, is_active",
-    )
-    .eq("is_active", true)
-    .or(`expires_at.is.null,expires_at.gt.${nowIso}`);
-  if (error) throw error;
-  return (data ?? []).map((r) => ({
+  // Oldest first: the last "set_value" wins, so the order decides the value.
+  const data = await fetchAllRows("manual signals", (from, to) =>
+    supabase
+      .from("beacon_manual_signals")
+      .select(
+        "id, target, player_id, pick_season, pick_round, pick_position, format_config_id, adjustment_type, magnitude, silent, decay_days, created_at, expires_at, is_active",
+      )
+      .eq("is_active", true)
+      .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+  return data.map((r) => ({
     id: r.id,
     target: r.target,
     playerId: r.player_id,

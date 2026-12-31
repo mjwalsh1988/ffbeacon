@@ -13,7 +13,16 @@ import { FLOORED_MIN_ROWS, FLOORED_SHARE_LIMIT, SKILL_POSITIONS } from "./floor-
 /** The narrowest live band is K and DEF on a dynasty board, 0 to 250. */
 export const MIN_BAND_WIDTH = 250;
 
+/** The positions that have value bands. */
+export const BAND_POSITIONS: ReadonlySet<string> = new Set(["QB", "RB", "WR", "TE", "K", "DEF"]);
+/** The top of the site's value scale. */
+export const MAX_BAND_VALUE = 10_000;
+
 export function bandShapeError(floor: number, ceiling: number): string | null {
+  const onScale = (n: number) => Number.isInteger(n) && n >= 0 && n <= MAX_BAND_VALUE;
+  if (!onScale(floor) || !onScale(ceiling)) {
+    return `The floor and the ceiling must be whole numbers from 0 to ${MAX_BAND_VALUE}.`;
+  }
   if (ceiling <= floor) return "The ceiling must be higher than the floor.";
   if (ceiling - floor < MIN_BAND_WIDTH) {
     return `The ceiling must be at least ${MIN_BAND_WIDTH} above the floor. In a narrower band, players end up with the same value.`;

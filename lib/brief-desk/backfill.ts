@@ -230,6 +230,19 @@ export async function applyBackfill(
     return { ok: false, error: "This redo is for a different week than the live edition it names." };
   }
 
+  // The originally published draft is kept on the edition row, which only the
+  // server can read. A published article row is public in every column. The
+  // column is newer than lib/database.types.ts (migration 0449).
+  const { data: keptRow, error: keptError } = await (admin as unknown as SupabaseClient)
+    .from("brief_editions")
+    .select("pre_backfill_payload")
+    .eq("id", targetEdition.id)
+    .maybeSingle();
+  if (keptError) {
+    return { ok: false, error: `Could not read the kept copy of the original edition, so nothing was replaced: ${keptError.message}` };
+  }
+  const kept = (keptRow as { pre_backfill_payload?: unknown } | null)?.pre_backfill_payload ?? null;
+
   const missingError = unacknowledgedMissing(redo.validation_report, input.acknowledgedMissing);
   if (missingError) return { ok: false, error: missingError };
 
@@ -250,7 +263,7 @@ export async function applyBackfill(
   const release = () => admin.from("articles").update({ status: "draft" }).eq("id", redoArticle.id);
 
   // Keep what was live. The revision holds the old text; the payload the page
-  // actually renders from is kept on the article the FIRST time a backfill
+  // actually renders from is kept on the edition row the FIRST time a backfill
   // replaces it, so the originally published edition can always be rebuilt.
   const revisionNumber = async () => {
     const { data: last } = await admin
@@ -281,7 +294,9 @@ export async function applyBackfill(
   const { backfill_of: _ignored, ...metadata } = (redoArticle.metadata ?? {}) as Record<string, unknown>;
   void _ignored;
   const now = new Date().toISOString();
-  metadata.pre_backfill_payload = liveMeta.pre_backfill_payload ?? { replaced_at: now, draft_payload: targetEdition.draft_payload };
+  // A copy an earlier backfill left on the article moves with this write.
+  const original = kept ?? liveMeta.pre_backfill_payload ?? { replaced_at: now, draft_payload: targetEdition.draft_payload };
+  delete metadata.pre_backfill_payload;
   const contentMd = assembleContentMd(draft);
 
   const written = await writeEditionPair(admin, {
@@ -294,8 +309,10 @@ export async function applyBackfill(
       relay_count: redo.relay_count,
       reviewed_by: input.reviewedBy,
       reviewed_at: now,
+      ...({ pre_backfill_payload: original } as object),
     },
     previousEdition: {
+      ...({ pre_backfill_payload: kept } as object),
       draft_payload: targetEdition.draft_payload,
       research_log: targetEdition.research_log,
       validation_report: targetEdition.validation_report,

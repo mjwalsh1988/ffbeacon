@@ -6,6 +6,7 @@ import {
   applyBriefBackfill,
   approveBriefEdition,
   archiveBriefEdition,
+  postBriefEditionToDiscord,
   rejectBriefEdition,
   saveEditionReviewTicks,
   saveEditionText,
@@ -49,7 +50,7 @@ type RunFn = (
 
 const DISCORD_RESULT = {
   queued: " The Discord post is queued.",
-  off: " The Discord post was not queued because Discord posting is off in Settings.",
+  off: " The Discord post was not queued because Discord posting is switched off. Both Discord switches must be on: one in Beacon Brief settings and one in Brief desk settings.",
 };
 
 const btnClass =
@@ -509,7 +510,10 @@ export function EditionReview({
   reviewerNotes,
   discordDefault,
   backfillOf = null,
+  discordPost = null,
 }: {
+  /** Set for a published edition: whether its Discord post went out or is waiting. */
+  discordPost?: { postedAt: string | null; pending: boolean | null } | null;
   /** Set when this edition is a backfill redo: the live edition it replaces. */
   backfillOf?: { slug: string } | null;
   editionId: string;
@@ -981,7 +985,7 @@ export function EditionReview({
             <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink">
               <input type="checkbox" className={checkClass} checked={postToDiscord} onChange={(e) => setPostToDiscord(e.target.checked)} />
               Post to Discord with an everyone mention and the link
-              {discordDefault ? "" : " (Discord posting is off in Settings, so no post will be queued)"}
+              {discordDefault ? "" : " (Discord posting is switched off, so no post will be queued. Both Discord switches must be on: one in Beacon Brief settings and one in Brief desk settings)"}
             </label>
             <p className="text-sm text-ink-muted">
               Approving publishes this edition under the byline &quot;By Michael Walsh, founder of FF Beacon&quot;. It means you have read the draft and stand behind it as the author. There is no bulk approve.
@@ -1116,6 +1120,38 @@ export function EditionReview({
                 </div>
               </div>
             ) : null}
+          </div>
+        ) : null}
+
+        {status === "published" && discordPost ? (
+          <div className="space-y-3 border-t border-line-soft pt-4">
+            <h3 className="text-sm font-semibold text-ink">Discord</h3>
+            {discordPost.postedAt ? (
+              <p className="text-sm text-ink-muted">
+                The Discord post for this edition went out {formatEastern(discordPost.postedAt)}. A send that Discord did not confirm is listed on the Moderation page.
+              </p>
+            ) : discordPost.pending === null ? (
+              <p className="text-sm text-signal-danger">The Discord queue could not be read. Reload the page to try again.</p>
+            ) : discordPost.pending ? (
+              <p className="text-sm text-ink-muted">A Discord post for this edition is waiting to be sent.</p>
+            ) : !discordDefault ? (
+              <p className="text-sm text-ink-muted">This edition has not been posted to Discord. Discord posting is switched off. Both Discord switches must be on: one in Beacon Brief settings and one in Brief desk settings.</p>
+            ) : (
+              <>
+                <p id={`${ids}-discord-note`} className="text-sm text-ink-muted">
+                  This edition has not been posted to Discord. The post has an everyone mention and the link.
+                </p>
+                <button
+                  type="button"
+                  className={btnClass}
+                  disabled={pending}
+                  aria-describedby={`${ids}-discord-note`}
+                  onClick={() => run(() => postBriefEditionToDiscord(editionId), "Done.")}
+                >
+                  Post to Discord
+                </button>
+              </>
+            )}
           </div>
         ) : null}
 

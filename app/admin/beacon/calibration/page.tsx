@@ -13,6 +13,9 @@ import { expectedSourcesFor, referenceAgeDays } from "@/lib/beacon/reference";
 import { isDerivedFormat } from "@/lib/beacon/derived-formats";
 import { formatEastern, formatRelative } from "@/lib/datetime";
 
+/** The recompute button on this page runs for as long as the nightly route may. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Calibration" };
 export const dynamic = "force-dynamic";
 

@@ -6,6 +6,9 @@ import { BeaconPageShell } from "@/components/admin/beacon-page-shell";
 import { SettingField, type SettingRow } from "@/components/admin/setting-field";
 import { AiModelField } from "@/components/admin/ai-model-field";
 
+/** The recompute button on this page runs for as long as the nightly route may. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
 

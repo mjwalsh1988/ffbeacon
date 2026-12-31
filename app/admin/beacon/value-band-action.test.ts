@@ -28,8 +28,17 @@ describe("upsertValueBand", () => {
     ["1", "10"],
     ["-1", "0"],
     ["0", "249"],
+    ["0.5", "10000"],
+    ["0", "10001"],
+    ["0", "1e9"],
   ])("refuses floor %j and ceiling %j", async (floor, ceiling) => {
     expect((await save(floor, ceiling)).ok).toBe(false);
+    expect(db.log).toEqual([]);
+  });
+
+  it("refuses a position that has no band", async () => {
+    const result = await upsertValueBand({ position: "XX", formatConfigId: null, floor: "0", ceiling: "10000" });
+    expect(result.ok).toBe(false);
     expect(db.log).toEqual([]);
   });
 

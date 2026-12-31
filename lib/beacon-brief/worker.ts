@@ -23,6 +23,7 @@ import { clearBriefArticleCache } from "./article-cache";
 import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
+import { isDiscordWebhookUrl } from "@/lib/discord-webhook-url";
 import type { JsonColumn } from "@/lib/json-column";
 import { submitIndexNow } from "@/lib/indexnow";
 import { SITE } from "@/lib/site";
@@ -646,7 +647,13 @@ async function activeWebhookUrl(
     .eq("id", settings.webhookId)
     .maybeSingle();
   if (error) throw new Error(`Discord webhook could not be read: ${error.message}`);
-  return data && data.is_active ? data.url : null;
+  if (!data || !data.is_active) return null;
+  const url = data.url.trim();
+  if (!isDiscordWebhookUrl(url)) {
+    console.error("[beacon-brief] a stored webhook url failed validation; refusing to fetch it");
+    return null;
+  }
+  return url;
 }
 
 /** Mark a job done. */

@@ -71,7 +71,9 @@ function fakeAdmin() {
       filter: () => q,
       limit: () => q,
       maybeSingle: async () => run(),
-      then: (resolve: (v: unknown) => unknown) => resolve(run()),
+      // No other edition closes in this period.
+      then: (resolve: (v: unknown) => unknown) =>
+        resolve(table === "brief_editions" && op === "select" ? { data: [], error: null } : run()),
     };
     return q;
   };
@@ -131,6 +133,17 @@ describe("approveEdition with a retracted Relay", () => {
     state.cleanReads = 9;
     const res = await approveEdition(fakeAdmin(), { ...input, postToDiscord: true });
     expect(res).toMatchObject({ ok: true, discord });
+  });
+
+  it("reports the post as off when the Beacon Brief main switch is off", async () => {
+    state.settings = [
+      { key: "bd_discord_briefs_enabled", value: true },
+      { key: "bb_discord_enabled", value: false },
+    ];
+    state.cleanReads = 9;
+    const res = await approveEdition(fakeAdmin(), { ...input, postToDiscord: true });
+    expect(res).toMatchObject({ ok: true, discord: "off" });
+    expect(state.writes.some((w) => JSON.stringify(w).includes("discord_post"))).toBe(false);
   });
 
   it("writes nothing when the Relays cannot be read", async () => {

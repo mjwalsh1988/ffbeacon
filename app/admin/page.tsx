@@ -79,6 +79,7 @@ export default async function AdminOverviewPage({
     recentLeagues,
     freshness,
     donations,
+    waitingSubmissions,
   ] = await Promise.all([
     admin.from("players").select("id", { count: "exact", head: true }),
     admin.from("leagues").select("id", { count: "exact", head: true }),
@@ -118,6 +119,12 @@ export default async function AdminOverviewPage({
     // dimension went three months without an update.
     checkDataFreshness(admin),
     loadDonationHealth(admin),
+    // The new-message email is tried once or twice and can still fail, so the
+    // overview counts what is waiting.
+    admin
+      .from("guide_question_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
   ]);
 
   // Latest run per job, one lookup per job name (see comment above).
@@ -234,6 +241,9 @@ export default async function AdminOverviewPage({
   return (
     <div className="ss-stack">
       <AdminHero />
+      <WaitingSubmissionsSection
+        count={waitingSubmissions.error ? null : waitingSubmissions.count}
+      />
       <StatsSection stats={stats} />
       <DonationHealth {...donations} />
       <DataFreshnessSection results={freshness} nowMs={nowMs} />
@@ -256,6 +266,37 @@ export default async function AdminOverviewPage({
 function fmtCount(n: number | null): string {
   if (n == null) return "n/a";
   return new Intl.NumberFormat("en-US").format(n);
+}
+
+/* ---------- Questions and messages ---------- */
+
+/** `count` is null when the queue could not be read. */
+function WaitingSubmissionsSection({ count }: { count: number | null }) {
+  return (
+    <section aria-labelledby="admin-waiting-heading">
+      <SectionEyebrow>Inbox</SectionEyebrow>
+      <h2
+        id="admin-waiting-heading"
+        className="ss-display text-[28px] sm:text-[32px] mt-2"
+      >
+        Questions and messages
+      </h2>
+      <p className="mt-4 text-sm text-ink">
+        {count === null
+          ? "The waiting questions and messages could not be counted."
+          : count === 0
+            ? "Nothing is waiting."
+            : `${fmtCount(count)} waiting.`}
+      </p>
+      <Link
+        href="/admin/signal-guide/submissions"
+        className="inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-accent hover:text-violet-ink focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        Open questions and messages
+        <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+      </Link>
+    </section>
+  );
 }
 
 /* ---------- Stats ---------- */

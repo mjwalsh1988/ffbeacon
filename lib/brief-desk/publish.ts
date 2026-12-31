@@ -28,6 +28,7 @@ import { logBeaconBrief } from "@/lib/beacon-brief/ai";
 import { clearBriefArticleCache } from "@/lib/beacon-brief/article-cache";
 import { draftSchema } from "./draft-schema";
 import { enqueueQueueJob } from "@/lib/beacon-brief/queue";
+import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
 import { citedRelayIds } from "./cited-relays";
 import { writeEditionPair } from "./edition-pair";
 import { openRetractedCorrections, type RetractedRelay } from "./corrections";
@@ -66,7 +67,7 @@ export function assembleContentMd(draft: Draft): string {
 async function loadEdition(admin: Admin, editionId: string) {
   const { data } = await admin
     .from("brief_editions")
-    .select("id, article_id, draft_payload, title_choice, season, week, relay_ids, validation_report")
+    .select("id, article_id, draft_payload, title_choice, season, week, period_end, relay_ids, validation_report")
     .eq("id", editionId)
     .maybeSingle();
   if (!data) return null;
@@ -112,6 +113,30 @@ async function loadRetracted(admin: Admin, ids: string[]): Promise<RetractedRela
     .in("id", ids)
     .eq("status", "retracted");
   return error || !data ? null : data;
+}
+
+/**
+ * Whether another edition closing at the same instant is already published, or
+ * null when that could not be read. A backfill redo is a 'draft' article, so it
+ * is never counted.
+ */
+async function otherPublishedForPeriod(admin: Admin, periodEnd: string, articleId: string): Promise<boolean | null> {
+  const { data: editions, error } = await admin
+    .from("brief_editions")
+    .select("article_id")
+    .eq("period_end", periodEnd)
+    .limit(50);
+  if (error || !editions) return null;
+  const ids = editions.map((e) => e.article_id).filter((id) => id !== articleId);
+  if (ids.length === 0) return false;
+  const { data: live, error: liveError } = await admin
+    .from("articles")
+    .select("id")
+    .in("id", ids)
+    .eq("status", "published")
+    .limit(1);
+  if (liveError || !live) return null;
+  return live.length > 0;
 }
 
 export async function approveEdition(
@@ -168,6 +193,14 @@ export async function approveEdition(
     if (takenRelay) return { ok: false, error: `The slug ${slug} is already taken by a Relay.` };
   }
 
+  const taken = await otherPublishedForPeriod(admin, edition.period_end, article.id);
+  if (taken === null) {
+    return { ok: false, error: "The other editions for this period could not be checked. Nothing was published. Try again." };
+  }
+  if (taken) {
+    return { ok: false, error: "Another edition for this period is already published. Nothing was published. Reject this draft." };
+  }
+
   const missingError = unacknowledgedMissing(edition.validation_report, input.acknowledgedMissing);
   if (missingError) return { ok: false, error: missingError };
 
@@ -184,12 +217,14 @@ export async function approveEdition(
   }
 
   // The checkbox on the review page is a default, never the gate. The server
-  // re-reads bd_discord_briefs_enabled here, so a stale page cannot queue a
-  // post the owner has switched off.
+  // re-reads both Discord switches here (the worker drops the job when either
+  // is off), so a stale page cannot queue a post the owner has switched off.
   let discordOn = false;
   if (input.postToDiscord) {
     try {
-      discordOn = (await loadBriefDeskSettings(admin, { strict: true })).discordBriefsEnabled;
+      discordOn =
+        (await loadBriefDeskSettings(admin, { strict: true })).discordBriefsEnabled &&
+        (await loadBeaconBriefSettings(admin, { strict: true })).discordEnabled;
     } catch {
       return { ok: false, error: "The Discord setting could not be read. Nothing was published. Try again." };
     }
@@ -303,7 +338,7 @@ export async function approveEdition(
         : input.postToDiscord
           ? discordOn
             ? " (Discord could not be queued)"
-            : " (Discord asked for but bd_discord_briefs_enabled is off)"
+            : " (Discord asked for but a Discord switch is off)"
           : ""
     }`,
   });
@@ -326,21 +361,47 @@ export async function rejectEdition(
   if (!loaded) return { ok: false, error: "Edition not found." };
   if (loaded.article.status !== "in_review") return { ok: false, error: "Only an edition in review can be rejected." };
   const now = new Date().toISOString();
-  const { error } = await admin.from("articles").update({ status: "rejected", last_updated: now }).eq("id", loaded.article.id);
+  // The status condition stops a reject that lands after an approve from taking
+  // a live edition down. PostgREST reports no error when it matches nothing.
+  const { data: rejected, error } = await admin
+    .from("articles")
+    .update({ status: "rejected", last_updated: now })
+    .eq("id", loaded.article.id)
+    .eq("status", "in_review")
+    .select("id")
+    .maybeSingle();
   if (error) return { ok: false, error: error.message };
+  if (!rejected) {
+    return { ok: false, error: "This edition is no longer in review; it was approved or rejected by another action. Nothing was rejected." };
+  }
   clearBriefArticleCache();
-  await admin
+  const { error: notesError } = await admin
     .from("brief_editions")
     .update({ review_notes: notes, reviewed_by: input.reviewedBy, reviewed_at: now })
     .eq("id", loaded.edition.id);
-  await admin
+  const warnings: string[] = [];
+  if (notesError) {
+    // The next draft reads the notes, so a reject without them is put back.
+    const { error: restoreError } = await admin
+      .from("articles")
+      .update({ status: "in_review", last_updated: now })
+      .eq("id", loaded.article.id)
+      .eq("status", "rejected");
+    clearBriefArticleCache();
+    if (!restoreError) {
+      return { ok: false, error: `Your notes could not be saved, so nothing was rejected: ${notesError.message}` };
+    }
+    warnings.push("The edition was rejected, but your notes were not saved, so the next draft will not see them.");
+  }
+  const { error: modError } = await admin
     .from("beacon_brief_moderation")
     .update({ status: "rejected", resolved_at: now, resolved_by: input.reviewedBy })
     .eq("article_id", loaded.article.id)
     .eq("type", "brief_review")
     .eq("status", "pending");
+  if (modError) warnings.push("The review item in Moderation could not be closed.");
   await logBeaconBrief(admin, { stage: "brief_desk", level: "info", message: `edition rejected: ${loaded.article.slug}` });
-  return { ok: true, slug: loaded.article.slug };
+  return { ok: true, slug: loaded.article.slug, ...(warnings.length > 0 ? { warning: warnings.join(" ") } : {}) };
 }
 
 export async function archiveEdition(admin: Admin, input: { editionId: string; reviewedBy: string }): Promise<PublishResult> {

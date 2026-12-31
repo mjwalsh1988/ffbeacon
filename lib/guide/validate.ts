@@ -63,8 +63,9 @@ export const GUIDE_SUBMISSION_EMAIL_MAX = 320;
 export const GUIDE_SUBMISSION_QUESTION_MAX = 2000;
 
 // Pragmatic email shape check (not RFC-perfect): one @, a dot in the domain, no
-// spaces. Email is optional, so an empty string is valid (treated as "not given").
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// spaces, and no ? & % # , ; or angle brackets in the domain. Email is optional,
+// so an empty string is valid (treated as "not given").
+const EMAIL_RE = /^[^\s@]+@[^\s@?&%#,;<>]+\.[^\s@?&%#,;<>]+$/;
 
 export type ValidatedSubmission = {
   pageKey: string;

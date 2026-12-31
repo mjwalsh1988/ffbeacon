@@ -110,7 +110,7 @@ export function ManualComposer({
           );
           setStatus(
             res.ok
-              ? `Created ${res.created} signal${res.created === 1 ? "" : "s"}. Recompute to apply.`
+              ? `Created ${res.created} signal${res.created === 1 ? "" : "s"}. Recompute to apply.${res.warning ? ` ${res.warning}` : ""}`
               : `Failed: ${res.error}`,
           );
         });

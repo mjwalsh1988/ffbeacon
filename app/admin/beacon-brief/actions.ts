@@ -65,14 +65,23 @@ export async function updateSource(
   const label = adminLabel.trim();
   const h = handle.replace(/^@/, "").trim();
   if (!label || !h) return fail("Label and handle are required.");
-  // Changing the handle invalidates the resolved account id + cursor.
+  const { data: current, error: readError } = await admin
+    .from("news_sources")
+    .select("handle")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError || !current)
+    return fail("The current source could not be read, so nothing was saved. Try again.");
+  // Only a new handle invalidates the resolved account id and cursor. Clearing
+  // them on a label edit skips every post since the last run. X handles are not
+  // case sensitive.
+  const newHandle = current.handle.toLowerCase() !== h.toLowerCase();
   const { error } = await admin
     .from("news_sources")
     .update({
       admin_label: label,
       handle: h,
-      external_account_id: null,
-      last_cursor: null,
+      ...(newHandle ? { external_account_id: null, last_cursor: null } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("id", id);

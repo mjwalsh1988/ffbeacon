@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { CalendarClock, Check, Mail, Trash2, X } from "lucide-react";
+import { mailtoHref } from "@/lib/mailto";
 import { useAdminAnnouncer } from "@/components/admin/admin-controls";
 import { denySubmission, deleteSubmission } from "@/app/admin/signal-guide/actions";
 import { answerOr, LOST } from "@/lib/lost-connection";
@@ -152,7 +153,7 @@ export function GuideSubmissionsManager({
                   {sub.email ? (
                     <span className="inline-flex items-center gap-1">
                       <Mail aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
-                      <a className="hover:underline" href={`mailto:${sub.email}`}>
+                      <a className="hover:underline" href={mailtoHref(sub.email)}>
                         {sub.email}
                       </a>
                     </span>
@@ -217,7 +218,7 @@ export function GuideSubmissionsManager({
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {sub.isMessage && sub.email && (
                   <a
-                    href={`mailto:${sub.email}?subject=${encodeURIComponent("Your message to FF Beacon")}`}
+                    href={mailtoHref(sub.email, "Your message to FF Beacon")}
                     aria-label={`Reply by email to ${sub.name}`}
                     className="ss-btn ss-btn-outline ss-btn-sm"
                   >

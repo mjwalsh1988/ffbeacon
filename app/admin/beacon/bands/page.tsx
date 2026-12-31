@@ -5,6 +5,9 @@ import { getRecomputeStatus } from "@/lib/beacon-admin";
 import { BeaconPageShell } from "@/components/admin/beacon-page-shell";
 import { ValueBandsEditor } from "@/components/admin/value-bands-editor";
 
+/** The recompute button on this page runs for as long as the nightly route may. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Value bands" };
 export const dynamic = "force-dynamic";
 

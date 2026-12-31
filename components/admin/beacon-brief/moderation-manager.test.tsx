@@ -124,3 +124,92 @@ describe("what is left to do after a choice", () => {
     expect(fakeDocument.activeElement).toBe(message);
   });
 });
+
+describe("an item about a Relay", () => {
+  const deletion = (over: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      createElement(ModerationManager, {
+        teams: [],
+        items: [
+          {
+            type: "deletion" as const,
+            id: "d",
+            created_at: "2026-12-25T00:00:00Z",
+            articleTitle: null,
+            articleSlug: null,
+            detail: "",
+            post: null,
+            ...over,
+          },
+        ],
+      }),
+    );
+  const relay = { headline: "Hyatt is out", slug: "hyatt-is-out", status: "published" };
+
+  it("names the Relay on a deleted post, with a link, and no article wording", () => {
+    const html = deletion({ relay });
+    expect(html).toContain('href="/brief/relay/hyatt-is-out"');
+    expect(html).toContain("Hyatt is out");
+    expect(html).toContain("Reject (keep Relay)");
+    expect(html).not.toContain("article");
+  });
+
+  it("links a Relay that is not published to the manager", () => {
+    const html = deletion({ relay: { ...relay, status: "hidden" } });
+    expect(html).toContain("(hidden)");
+    expect(html).toContain('href="/admin/brief-desk/relays"');
+  });
+
+  it("keeps the article wording for an item with an article", () => {
+    const html = deletion({ articleTitle: "Old story", articleSlug: "old" });
+    expect(html).toContain("Reject (keep article)");
+    expect(html).toContain("Old story");
+  });
+
+  it("says when the Relay could not be read", () => {
+    expect(deletion({ relayUnread: true })).toContain("could not be read");
+  });
+
+  it("names both on an item with an article and a Relay", () => {
+    const html = deletion({ articleTitle: "Old story", articleSlug: "old", relay });
+    expect(html).toContain('href="/brief/relay/hyatt-is-out"');
+    expect(html).toContain("unpublish the article, retract the Relay");
+    expect(html).toContain("Reject (keep article and Relay)");
+  });
+
+  it("says a Relay that could not be read is retracted too, and keeps Approve usable", () => {
+    const html = deletion({ relayUnread: true });
+    expect(html).toContain("retract the Relay if there is one");
+    expect(html).toContain("Reject (keep as is)");
+    expect(html).not.toContain("disabled");
+  });
+
+  it("mentions the Discord message when nothing is linked", () => {
+    expect(deletion({})).toContain("mark its Discord message, if it has one, as retracted");
+  });
+
+  it("names the Relay on a name match", () => {
+    const html = renderToStaticMarkup(
+      createElement(ModerationManager, {
+        teams: [],
+        items: [
+          {
+            type: "player_match" as const,
+            id: "m",
+            created_at: "2026-12-25T00:00:00Z",
+            rawName: "Jalin Hyatt",
+            reason: null,
+            candidates: [],
+            articleTitle: null,
+            articleSlug: null,
+            articleReady: false,
+            relayStatus: "published",
+            relay,
+            post: null,
+          },
+        ],
+      }),
+    );
+    expect(html).toContain('href="/brief/relay/hyatt-is-out"');
+  });
+});

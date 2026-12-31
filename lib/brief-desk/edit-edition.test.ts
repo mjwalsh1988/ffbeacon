@@ -69,7 +69,9 @@ function fakeAdmin() {
           const out = run();
           return !values && table === "articles" && slugCheck ? { data: null, error: null } : out;
         },
-        then: (resolve: (v: unknown) => unknown) => resolve(run()),
+        // No other edition closes in this period.
+        then: (resolve: (v: unknown) => unknown) =>
+          resolve(table === "brief_editions" && !values ? { data: [], error: null } : run()),
       };
       let slugCheck = false;
       query.neq = () => ((slugCheck = true), query);

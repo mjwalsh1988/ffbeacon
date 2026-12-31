@@ -23,6 +23,7 @@ import {
   type EditionTextEdit,
 } from "@/lib/brief-desk/publish";
 import { BRIEF_DESK_MEMO_KEY } from "@/lib/brief-desk/settings";
+import { queueEditionDiscordPost } from "@/lib/brief-desk/discord-post";
 import { applyBackfill } from "@/lib/brief-desk/backfill";
 import { mergeReviewTicks } from "@/lib/brief-desk/review-ticks";
 import {
@@ -154,7 +155,18 @@ export async function rejectBriefEdition(
   const res = await rejectEdition(admin, { editionId: id.data, reviewedBy: userId, notes: text.data });
   if (!res.ok) return fail(res.error);
   revalidateEdition(editionId);
-  return { ok: true };
+  return { ok: true, ...(res.warning ? { warning: res.warning } : {}) };
+}
+
+/** Send the Discord post for a published edition that was never posted. */
+export async function postBriefEditionToDiscord(editionId: string): Promise<ActionResult> {
+  await requireAdmin(`${BD}/editions/${editionId}`);
+  const id = parse(ID, editionId);
+  if (!id.ok) return fail(id.error);
+  const res = await queueEditionDiscordPost(createAdminClient(), id.data);
+  if (!res.ok) return fail(res.error);
+  revalidateEdition(editionId);
+  return { ok: true, discord: "queued" };
 }
 
 export async function archiveBriefEdition(editionId: string): Promise<ActionResult> {

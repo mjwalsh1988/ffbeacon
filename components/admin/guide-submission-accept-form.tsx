@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircleQuestion } from "lucide-react";
+import { mailtoHref } from "@/lib/mailto";
 import { AdminSwitch, useAdminAnnouncer } from "@/components/admin/admin-controls";
 import { createEntryFromSubmission } from "@/app/admin/signal-guide/actions";
 import type { GuideEntryKind } from "@/lib/guide/types";
@@ -105,7 +106,7 @@ export function GuideSubmissionAcceptForm({
         {submitterEmail ? (
           <>
             {" "}
-            (<a className="text-accent hover:underline" href={`mailto:${submitterEmail}`}>
+            (<a className="text-accent hover:underline" href={mailtoHref(submitterEmail)}>
               {submitterEmail}
             </a>
             )

@@ -14,7 +14,9 @@ import { citedRelayIds } from "@/lib/brief-desk/cited-relays";
 import { missingDataOf } from "@/lib/brief-desk/missing-data";
 import { draftSchema, researchLogEntrySchema } from "@/lib/brief-desk/draft-schema";
 import { loadBriefDeskSettings } from "@/lib/brief-desk/settings";
+import { loadBeaconBriefSettings } from "@/lib/beacon-brief/settings";
 import { backfillTargetOf } from "@/lib/brief-desk/backfill";
+import { editionDiscordJobPending } from "@/lib/brief-desk/discord-post";
 import { nonTickLines, parseReviewTicks } from "@/lib/brief-desk/review-ticks";
 import type { ValidationReport } from "@/lib/brief-desk/types";
 import { parseRelayFacts } from "@/lib/relays/types";
@@ -47,7 +49,7 @@ export default async function BriefDeskEditionReviewPage({
   const { data: edition, error: editionError } = await admin
     .from("brief_editions")
     .select(
-      "id, article_id, season, week, cadence, period_start, period_end, relay_ids, research_log, validation_report, review_notes, reviewed_by, reviewed_at, draft_payload, draft_source, draft_model, created_at",
+      "id, article_id, season, week, cadence, period_start, period_end, relay_ids, research_log, validation_report, review_notes, reviewed_by, reviewed_at, draft_payload, draft_source, draft_model, created_at, discord_posted_at",
     )
     .eq("id", id)
     .maybeSingle();
@@ -55,13 +57,14 @@ export default async function BriefDeskEditionReviewPage({
   if (editionError) throw new Error(`brief desk edition: read failed: ${editionError.message}`);
   if (!edition) notFound();
 
-  const [{ data: article, error: articleError }, settings] = await Promise.all([
+  const [{ data: article, error: articleError }, settings, beaconSettings] = await Promise.all([
     admin
       .from("articles")
       .select("id, title, slug, status, meta_description, tl_dr, metadata")
       .eq("id", edition.article_id)
       .maybeSingle(),
     loadBriefDeskSettings(admin),
+    loadBeaconBriefSettings(admin),
   ]);
   if (articleError) throw new Error(`brief desk edition article: read failed: ${articleError.message}`);
   if (!article) notFound();
@@ -74,6 +77,14 @@ export default async function BriefDeskEditionReviewPage({
     if (error) throw new Error(`brief desk backfill target: read failed: ${error.message}`);
     backfillOf = target ? { slug: target.slug } : null;
   }
+
+  const discordPost =
+    article.status === "published"
+      ? {
+          postedAt: edition.discord_posted_at,
+          pending: edition.discord_posted_at ? false : await editionDiscordJobPending(admin, article.id),
+        }
+      : null;
 
   const parsed = draftSchema.safeParse(edition.draft_payload);
   const draft = parsed.success ? parsed.data : null;
@@ -145,8 +156,9 @@ export default async function BriefDeskEditionReviewPage({
         relays={relays}
         ticks={parseReviewTicks(edition.review_notes)}
         reviewerNotes={nonTickLines(edition.review_notes)}
-        discordDefault={settings.discordBriefsEnabled}
+        discordDefault={settings.discordBriefsEnabled && beaconSettings.discordEnabled}
         backfillOf={backfillOf}
+        discordPost={discordPost}
       />
     </BriefDeskPageShell>
   );

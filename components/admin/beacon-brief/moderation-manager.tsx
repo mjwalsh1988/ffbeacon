@@ -26,6 +26,13 @@ export interface IngestedPost {
   retweeted: { authorHandle: string | null; text: string } | null;
 }
 
+/** The Relay written from an item's post. */
+export interface LinkedRelay {
+  headline: string;
+  slug: string;
+  status: string;
+}
+
 export interface DeletionItem {
   type: "deletion";
   id: string;
@@ -33,6 +40,9 @@ export interface DeletionItem {
   articleTitle: string | null;
   articleSlug: string | null;
   detail: string;
+  relay?: LinkedRelay | null;
+  /** The Relay read failed, so whether there is one is not known. */
+  relayUnread?: boolean;
   post: IngestedPost | null;
 }
 
@@ -49,6 +59,7 @@ export interface MatchItem {
   articleReady: boolean;
   /** The status of the post's Relay; null when it has none, "unknown" when that could not be read. */
   relayStatus: string | null;
+  relay?: LinkedRelay | null;
   post: IngestedPost | null;
 }
 
@@ -172,6 +183,25 @@ export function PostContext({
   );
 }
 
+/**
+ * The Relay's headline, linked to its public page while it is published and to
+ * the Relays manager otherwise.
+ */
+function RelayReference({ relay }: { relay: LinkedRelay }) {
+  const published = relay.status === "published";
+  return (
+    <>
+      Relay{published ? "" : ` (${relay.status})`}:{" "}
+      <Link
+        href={published ? `/brief/relay/${relay.slug}` : "/admin/brief-desk/relays"}
+        className="inline-flex min-h-[44px] items-center break-words font-semibold text-accent underline [overflow-wrap:anywhere]"
+      >
+        {relay.headline}
+      </Link>
+    </>
+  );
+}
+
 function DeletionRow({
   item,
   pending,
@@ -181,11 +211,58 @@ function DeletionRow({
   pending: boolean;
   run: RunFn;
 }) {
+  // Article wording only for an item that has an article. Approving also
+  // retracts the post's Relay and marks its Discord message, so each case
+  // names what it touches (approveDeletion, lib/beacon-brief/deletion.ts).
+  const hasArticle = item.articleTitle !== null;
+  const relay = item.relay ?? null;
+  const unread = !relay && item.relayUnread === true;
+  const gone = hasArticle
+    ? "The source post for this article appears to have been deleted."
+    : relay
+      ? "The source post for this Relay appears to have been deleted."
+      : unread
+        ? "The source post appears to have been deleted."
+        : "The source post appears to have been deleted, and no Relay or article is linked to it.";
+  let explanation: string;
+  let effect: string;
+  let keep: string;
+  if (hasArticle && relay) {
+    explanation = "Approve to unpublish the article, retract the Relay and mark its Discord message, if it has one, as retracted, or reject to keep the article and the Relay.";
+    effect = "unpublishes the article, retracts the Relay and marks its Discord message, if it has one, as retracted.";
+    keep = "article and Relay";
+  } else if (hasArticle && unread) {
+    explanation = "The Relay for it could not be read. Approve to unpublish the article, retract the Relay if there is one and mark the Discord message, if there is one, as retracted, or reject to leave everything as it is.";
+    effect = "unpublishes the article, retracts the Relay if there is one and marks the Discord message, if there is one, as retracted.";
+    keep = "as is";
+  } else if (hasArticle) {
+    explanation = "Approve to unpublish the article and mark its Discord message, if it has one, as retracted, or reject to keep the article as is.";
+    effect = "unpublishes the article and marks its Discord message, if it has one, as retracted.";
+    keep = "article";
+  } else if (relay) {
+    explanation = "Approve to retract the Relay and mark its Discord message, if it has one, as retracted, or reject to keep the Relay as is.";
+    effect = "retracts the Relay and marks its Discord message, if it has one, as retracted.";
+    keep = "Relay";
+  } else if (unread) {
+    explanation = "The Relay for it could not be read. Approve to retract the Relay if there is one, mark the Discord message, if there is one, as retracted and mark the post as deleted, or reject to leave everything as it is.";
+    effect = "retracts the Relay if there is one, marks the Discord message, if there is one, as retracted and marks the post as deleted.";
+    keep = "as is";
+  } else {
+    explanation = "Approve to mark the post as deleted and mark its Discord message, if it has one, as retracted, or reject to leave it as it is.";
+    effect = "marks the post as deleted and marks its Discord message, if it has one, as retracted.";
+    keep = "post";
+  }
+  const confirmText = `Approve deletion? This ${effect}`;
   return (
     <>
       <p id={`mod-${item.id}-title`} className="font-medium text-ink">
-        {item.articleTitle ?? "(untitled article)"}
+        {hasArticle ? item.articleTitle : relay ? <RelayReference relay={relay} /> : "Deleted source post"}
       </p>
+      {hasArticle && relay ? (
+        <p className="mt-1 text-sm text-ink">
+          <RelayReference relay={relay} />
+        </p>
+      ) : null}
       {item.articleSlug && (
         <p className="mt-1 text-xs text-ink-subtle">
           <span className="font-mono">{item.articleSlug}</span>{" "}
@@ -198,9 +275,7 @@ function DeletionRow({
         </p>
       )}
       <p className="mt-1 text-sm text-ink-muted">
-        The source post for this article appears to have been deleted. Approve
-        to unpublish the article and patch the Discord message to a retracted
-        state, or reject to keep the article as is.
+        {gone} {explanation}
       </p>
       <p className="mt-1 text-xs text-ink-subtle">
         Detected {formatEastern(item.created_at)}
@@ -213,11 +288,7 @@ function DeletionRow({
           disabled={pending}
           className={`${btnClass} hover:border-signal-danger`}
           onClick={() => {
-            if (
-              confirm(
-                "Approve deletion? This unpublishes the article and retracts the Discord post.",
-              )
-            ) {
+            if (confirm(confirmText)) {
               run(() => approveModeration(item.id), "Deletion approved.");
             }
           }}
@@ -230,10 +301,10 @@ function DeletionRow({
           disabled={pending}
           className={btnClass}
           onClick={() =>
-            run(() => rejectModeration(item.id), "Kept the article.")
+            run(() => rejectModeration(item.id), keep === "as is" ? "Kept as is." : `Kept the ${keep}.`)
           }
         >
-          Reject (keep article)
+          Reject (keep {keep})
         </button>
       </div>
     </>
@@ -327,6 +398,11 @@ function MatchResolver({
           </Link>
         </p>
       )}
+      {item.relay ? (
+        <p className="mt-1 text-sm text-ink">
+          <RelayReference relay={item.relay} />
+        </p>
+      ) : null}
       {isHidden && (
         <p className="mt-1 text-sm text-ink-muted">
           The Relay for this post is hidden. Linking a {kindLabel} does not publish it.{" "}

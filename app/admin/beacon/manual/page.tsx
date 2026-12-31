@@ -8,6 +8,9 @@ import { ManualComposer } from "@/components/admin/manual-composer";
 import { ManualSignalsList, type ManualSignalItem } from "@/components/admin/manual-signals-list";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 
+/** The recompute button on this page runs for as long as the nightly route may. */
+export const maxDuration = 300;
+
 export const metadata: Metadata = { title: "Manual signals" };
 export const dynamic = "force-dynamic";
 
