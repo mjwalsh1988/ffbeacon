@@ -351,6 +351,7 @@ export function SiteSearch() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={onInputKeyDown}
+                  aria-label="Search players, articles, and tools"
                   placeholder="Search players, articles, and tools"
                   className="ss-field flex-1"
                 />

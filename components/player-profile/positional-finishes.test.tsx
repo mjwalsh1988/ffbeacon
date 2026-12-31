@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LastThreeFinishes, SeasonFinishesRail } from "./positional-finishes";
 
+describe("the compact row on a narrow phone", () => {
+  it("wraps into a second row instead of squeezing three boxes", () => {
+    const html = renderToStaticMarkup(
+      <LastThreeFinishes position="QB" compact finishes={[{ season: 2026, finish: 1 }]} />,
+    );
+    expect(html).toContain("grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))]");
+    expect(html).toContain("min-w-0");
+  });
+});
+
 describe("a season still being played", () => {
   it("is labeled to date in the row of finishes", () => {
     const html = renderToStaticMarkup(

@@ -21809,3 +21809,16 @@ AUDIT-L1-GATE | completed | Low wave 1 gate on the final tree (2026-12-30)
      | typecheck pass, lint pass with zero warnings, 1,443 test files and
      | 18,454 tests passed with 1 todo, build pass. No migration applied, nothing
      | pushed. Release steps are in audit/HANDOFF.md under LOW WAVE 1 DONE.
+AUDIT-L1-BROWSER | completed | Low wave 1 browser check and its fixes (2026-12-30)
+     | Local production build, desktop and 360 px, 12 items: 10 pass, 2 fail.
+     | Fixed: player page finish boxes wrap at 360 px (1 px sideways scroll
+     | gone); headline fallback font metrics corrected (size-adjust 73.2
+     | percent) so the home headline does not reflow on a first visit; site
+     | search input has an accessible name; footer links are 44 px targets;
+     | Escape in the donate dialog no longer also closes the mobile menu.
+     | files: app/globals.css, components/app-shell/app-mobile-nav.tsx,
+     | components/player-profile/positional-finishes.tsx and test,
+     | components/site-footer.tsx and test (new), components/site-search.tsx
+     | verified: gate rerun after the fixes: typecheck, lint, 1,444 test files
+     | and 18,456 tests, build, all pass. The fixes were not rechecked in a
+     | browser and have no Opus review. Committed, not pushed.

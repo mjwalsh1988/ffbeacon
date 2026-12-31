@@ -79,9 +79,8 @@ export function SiteFooter({
               >
                 {column.heading}
               </h2>
-              {/* Each link is a 44px target on a phone, per the mobile rule,
-                  and compact again from sm up where a pointer is the norm. */}
-              <ul className="text-sm sm:space-y-2">
+              {/* Each link is a 44px target at every width. */}
+              <ul className="text-sm">
                 {columnLinks(column, toolOrder).map((link) => (
                   <li key={`${column.heading}-${link.label}`}>
                     {link.disabled ? (
@@ -94,7 +93,7 @@ export function SiteFooter({
                     ) : (
                       <Link
                         href={link.href}
-                        className="inline-flex min-h-11 items-center text-ink-muted hover:text-ink sm:min-h-0"
+                        className="inline-flex min-h-11 min-w-11 items-center text-ink-muted hover:text-ink"
                       >
                         {link.label}
                       </Link>
@@ -123,7 +122,7 @@ function AboutColumn() {
     <div className="max-w-sm">
       <Link
         href="/"
-        className="inline-flex items-center text-base"
+        className="inline-flex min-h-11 items-center text-base"
         aria-label={`${SITE.name} home`}
       >
         <BeaconMark logoSize={32} />

@@ -89,6 +89,14 @@ export function AppMobileNav({
     closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // A dialog opened over the drawer (Donate, the bookmarks list) is the top
+      // layer and takes its own keys. Without this, Escape closed both and focus
+      // went to the Menu button, not the control that opened the dialog.
+      for (let node: Node | null = document.activeElement; node; node = node.parentNode) {
+        if (node !== dialogRef.current && (node as Element).getAttribute?.("aria-modal") === "true") {
+          return;
+        }
+      }
       if (event.key === "Escape") {
         // A second level showing inside the drawer owns Escape first: it steps
         // back to the main menu rather than closing the whole drawer. Only when

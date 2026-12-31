@@ -49,7 +49,8 @@ export function LastThreeFinishes({
   > | null;
   emptyLabel?: string;
   /** Compact mode: on mobile the cards shrink and split the row evenly so all
-   *  three fit on one line; at sm and up they restore to their natural size. */
+   *  three fit on one line, or wrap to a second row where the column is too
+   *  narrow for that; at sm and up they restore to their natural size. */
   compact?: boolean;
 }) {
   if (finishes === null) return <LoadFailed what="Positional finishes" />;
@@ -57,7 +58,13 @@ export function LastThreeFinishes({
     return <p className="text-sm text-ink-muted">{emptyLabel}</p>;
   }
   return (
-    <ol className={compact ? "flex gap-2 sm:flex-wrap" : "flex flex-wrap gap-2"}>
+    <ol
+      className={
+        compact
+          ? "grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-x-2 sm:flex sm:flex-wrap sm:gap-2"
+          : "flex flex-wrap gap-2"
+      }
+    >
       {finishes.map((f) => {
         const label = finishLabel(position, f.finish);
         const finishWords = f.toDate ? `${f.season} finish to date` : `${f.season} finish`;
@@ -66,7 +73,7 @@ export function LastThreeFinishes({
             key={`${f.season}-${f.scoring ?? "idp123"}`}
             className={`border-t border-line-soft text-center ${
               compact
-                ? "min-w-0 flex-1 px-2 py-2 sm:flex-none sm:px-3"
+                ? "min-w-0 py-2 sm:px-3"
                 : "px-3 py-2"
             }`}
             aria-label={

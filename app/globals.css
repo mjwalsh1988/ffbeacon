@@ -3,18 +3,18 @@
 @tailwind utilities;
 
 /* Stands in for Big Shoulders 900 while it downloads, so a headline keeps its
-   width. size-adjust is the letter-frequency weighted width of Big Shoulders
-   900 capitals (headlines are set in capitals) over Arial Bold's: 0.4261 /
-   0.6135. The overrides are the display face's own ascent (0.9855) and descent
-   (0.2145) divided by that. */
+   width. size-adjust is the width of Big Shoulders 900 over Arial Bold's,
+   measured in the browser on capitals (headlines are set in capitals) across
+   site headlines. The overrides are the display face's own ascent (0.9855) and
+   descent (0.2145) divided by that. */
 @font-face {
   font-family: "Big Shoulders Fallback";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"),
     local("Helvetica Neue Bold"), local("Helvetica Bold");
   font-weight: 100 900;
-  size-adjust: 69.5%;
-  ascent-override: 141.8%;
-  descent-override: 30.9%;
+  size-adjust: 73.2%;
+  ascent-override: 134.6%;
+  descent-override: 29.3%;
   line-gap-override: 0%;
 }
 

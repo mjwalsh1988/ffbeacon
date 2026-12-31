@@ -2414,3 +2414,9 @@ NOTED FOR LATER WAVES
 - Scratch scripts: builders must put their unit id in the file name (LOW-COMMON.md).
 
 NEXT: wave 2 (L-Z01 to L-Z07, 25 batches, 306 issues) when the owner says go.
+
+BROWSER CHECK, 2026-12-30 (after the 13 wave 1 commits): report in
+audit/fix/reports/browser-L1.md. 10 of 12 items passed; the 2 fails and 3 accessibility
+notes were fixed in one more commit and the gate rerun (1,444 files, 18,456 tests, build).
+Those five fixes were not rechecked in a browser and have no Opus review: recheck the home
+headline on a first visit, a player page at 360 px, and the donate dialog on a phone.
