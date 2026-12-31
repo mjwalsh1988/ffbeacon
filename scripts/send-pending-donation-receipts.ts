@@ -43,6 +43,8 @@ import type { Database } from "../lib/database.types";
 import { retrieveCheckoutSession } from "../lib/donate/stripe";
 import { sendDonationReceipt } from "../lib/email/donation-emails";
 import { findDonationsWithoutRow } from "../lib/donate/missing-receipts";
+import { formatAmount } from "../lib/donate/amounts";
+import { receiptPaidAtIso } from "../lib/donate/redact";
 import { formatEastern } from "../lib/datetime";
 import { secretKey } from "../lib/stripe/client";
 
@@ -72,7 +74,8 @@ async function reportMissingRows(supabase: unknown) {
       "(up to 15 days after the event) or with the Stripe CLI (up to 30 days):",
   );
   for (const m of missing) {
-    const amount = m.amountCents == null ? "amount unknown" : `${(m.amountCents / 100).toFixed(2)} USD`;
+    const amount =
+      m.amountCents == null ? "amount unknown" : formatAmount(m.amountCents, m.currency);
     console.log(`  ${m.id} (${amount}, ${formatEastern(new Date(m.created * 1000).toISOString())})`);
   }
 }
@@ -95,7 +98,9 @@ async function main() {
 
   const { data: rows, error } = await supabase
     .from("donation_receipts")
-    .select("stripe_session_id, amount_total_cents, status, attempts, created_at")
+    .select(
+      "stripe_session_id, amount_total_cents, currency, status, attempts, created_at, metadata",
+    )
     .is("receipt_sent_at", null)
     .in("status", ["pending", "failed", "deferred", "sending"])
     .order("created_at", { ascending: true })
@@ -120,7 +125,7 @@ async function main() {
 
   for (const row of rows) {
     const id = row.stripe_session_id;
-    const label = `${id} (${(row.amount_total_cents / 100).toFixed(2)} USD, ${row.status}, ${row.attempts} attempts)`;
+    const label = `${id} (${formatAmount(row.amount_total_cents, row.currency)}, ${row.status}, ${row.attempts} attempts)`;
 
     // The address is not ours to store, so ask Stripe for it now.
     const session = await retrieveCheckoutSession(id);
@@ -170,22 +175,26 @@ async function main() {
     const result = await sendDonationReceipt({
       to: email,
       amountCents: row.amount_total_cents,
+      currency: row.currency,
       reference: id,
-      // The row's own creation time is the closest thing to the payment time
-      // available here, and it is written when the webhook first saw the event.
-      paidAtIso: row.created_at,
+      // The webhook's date, so both send the same email under the same key.
+      paidAtIso: receiptPaidAtIso(row.metadata, row.created_at),
     });
 
     if (result.ok) {
-      await supabase
-        .from("donation_receipts")
-        .update({
-          status: "sent",
-          receipt_sent_at: new Date().toISOString(),
-          last_error: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("stripe_session_id", id);
+      const markSent = () =>
+        supabase
+          .from("donation_receipts")
+          .update({
+            status: "sent",
+            receipt_sent_at: new Date().toISOString(),
+            last_error: null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("stripe_session_id", id);
+      let { error: markError } = await markSent();
+      if (markError) ({ error: markError } = await markSent());
+      if (markError) console.log(`  sent but not marked  ${label}: ${markError.message}`);
       console.log(`  sent  ${label} -> ${mask(email)}`);
       sent += 1;
     } else {

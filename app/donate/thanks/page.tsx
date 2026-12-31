@@ -5,7 +5,8 @@ import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { Panel } from "@/components/dashboard-panel";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
-import { formatUsd } from "@/lib/donate/amounts";
+import { currencyDecimals, formatAmount } from "@/lib/donate/amounts";
+import { retrievePaymentIntent } from "@/lib/stripe/client";
 import { isCheckoutSessionId, retrieveCheckoutSession } from "@/lib/donate/stripe";
 import { donationOutcome, type DonationOutcome } from "@/lib/donate/outcome";
 import { pageShareMetadata } from "@/lib/page-og";
@@ -43,13 +44,14 @@ const CONTACT = SITE.legalContactEmail;
  * A page that congratulated a reader on a donation because a query string said
  * so would congratulate anyone who typed one.
  *
- * Only two facts are read out of the session, the status and the total. Nothing
- * about the person, nothing about the card. Anything with their details on it
+ * Only the status, the total and its currency are read out of the session, plus
+ * the payment's status while it is still settling. Nothing about the person, nothing about the card. Anything with their details on it
  * stays on Stripe, which is the right place for it.
  *
  * What the page can say:
  *   paid        the money arrived, say thank you and say how much
  *   pending     some methods settle after the redirect; say that plainly
+ *   failed      such a payment did not go through
  *   unchecked   a real-looking session we could not ask Stripe about just now
  *   unfinished  Stripe has the session and it is open or expired
  *   unknown     no donation session in the link, or one Stripe does not have
@@ -62,9 +64,10 @@ export default async function DonateThanksPage({
 }) {
   const { session_id: sessionId } = await searchParams;
 
-  let outcome: DonationOutcome | "unchecked" | "unfinished" = "unknown";
+  let outcome: DonationOutcome | "unchecked" | "unfinished" | "failed" = "unknown";
   let amountLabel: string | null = null;
-  let amountCents: number | null = null;
+  let amount: number | null = null;
+  let currency = "usd";
 
   if (isCheckoutSessionId(sessionId)) {
     // METERED, because this is an unauthenticated GET that makes an outbound
@@ -103,9 +106,24 @@ export default async function DonateThanksPage({
         // its way.
         const answered = donationOutcome(result.data);
         outcome = answered === "unknown" ? "unfinished" : answered;
+        currency = result.data.currency ?? "usd";
         if (typeof result.data.amount_total === "number") {
-          amountCents = result.data.amount_total;
-          amountLabel = formatUsd(result.data.amount_total);
+          amount = result.data.amount_total / 10 ** currencyDecimals(currency);
+          amountLabel = formatAmount(result.data.amount_total, currency);
+        }
+        // A session stays "complete" and unpaid after its payment fails; only
+        // the payment itself says which. No answer leaves it as settling.
+        const intent = result.data.payment_intent;
+        const intentId = typeof intent === "string" ? intent : intent?.id;
+        if (outcome === "pending" && intentId) {
+          const payment = await retrievePaymentIntent(intentId);
+          if (
+            payment.ok &&
+            (payment.data.status === "requires_payment_method" ||
+              payment.data.status === "canceled")
+          ) {
+            outcome = "failed";
+          }
         }
       }
     }
@@ -118,7 +136,9 @@ export default async function DonateThanksPage({
         ? "Almost there."
         : outcome === "unchecked"
           ? "We could not check yet."
-          : "Thanks for stopping by.";
+          : outcome === "failed"
+            ? "That payment did not go through."
+            : "Thanks for stopping by.";
 
   // THE RECEIPT IS OURS NOW, so this page can promise one again. It is sent from
   // /api/donate/webhook when Stripe confirms the payment, which means it does not
@@ -131,8 +151,10 @@ export default async function DonateThanksPage({
         ? `Your ${amountLabel} donation came through, and a receipt is on its way to your inbox.`
         : "Your donation came through, and a receipt is on its way to your inbox."
       : outcome === "pending"
-        ? "Your payment has not finished settling yet. Some methods take a few minutes to clear, and your receipt follows the moment it does."
-        : outcome === "unchecked"
+        ? "Your payment has not finished settling yet. Some methods, such as bank payments, take several business days to clear. Your receipt is sent when it does."
+        : outcome === "failed"
+          ? "Your bank or payment provider did not complete this donation."
+          : outcome === "unchecked"
           ? "We could not reach Stripe to check this donation just now. Please do not pay again."
           : outcome === "unfinished"
             ? "Stripe does not show a completed payment for this checkout."
@@ -147,8 +169,12 @@ export default async function DonateThanksPage({
 
   return (
     <main id="main">
-      {outcome === "paid" && amountCents !== null && isCheckoutSessionId(sessionId) && (
-        <DonationCompleteTracker sessionId={sessionId} amountUsd={amountCents / 100} />
+      {outcome === "paid" && amount !== null && isCheckoutSessionId(sessionId) && (
+        <DonationCompleteTracker
+          sessionId={sessionId}
+          amount={amount}
+          currency={currency.toUpperCase()}
+        />
       )}
       <PageBody>
         <PageMasthead eyebrow="Donation" title={title} description={description} />
@@ -165,7 +191,9 @@ export default async function DonateThanksPage({
                   ? "Payment still settling"
                   : outcome === "unchecked"
                     ? "Not checked yet"
-                    : outcome === "unfinished"
+                    : outcome === "failed"
+                      ? "Payment not completed"
+                      : outcome === "unfinished"
                       ? "No completed payment"
                       : "Nothing to confirm here"
             }
@@ -196,9 +224,20 @@ export default async function DonateThanksPage({
                 {outcome === "pending" && (
                   <p>
                     Nothing more is needed from you, and there is no reason to pay
-                    again in the meantime. The receipt is sent once it clears. If that
-                    has not happened in a few hours, email {CONTACT} and I will look it
-                    up.
+                    again in the meantime. If the payment fails, we email you. If you
+                    have heard nothing after a week, email {CONTACT} and I will look
+                    it up.
+                  </p>
+                )}
+                {outcome === "failed" && (
+                  <p>
+                    We did not receive this donation. If you still want to give, you
+                    can start again on the{" "}
+                    <Link href="/donate" className="text-violet-ink underline">
+                      donation page
+                    </Link>
+                    . If your statement shows the money leaving your account, email{" "}
+                    {CONTACT} and I will look it up.
                   </p>
                 )}
                 {outcome === "unchecked" && (

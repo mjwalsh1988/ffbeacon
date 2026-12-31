@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { verifyStripeSignature } from "@/lib/donate/webhook-signature";
 import { sendDonationReceipt } from "@/lib/email/donation-emails";
 import { redactStripeEvent } from "@/lib/donate/redact";
+import { notifyFailedDonation } from "@/lib/donate/failed-payment";
 
 /**
  * POST /api/donate/webhook
@@ -33,7 +34,9 @@ import { redactStripeEvent } from "@/lib/donate/redact";
  * unpaid and settles later, which arrives as
  * `checkout.session.async_payment_succeeded`. Both are handled, and the receipt
  * is sent only when the session is actually PAID, because a receipt for money
- * that has not arrived is not a receipt.
+ * that has not arrived is not a receipt. If it never settles,
+ * `checkout.session.async_payment_failed` arrives instead and the donor is told
+ * once (lib/donate/failed-payment.ts).
  *
  * WHAT A NON-2xx MEANS HERE. Stripe retries EVERY non-2xx identically, with
  * backoff, for up to three days in live mode, and then gives up for good. It
@@ -53,10 +56,11 @@ import { redactStripeEvent } from "@/lib/donate/redact";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Only these two say a donation reached its conclusion. */
+/** Only these say a donation reached its conclusion. */
 const HANDLED_EVENTS = new Set([
   "checkout.session.completed",
   "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
 ]);
 
 /** Shape of the slice of the Stripe event this route reads. */
@@ -150,21 +154,36 @@ export async function POST(req: Request) {
   // checkout.session event out to every endpoint subscribed to it. One is
   // a donation only when our own checkout route said so.
   const product = session?.metadata?.product;
-  if (product && product !== "ffbeacon_donation") {
+  if (product !== "ffbeacon_donation") {
+    // Logged so a payment made some other way, such as a payment link from the
+    // Stripe dashboard, is not dropped without a trace.
+    if (!product && session?.payment_status === "paid") {
+      console.warn("[donate] paid session", sessionId, "has no product tag; not treated as a donation");
+    }
     return NextResponse.json({ received: true, handled: false, reason: "not-a-donation" });
   }
+
+  const failed = event.type === "checkout.session.async_payment_failed";
 
   // 4. PAID, or nothing. `checkout.session.completed` fires for a
   //    delayed-notification method before the money exists; that session comes
   //    back later as async_payment_succeeded.
-  if (session?.payment_status !== "paid" && session?.payment_status !== "no_payment_required") {
+  if (
+    !failed &&
+    session?.payment_status !== "paid" &&
+    session?.payment_status !== "no_payment_required"
+  ) {
     return NextResponse.json({ received: true, handled: false, reason: "not-paid" });
   }
 
+  if (!session) return NextResponse.json({ received: true, handled: false });
   const amountCents =
     typeof session.amount_total === "number" ? session.amount_total : 0;
   const currency =
     typeof session.currency === "string" ? session.currency.toLowerCase() : "usd";
+  if (currency !== "usd") {
+    console.warn("[donate] session", sessionId, "reported a currency other than usd:", currency);
+  }
   // `customer_details.email` first: that is the address the donor confirmed on
   // Stripe's own form, and they may have edited the one we prefilled.
   const rawEmail =
@@ -187,6 +206,23 @@ export async function POST(req: Request) {
   }
 
   const admin = createAdminClient();
+
+  if (failed) {
+    const outcome = await notifyFailedDonation(admin, {
+      sessionId,
+      paymentIntentId: paymentIntentId(session.payment_intent),
+      amountCents,
+      currency,
+      livemode: event.livemode ?? null,
+      surface: session.metadata?.origin ?? null,
+      email,
+      metadata: redactStripeEvent(event),
+    });
+    return NextResponse.json(
+      { received: outcome.status === 200, reason: outcome.reason },
+      { status: outcome.status },
+    );
+  }
 
   // 5. Record the donation before attempting anything. `ignoreDuplicates` makes
   //    a repeat delivery a no-op rather than an error, and the row is what the
@@ -278,20 +314,25 @@ export async function POST(req: Request) {
   const result = await sendDonationReceipt({
     to: email,
     amountCents,
+    currency,
     reference: sessionId,
     paidAtIso,
   });
 
   if (result.ok) {
-    const { error: markError } = await admin
-      .from("donation_receipts")
-      .update({
-        status: "sent",
-        receipt_sent_at: new Date().toISOString(),
-        last_error: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("stripe_session_id", sessionId);
+    const markSent = () =>
+      admin
+        .from("donation_receipts")
+        .update({
+          status: "sent",
+          receipt_sent_at: new Date().toISOString(),
+          last_error: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("stripe_session_id", sessionId);
+    // Tried twice: a row left unmarked is sent again by the replay script.
+    let { error: markError } = await markSent();
+    if (markError) ({ error: markError } = await markSent());
     if (markError) {
       // The email HAS gone out. Saying so is the only thing left to do: a 500
       // here would have Stripe redeliver and the stale-claim window would then

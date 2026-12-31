@@ -61,6 +61,8 @@ export type RedactedEvent = {
   id: string | null;
   type: string | null;
   livemode: boolean | null;
+  /** When Stripe emitted the event, in unix seconds. The receipt is dated by it. */
+  created: number | null;
   note: string;
   allowed: string[];
   object: Record<string, unknown>;
@@ -119,10 +121,22 @@ export function redactStripeEvent(event: unknown): Json {
     id: typeof root.id === "string" ? root.id : null,
     type: typeof root.type === "string" ? root.type : null,
     livemode: typeof root.livemode === "boolean" ? root.livemode : null,
+    created: typeof root.created === "number" ? root.created : null,
     note: REDACTION_NOTE,
     allowed: [...ALLOWED_SESSION_FIELDS],
     object: kept,
   };
 
   return redacted as unknown as Json;
+}
+
+/**
+ * The date a resent receipt carries. It has to match the one the webhook sent,
+ * because both use the same idempotency key. Older rows hold no event time.
+ */
+export function receiptPaidAtIso(metadata: unknown, rowCreatedAt: string): string {
+  const created = (metadata as { created?: unknown } | null)?.created;
+  return typeof created === "number"
+    ? new Date(created * 1000).toISOString()
+    : rowCreatedAt;
 }

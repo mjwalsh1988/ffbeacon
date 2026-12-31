@@ -120,7 +120,7 @@ describe("findDonationsWithoutRow", () => {
       });
     const { admin } = fake([{ data: [{ stripe_session_id: "cs_known" }] }, { data: [] }]);
     expect(await findDonationsWithoutRow(admin, 0)).toEqual([
-      { id: "cs_lost", created: 1_800_000_000, amountCents: 500 },
+      { id: "cs_lost", created: 1_800_000_000, amountCents: 500, currency: "usd" },
     ]);
     expect(stripe.mock.calls[1][0]).toContain("starting_after=cs_unpaid");
   });

@@ -45,6 +45,9 @@ export const dynamic = "force-dynamic";
 /** Per actor (auth user, else hashed client IP). Generous for a person, dull for a script. */
 const RATE_MAX = 8;
 const RATE_WINDOW_SECONDS = 60;
+/** A second, longer limit for card testers. High, because one office or carrier address is shared. */
+const DAY_MAX = 60;
+const DAY_WINDOW_SECONDS = 24 * 60 * 60;
 
 /**
  * Where the donation started. Recorded on the Stripe session, never trusted for
@@ -121,6 +124,25 @@ export async function POST(req: Request) {
         ok: false,
         error:
           "That is a lot of checkouts in one minute. Give it a moment and try again, or use PayPal or Venmo.",
+      },
+      { status: 429 },
+    );
+  }
+
+  // Claimed only by requests that passed the minute limit, so a burst does not
+  // use up the day.
+  if (
+    !(await claimRateLimitSlot({
+      bucket: "donate-checkout-day",
+      max: DAY_MAX,
+      windowSeconds: DAY_WINDOW_SECONDS,
+    }))
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "That is a lot of checkouts for one day. Try again tomorrow, or use PayPal or Venmo.",
       },
       { status: 429 },
     );

@@ -20,10 +20,12 @@ import { trackEvent } from "@/lib/analytics";
  */
 export function DonationCompleteTracker({
   sessionId,
-  amountUsd,
+  amount,
+  currency,
 }: {
   sessionId: string;
-  amountUsd: number;
+  amount: number;
+  currency: string;
 }) {
   useEffect(() => {
     const key = `ff_donation_reported:${sessionId}`;
@@ -33,8 +35,8 @@ export function DonationCompleteTracker({
     } catch {
       // Storage blocked. Reporting once per view is still better than never.
     }
-    trackEvent("donation_complete", { value: amountUsd, currency: "USD" });
-  }, [sessionId, amountUsd]);
+    trackEvent("donation_complete", { value: amount, currency });
+  }, [sessionId, amount, currency]);
 
   return null;
 }

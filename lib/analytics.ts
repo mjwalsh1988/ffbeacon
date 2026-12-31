@@ -94,7 +94,7 @@ export type AnalyticsEvent =
       params: { surface: DonateSurface; method: "paypal" | "venmo"; value: number; currency: "USD" };
     }
   /** Stripe confirmed the payment on the thank-you page. */
-  | { name: "donation_complete"; params: { value: number; currency: "USD" } }
+  | { name: "donation_complete"; params: { value: number; currency: string } }
   | {
       name: "review_offer_view";
       params: { placement: "blueprint" | "league-overview" | "my-beacon" | "on-the-clock" | "trade-calculator" };

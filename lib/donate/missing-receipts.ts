@@ -10,6 +10,7 @@ type ListedSession = {
   id: string;
   created: number;
   amount_total: number | null;
+  currency?: string | null;
   payment_status: string | null;
   metadata?: Record<string, string> | null;
 };
@@ -22,12 +23,15 @@ const PAGE = 100;
 export async function findDonationsWithoutRow(
   admin: unknown,
   sinceUnix: number,
-): Promise<Array<{ id: string; created: number; amountCents: number | null }>> {
+): Promise<
+  Array<{ id: string; created: number; amountCents: number | null; currency: string }>
+> {
   const db = admin as SupabaseClient;
   const missing: Array<{
     id: string;
     created: number;
     amountCents: number | null;
+    currency: string;
   }> = [];
   let after: string | null = null;
 
@@ -70,6 +74,7 @@ export async function findDonationsWithoutRow(
             id: s.id,
             created: s.created,
             amountCents: s.amount_total,
+            currency: s.currency ?? "usd",
           });
         }
       }

@@ -11,7 +11,7 @@ import { pageShareMetadata } from "@/lib/page-og";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/donate" },
-  title: "Donate to FF Beacon",
+  title: { absolute: "Donate to FF Beacon" },
   description:
     "FF Beacon is paid for by one person and given away to everyone. If it has been useful, you can put something back.",
   ...pageShareMetadata({

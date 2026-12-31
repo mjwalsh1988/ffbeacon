@@ -151,7 +151,8 @@ total are read; nothing about the person, nothing about the card. The page is
    page is on Stripe's domain.
 3. **The receipt webhook.** Stripe Dashboard, Developers, Webhooks, add an
    endpoint pointing at `https://ffbeacon.com/api/donate/webhook`, subscribed to
-   `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded` and
+   `checkout.session.async_payment_failed`.
    Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 
    **TEST MODE AND LIVE MODE HAVE DIFFERENT SIGNING SECRETS**, and the Stripe

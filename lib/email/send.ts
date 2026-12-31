@@ -58,6 +58,11 @@ export type SendEmailArgs = {
   text: string;
   /** Defaults to EMAIL_REPLY_TO. Pass null to omit the header entirely. */
   replyTo?: string | null;
+  /**
+   * Sent as Resend's Idempotency-Key, so a repeat of the same email within 24
+   * hours is not delivered twice. The same key needs the same email.
+   */
+  idempotencyKey?: string;
 };
 
 export type SendEmailResult =
@@ -87,6 +92,7 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(args.idempotencyKey ? { "Idempotency-Key": args.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: EMAIL_FROM,
@@ -103,6 +109,16 @@ export async function sendEmail(args: SendEmailArgs): Promise<SendEmailResult> {
 
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
+      // Resend already accepted an email under this key, with different content.
+      // Sending again is the duplicate the key is there to stop.
+      if (
+        res.status === 409 &&
+        args.idempotencyKey &&
+        detail.includes("invalid_idempotent_request")
+      ) {
+        console.warn("[email] already sent under this idempotency key");
+        return { ok: true, id: null };
+      }
       console.error(
         "[email] Resend responded",
         res.status,

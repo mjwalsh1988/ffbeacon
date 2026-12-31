@@ -32,7 +32,7 @@ import {
   EMAIL_SITE_URL,
 } from "./layout";
 import { sendEmail, type SendEmailResult } from "./send";
-import { formatUsd } from "@/lib/donate/amounts";
+import { formatAmount, formatUsd } from "@/lib/donate/amounts";
 import { formatEastern } from "@/lib/datetime";
 import { SITE } from "@/lib/site";
 
@@ -40,6 +40,8 @@ export type DonationReceipt = {
   /** Where to send it. Read from the Stripe session, never from a request body. */
   to: string;
   amountCents: number;
+  /** Stripe's currency code. Dollars when absent. */
+  currency?: string;
   /** Stripe's session id, printed so a donor quoting it can be looked up. */
   reference: string;
   /**
@@ -62,7 +64,7 @@ export function buildDonationReceiptEmail(receipt: DonationReceipt): {
   html: string;
   text: string;
 } {
-  const amount = formatUsd(receipt.amountCents);
+  const amount = formatAmount(receipt.amountCents, receipt.currency);
   // Every timestamp a human reads is Eastern with the zone attached, per the
   // Time Display rule. A receipt that says "3:00" and means UTC is a receipt
   // that does not match the donor's card statement.
@@ -146,7 +148,77 @@ export async function sendDonationReceipt(
   receipt: DonationReceipt,
 ): Promise<SendEmailResult> {
   const { subject, html, text } = buildDonationReceiptEmail(receipt);
-  return sendEmail({ to: receipt.to, subject, html, text });
+  return sendEmail({
+    to: receipt.to,
+    subject,
+    html,
+    text,
+    idempotencyKey: `donation-receipt/${receipt.reference}`,
+  });
+}
+
+/** To the donor: a payment that settles later did not go through. */
+export function buildDonationFailedEmail(payment: {
+  amountCents: number;
+  currency?: string;
+  reference: string;
+}): { subject: string; html: string; text: string } {
+  const amount = formatAmount(payment.amountCents, payment.currency);
+  const subject = `Your ${amount} donation did not go through`;
+  const heading = "The payment did not go through";
+  const first = `Your bank or payment provider did not complete your ${amount} donation to ${SITE.name}, so we did not receive it.`;
+  const second = "You do not need to do anything. If you still want to give, you can start again on the donation page.";
+  const third = "If your statement shows the money leaving your account, reply to this email and we will look it up.";
+  const linkUrl = `${EMAIL_SITE_URL}/donate`;
+
+  const innerHtml = [
+    emailHeading(heading),
+    emailParagraph(esc(first)),
+    emailQuoteCard([
+      { label: "Amount", value: amount },
+      { label: "Reference", value: payment.reference },
+    ]),
+    emailParagraph(second),
+    emailParagraph(third),
+    emailButton("Go to the donation page", linkUrl),
+  ].join("");
+  const textBody = [
+    heading,
+    "",
+    first,
+    "",
+    `Amount: ${amount}`,
+    `Reference: ${payment.reference}`,
+    "",
+    second,
+    "",
+    third,
+    "",
+    `Go to the donation page: ${linkUrl}`,
+  ].join("\n");
+  const { html, text } = buildBrandedEmail({
+    title: subject,
+    preheader: first,
+    innerHtml,
+    textBody,
+  });
+  return { subject, html, text };
+}
+
+export async function sendDonationFailedNotice(payment: {
+  to: string;
+  amountCents: number;
+  currency?: string;
+  reference: string;
+}): Promise<SendEmailResult> {
+  const { subject, html, text } = buildDonationFailedEmail(payment);
+  return sendEmail({
+    to: payment.to,
+    subject,
+    html,
+    text,
+    idempotencyKey: `donation-failed/${payment.reference}`,
+  });
 }
 
 /** An owner notice: a heading, one paragraph, the facts and one link. */

@@ -121,6 +121,29 @@ export function formatUsd(cents: number): string {
   })}`;
 }
 
+/** Currencies Stripe reports in whole units, and in thousandths. All others are in hundredths. */
+const ZERO_DECIMAL = new Set(
+  "bif clp djf gnf jpy kmf krw mga pyg rwf vnd vuv xaf xof xpf".split(" "),
+);
+const THREE_DECIMAL = new Set("bhd jod kwd omr tnd".split(" "));
+
+export function currencyDecimals(currency: string): number {
+  const code = currency.toLowerCase();
+  if (ZERO_DECIMAL.has(code)) return 0;
+  return THREE_DECIMAL.has(code) ? 3 : 2;
+}
+
+/** A Stripe amount with its currency: "$25" for dollars, "19.95 EUR" otherwise. */
+export function formatAmount(minorUnits: number, currency: string = "usd"): string {
+  if (currency.toLowerCase() === "usd") return formatUsd(minorUnits);
+  const decimals = currencyDecimals(currency);
+  const value = (minorUnits / 10 ** decimals).toLocaleString("en-US", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return `${value} ${currency.toUpperCase()}`;
+}
+
 /** The plain decimal string PayPal and Venmo want in a URL: "25" or "12.50". */
 export function centsToDecimalString(cents: number): string {
   return (cents / 100).toFixed(2).replace(/\.00$/, "");
