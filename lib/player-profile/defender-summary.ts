@@ -23,7 +23,7 @@ export type DefenderSummaryFacts = {
   /** "Sleeper default IDP scoring" or the preset the finishes were ranked on. */
   scoringLabel: string;
   /** Newest first, already sliced to the last three seasons. */
-  lastThreeFinishes: { season: number; finish: number }[];
+  lastThreeFinishes: { season: number; finish: number; toDate?: boolean }[];
   /** Share of team defensive snaps last full season, 0 to 1. */
   snapShare: { season: number; pct: number } | null;
   nextWeek: { week: number; points: number } | null;
@@ -40,17 +40,27 @@ export function buildDefenderSummary(facts: DefenderSummaryFacts): string | null
   const code = facts.position.toUpperCase();
 
   const firstClauses: string[] = [];
-  if (facts.lastThreeFinishes.length > 0) {
-    const finishes = joinWithAnd(facts.lastThreeFinishes.map((f) => `${code}${f.finish}`));
+  // A season still being played is not a finish, so it is worded on its own.
+  const current = facts.lastThreeFinishes.find((f) => f.toDate);
+  const past = facts.lastThreeFinishes.filter((f) => !f.toDate);
+  if (current) {
+    firstClauses.push(
+      `ranks ${code}${current.finish} among ${plural} so far in ${current.season} in ${facts.scoringLabel}`,
+    );
+    if (past.length > 0) {
+      firstClauses.push(`finished ${joinWithAnd(past.map((f) => `${code}${f.finish} in ${f.season}`))}`);
+    }
+  } else if (past.length > 0) {
+    const finishes = joinWithAnd(past.map((f) => `${code}${f.finish}`));
     firstClauses.push(
       `finished ${finishes} among ${plural} in ${facts.scoringLabel} in ${
-        facts.lastThreeFinishes.length === 1 ? "the last ranked season" : `the last ${facts.lastThreeFinishes.length} ranked seasons`
+        past.length === 1 ? "the last ranked season" : `the last ${past.length} ranked seasons`
       }`,
     );
   }
   if (facts.snapShare) {
     firstClauses.push(
-      `was on the field for ${Math.round(facts.snapShare.pct * 100)}% of team defensive snaps in ${facts.snapShare.season}`,
+      `was on the field for ${Math.min(100, Math.round(facts.snapShare.pct * 100))}% of team defensive snaps in ${facts.snapShare.season}`,
     );
   }
 

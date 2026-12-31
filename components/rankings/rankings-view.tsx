@@ -12,9 +12,8 @@ import {
 import { RankingsTable, type RankingsRow } from "@/components/rankings-table";
 import { ScrollToRankings } from "@/app/rankings/scroll-to-rankings";
 import { POSITIONS, SITE } from "@/lib/site";
-import { MemberHeroCta } from "@/components/member-hero-cta";
-import { isDiscordMember } from "@/lib/discord-membership";
-import { DiscordCtaSection } from "@/components/discord-cta-section";
+import { MemberHeroCtaSlot } from "@/components/member-hero-cta-slot";
+import { DiscordCtaSlot } from "@/components/discord-cta-slot";
 import { PageBody } from "@/components/app-shell/page-body";
 import {
   PageMasthead,
@@ -151,7 +150,7 @@ export async function RankingsView({
   // THE BOARD READ, CACHED (SEO-T978).
   //
   // /rankings/[format] is force-dynamic (the page reads cookies for source
-  // preference and Discord membership above), so every request used to re-run
+  // preference and Discord membership), so every request used to re-run
   // the full rankings + trends + value-history waterfall below. The freshest
   // rankings.generated_at is read first, cheaply (one row, the index migration
   // 0273 added), and folded into the cache key along with the resolved format
@@ -188,6 +187,9 @@ export async function RankingsView({
   const filtered = position
     ? enriched.filter((r) => r.position === position)
     : enriched.slice(0, RANKINGS_OVERALL_ROW_CAP);
+  // True when the all-positions view leaves ranked players out, which the
+  // page then has to say. A position view is never cut.
+  const capped = !position && enriched.length > RANKINGS_OVERALL_ROW_CAP;
 
   // FIELD BY FIELD, NOT A SPREAD. RankingsTable is a client component, so
   // every property on every one of up to 500 rows is serialized into the
@@ -229,10 +231,6 @@ export async function RankingsView({
   // Which glossary entries this format's own settings touch (SEO-T974).
   const glossaryLinks = glossaryLinksForFormat(format);
 
-  // Confirmed Discord members skip the invite: the hero button scrolls straight to
-  // the board and the bottom CTA points at the rest of the toolkit.
-  const isMember = await isDiscordMember();
-
   const positionHref = (pos?: string) =>
     pos ? `${basePath}?position=${pos}` : basePath;
 
@@ -265,7 +263,7 @@ export async function RankingsView({
     : [
         {
           label: "Players ranked",
-          value: rows.length.toLocaleString("en-US"),
+          value: (position ? rows.length : enriched.length).toLocaleString("en-US"),
           accent: "cyan",
         },
       ];
@@ -292,6 +290,8 @@ export async function RankingsView({
     sourceSlug: valueHistoryResolution.source,
     sourceLabel,
     cadence: tableCadence,
+    topValue: enriched[0]?.value ?? null,
+    cappedTotal: capped ? enriched.length : null,
   });
   const faqJsonLd =
     faqItems.length > 0
@@ -376,8 +376,9 @@ export async function RankingsView({
             <>
               {/* Short labels on purpose: the pair stays on one row at phone
                   width. */}
-              <MemberHeroCta
-                isMember={isMember}
+              {/* Confirmed Discord members skip the invite: this button scrolls
+                  to the board and the bottom section points at the tools. */}
+              <MemberHeroCtaSlot
                 size="lg"
                 memberMode="scroll"
                 memberScrollTargetId="rankings-board"
@@ -411,7 +412,9 @@ export async function RankingsView({
               id="rankings-board-heading"
               className="ss-display text-[28px] sm:text-[32px]"
             >
-              Every ranked player, in one sortable view.
+              {capped
+                ? `The top ${RANKINGS_OVERALL_ROW_CAP.toLocaleString("en-US")} players, in one sortable view.`
+                : "Every ranked player, in one sortable view."}
             </h2>
             <RegularValuesNote
               sourceSlug={valueHistoryResolution.source}
@@ -495,9 +498,13 @@ export async function RankingsView({
           </div>
           {!board.failed && (
             <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
-              {rows.length.toLocaleString("en-US")} players in {format.display_name},
-              sorted by current market value. Click any column header to
-              re-sort, or open a player&apos;s row for the full breakdown.
+              {capped
+                ? `Top ${rows.length.toLocaleString("en-US")} of ${enriched.length.toLocaleString("en-US")}`
+                : rows.length.toLocaleString("en-US")}{" "}
+              players in {format.display_name}, sorted by current market value.
+              {capped ? " Pick a position to see everyone." : ""} Click any
+              column header to re-sort, or open a player&apos;s row for the full
+              breakdown.
             </p>
           )}
           <p className="mt-4 max-w-[70ch] text-base leading-relaxed text-ink-muted">
@@ -552,11 +559,10 @@ export async function RankingsView({
         {footerSlot}
       </PageBody>
 
-      <DiscordCtaSection
+      <DiscordCtaSlot
         eyebrow="Need help reading the board?"
         heading="Stuck on a ranking? Real people are a message away."
         body="Drop into our Discord for a free gut check on any player or tier from real fantasy managers, and the board updates automatically as new data comes in. Want to know what powers the FF Beacon number? Read about FF Beacon."
-        isMember={isMember}
         memberHeading="Board in view. Put it to work in the tools."
         memberBody="Take these rankings into the free FF Beacon tools for your next trade or waiver claim."
       />

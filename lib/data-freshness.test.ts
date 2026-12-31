@@ -128,8 +128,40 @@ describe("FRESHNESS_SPECS registry", () => {
     expect(sources.sort()).toEqual(["dynastyprocess", "fantasycalc", "ffbeacon", "ktc"]);
   });
 
-  it("does not judge weekly projections once the regular season is over", () => {
-    const spec = FRESHNESS_SPECS.find((s) => s.table === "player_weekly_projections")!;
+  it("reports a stopped FF Beacon projection build while Sleeper's sync keeps running", async () => {
+    // 2026-12-24: our rows were 73 hours old, Sleeper's were hours old, and the
+    // run stored no stale tables.
+    const now = Date.parse("2026-12-24T16:00:00Z");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ season_type: "regular", season: "2026", week: 16 })));
+    const newest: Record<string, string> = { sleeper: hoursAgo(now, 4), ffbeacon: hoursAgo(now, 73) };
+    const admin = {
+      from: () => {
+        let source = "";
+        const chain = {
+          select: () => chain,
+          eq: (_column: string, value: string) => {
+            source = value;
+            return chain;
+          },
+          order: () => chain,
+          limit: () => chain,
+          maybeSingle: () => chain,
+          overrideTypes: async () => ({ data: { updated_at: newest[source] }, error: null }),
+        };
+        return chain;
+      },
+    } as unknown as Parameters<typeof checkDataFreshness>[0];
+    const specs = FRESHNESS_SPECS.filter((s) => s.table === "player_weekly_projections");
+    const stale = staleOnly(await checkDataFreshness(admin, now, specs));
+    vi.unstubAllGlobals();
+    expect(specs).toHaveLength(2);
+    expect(stale.map((r) => r.label)).toEqual(["Weekly projections (FF Beacon)"]);
+  });
+
+  it.each(["sleeper", "ffbeacon"])("does not judge %s weekly projections once the regular season is over", (source) => {
+    const spec = FRESHNESS_SPECS.find(
+      (s) => s.table === "player_weekly_projections" && s.match?.value === source,
+    )!;
     for (const month of ["03", "05", "07"]) {
       const now = Date.parse(`2027-${month}-20T12:00:00Z`);
       expect(gradeFreshness(spec, hoursAgo(now, 2000), now).level).toBe("fresh");

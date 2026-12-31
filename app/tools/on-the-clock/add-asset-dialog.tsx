@@ -28,7 +28,10 @@ export function AddAssetDialog({
   sideBLabel,
   onPick,
   onClose,
+  adpKey = null,
 }: {
+  /** The ADP market the board used, which decides what it is called. */
+  adpKey?: string | null;
   open: boolean;
   asset: ResolvedAsset | null;
   sideALabel: string;
@@ -123,8 +126,9 @@ export function AddAssetDialog({
 
         {asset.simulated && (
           <p className="mt-3 border-t border-line pt-3 text-sm text-ink">
-            This pick has not been made yet, so we are treating it as the player Sleeper ADP says
-            would go there. The report will say which assets were estimated this way.
+            This pick has not been made yet, so we are treating it as the player{" "}
+            {adpKey === "rookie" ? "the FantasyPros rookie rankings put" : "Sleeper ADP says would go"}{" "}
+            there. The report will say which assets were estimated this way.
           </p>
         )}
 

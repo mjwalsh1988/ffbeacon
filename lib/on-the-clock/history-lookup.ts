@@ -360,7 +360,8 @@ export async function resolveHistoricalBoard(
   for (const p of players)
     p.tier = Math.min(6, Math.ceil(p.overallRank / perTier));
 
-  // Pick values: latest batch at-or-before the target, else the latest overall.
+  // Pick values: latest batch at-or-before the target, else the earliest after
+  // it (as the player values do), else the latest overall.
   let picksQuery = admin
     .from("draft_pick_values")
     .select("season, round, pick_position, value, captured_at")
@@ -373,6 +374,19 @@ export async function resolveHistoricalBoard(
   if (pickError) throw new SnapshotReadError("pick value", pickError.message);
   let pickRows = firstRows;
   if ((!pickRows || pickRows.length === 0) && targetIso) {
+    // Ascending, because shapePickValues keeps the first row per pick.
+    const next = await admin
+      .from("draft_pick_values")
+      .select("season, round, pick_position, value, captured_at")
+      .eq("format_config_id", format.id)
+      .eq("source", FFBEACON_SOURCE_SLUG)
+      .gt("captured_at", targetIso)
+      .order("captured_at", { ascending: true })
+      .limit(PAGE);
+    if (next.error) throw new SnapshotReadError("pick value", next.error.message);
+    pickRows = next.data;
+  }
+  if (!pickRows || pickRows.length === 0) {
     const retry = await admin
       .from("draft_pick_values")
       .select("season, round, pick_position, value, captured_at")

@@ -177,6 +177,6 @@ export function rankingsSeoCopy(format: RankingFormat): RankingsSeoCopy {
     title: `${phrase} Rankings`,
     description: `${phrase} fantasy football rankings, sorted by market value and updated daily, with 30-day value and rank movement, positional tiers, and scarcity gaps.`,
     headline: `${lower} fantasy football rankings`,
-    intro: `Every ranked player in ${phrase}, sorted by ${horizon}. ${qbNote}${teNote} Sort any column, filter by position, and switch data source without losing your place.`,
+    intro: `Players ranked in ${phrase}, sorted by ${horizon}. ${qbNote}${teNote} Sort any column, filter by position, and switch data source without losing your place.`,
   };
 }

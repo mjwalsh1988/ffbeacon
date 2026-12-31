@@ -19,6 +19,7 @@ import type { ShapedDraftCache, ShapedPick } from "@/lib/on-the-clock/types";
 import {
   classifyPickValue,
   describePickValue,
+  adpNaming,
   pickValueDelta,
 } from "@/lib/on-the-clock/adp";
 import { isMyPick } from "@/lib/on-the-clock/my-pick";
@@ -41,6 +42,7 @@ export function PickList({
   connectedUserSlot,
   adpBySleeperId = {},
   adpThreshold = 6,
+  adpKey = null,
 }: {
   picks: ShapedPick[];
   users: ShapedDraftCache["users"];
@@ -55,7 +57,10 @@ export function PickList({
   adpBySleeperId?: Record<string, number>;
   /** Neutral band (picks) before a pick is called good value / reach. */
   adpThreshold?: number;
+  /** The ADP market the board used, which decides what the column is called. */
+  adpKey?: string | null;
 }) {
+  const adpName = adpNaming(adpKey);
   if (picks.length === 0) {
     return (
       <EmptyCard
@@ -94,7 +99,14 @@ export function PickList({
               Team
             </th>
             <th scope="col">
-              Value vs ADP
+              {adpName.rookie ? (
+                <>
+                  <span aria-hidden="true">Value vs rookie rank</span>
+                  <span className="sr-only">Value vs {adpName.full}</span>
+                </>
+              ) : (
+                "Value vs ADP"
+              )}
             </th>
           </tr>
         </thead>
@@ -114,8 +126,8 @@ export function PickList({
               : defender
                 ? "Defensive pick, not graded"
                 : adp === null
-                ? "No ADP data"
-                : describePickValue(delta, verdict);
+                ? describePickValue(null, null, adpKey)
+                : describePickValue(delta, verdict, adpKey);
             const verdictClass =
               verdict === "value"
                 ? "font-medium text-ink"
@@ -163,7 +175,7 @@ export function PickList({
                   <span className={`block ${verdictClass}`}>{verdictText}</span>
                   {adp !== null && (
                     <span className="ss-fig block text-xs text-ink-subtle">
-                      ADP {adp.toFixed(1)}
+                      {adpName.short} {adp.toFixed(1)}
                     </span>
                   )}
                 </td>

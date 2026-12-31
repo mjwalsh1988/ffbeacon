@@ -40,6 +40,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
+import { PROJECTION_SOURCES, projectionSourceDisplay } from "./projections/source-constants";
 import { getNflState } from "./sleeper";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -125,22 +126,26 @@ export const FRESHNESS_SPECS: readonly FreshnessSpec[] = [
     matters:
       "Injury designations live here. When this stops moving, players on IR project as healthy and players who have recovered stay projected at zero, in both directions at once.",
   },
-  {
-    table: "player_weekly_projections",
-    column: "updated_at",
-    label: "Weekly projections",
-    maxAgeHours: 48,
-    // Both projection jobs write nothing once the last regular week is over in
-    // early January, and publishing for the next season has no fixed date.
-    // January stays in, for weeks 17 and 18.
-    months: [1, 8, 9, 10, 11, 12],
-    regularSeasonOnly: true,
-    // Sleeper's rows only. Our own projections are rebuilt from the stored ones
-    // every day with a new timestamp, which keeps the table looking fresh.
-    match: { column: "source", value: "sleeper" },
-    matters:
-      "Power Pulse, playoff odds, Trade Ideas and the Matchups board all read these. Stale rows do not look stale; they look like this week's numbers. Idle by design once the regular season is over.",
-  },
+  // One entry per projection source (see `match`). The FF Beacon build failed
+  // three days running in December 2026 while Sleeper's sync kept the table as a
+  // whole fresh. Each reads the (source, updated_at desc) index.
+  ...PROJECTION_SOURCES.map(
+    (source): FreshnessSpec => ({
+      table: "player_weekly_projections",
+      column: "updated_at",
+      label: `Weekly projections (${projectionSourceDisplay(source)})`,
+      maxAgeHours: 48,
+      // Both projection jobs write nothing once the last regular week is over in
+      // early January, and publishing for the next season has no fixed date. The
+      // FF Beacon build is also skipped, on purpose, while there is no Sleeper
+      // row to build on. January stays in, for weeks 17 and 18.
+      months: [1, 8, 9, 10, 11, 12],
+      regularSeasonOnly: true,
+      match: { column: "source", value: source },
+      matters:
+        "Power Pulse, playoff odds, Trade Ideas and the Matchups board all read these. Stale rows do not look stale; they look like this week's numbers. Idle by design once the regular season is over.",
+    }),
+  ),
   // One entry per value source rather than one for the table (see `match`).
   // Each reads the (source, captured_at desc) index, so it is one index probe.
   ...(

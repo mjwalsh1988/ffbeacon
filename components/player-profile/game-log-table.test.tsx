@@ -68,6 +68,12 @@ describe("GameLogTable missed games", () => {
     expect(out[columns - 1]).toBe("-12.3");
   });
 
+  it("never prints a snap share above 100 percent", () => {
+    const out = cells(gameRow({ snap_pct: 1.079 }));
+    expect(JSON.stringify(out)).toContain("100%");
+    expect(JSON.stringify(out)).not.toContain("108%");
+  });
+
   it("keeps the figures of a gp 0 row that has offensive snaps", () => {
     const out = cells(gameRow({ snap_pct: 0.4 }));
     expect(out[2]).toBe("MIA");

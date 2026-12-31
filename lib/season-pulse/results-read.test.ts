@@ -10,7 +10,9 @@ const state = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("./load", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./load")>()),
-  cached: () => async () => null,
+  loadWeekRowsCached: async () => [],
+  loadPlayerRefsCached: async () => [],
+  loadSeasonProjectionsCached: async () => ({ source: "sleeper", liveSource: "sleeper", raw: {}, live: {} }),
   loadGameLinesCached: () => state.lines(),
   loadSeasonFinalsCached: () => state.finals(),
   loadTeamsCached: async () => [],

@@ -18,6 +18,15 @@ vi.mock("@/lib/source", () => ({ getActiveFormats: async () => [] }));
 vi.mock("@/lib/indexnow", () => ({ submitIndexNow: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
+const engine = { enabled: false };
+const build = vi.fn(async (..._args: unknown[]) => ({ skipped: false }));
+vi.mock("@/lib/power-pulse/settings", () => ({
+  loadPowerPulseSettings: async () => ({ beaconProjections: engine }),
+}));
+vi.mock("@/lib/build-beacon-projections", () => ({
+  runBuildBeaconProjections: (...args: unknown[]) => build(...args),
+}));
+
 import { GET } from "./route";
 
 const call = () => GET(new Request("http://localhost/api/cron/sync-weekly-projections"));
@@ -25,6 +34,8 @@ const call = () => GET(new Request("http://localhost/api/cron/sync-weekly-projec
 beforeEach(() => {
   vi.useFakeTimers();
   runSync.mockClear();
+  build.mockClear();
+  engine.enabled = false;
 });
 
 afterEach(() => {
@@ -36,6 +47,20 @@ describe("sync-weekly-projections cron", () => {
     vi.setSystemTime(new Date("2026-12-27T16:45:00Z"));
     await call();
     expect(runSync.mock.calls[0][1]).toEqual({ fromWeek: 16, toWeek: 17, skipPlayedWeeks: true });
+  });
+
+  it("runs the FF Beacon build after a game-day sync only while the engine is on", async () => {
+    runSync.mockResolvedValue({ skipped: false, totalStored: 5 });
+    vi.setSystemTime(new Date("2026-12-27T16:45:00Z"));
+    await call();
+    expect(build).not.toHaveBeenCalled();
+    engine.enabled = true;
+    await call();
+    expect(build).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(new Date("2026-12-27T12:00:00Z"));
+    await call();
+    expect(build).toHaveBeenCalledTimes(1);
+    runSync.mockResolvedValue({ skipped: true, totalStored: 0 });
   });
 
   it("leaves the daily run to choose its own weeks", async () => {

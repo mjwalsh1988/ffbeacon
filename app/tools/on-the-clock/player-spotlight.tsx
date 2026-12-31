@@ -37,6 +37,7 @@ import {
   AlertTriangle,
   type LucideIcon,
 } from "lucide-react";
+import { adpNaming } from "@/lib/on-the-clock/adp";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { OFFENSE_POSITIONS, positionNounMap } from "@/lib/site";
 import type { RecommendationCardData } from "./fixtures";
@@ -235,7 +236,7 @@ function FinishStrip({
             className="min-w-0"
           >
             <span aria-hidden="true" className="ss-label block font-semibold text-ink-muted">
-              {f.season}
+              {f.toDate ? `${f.season} to date` : f.season}
             </span>
             <span
               aria-hidden="true"
@@ -245,7 +246,9 @@ function FinishStrip({
               {f.finish}
             </span>
             <span className="sr-only">
-              {`In ${f.season} he finished number ${f.finish} of ${f.playersRanked} ${plural}.`}
+              {f.toDate
+                ? `So far in ${f.season} he ranks number ${f.finish} of ${f.playersRanked} ${plural}.`
+                : `In ${f.season} he finished number ${f.finish} of ${f.playersRanked} ${plural}.`}
             </span>
           </li>
         ))}
@@ -289,7 +292,14 @@ export function PlayerSpotlight({
   finishes = [],
   finishScoringLabel,
   finishesLoading = false,
-}: { data: RecommendationCardData; variant: Variant } & SpotlightExtras) {
+  adpKey = null,
+}: {
+  data: RecommendationCardData;
+  variant: Variant;
+  /** The ADP market the board used, which decides what the tile is called. */
+  adpKey?: string | null;
+} & SpotlightExtras) {
+  const adpName = adpNaming(adpKey);
   const v = VARIANT[variant];
   const Icon = v.icon;
   const p = data.player;
@@ -335,7 +345,9 @@ export function PlayerSpotlight({
     adp !== null && beaconPick !== null
       ? `We take him at ${Math.round(beaconPick)}`
       : adp !== null
-        ? "Market draft slot"
+        ? adpName.rookie
+          ? "Rookie ranking place"
+          : "Market draft slot"
         : null;
 
   const beatRate = typeof p?.beatRate === "number" ? p.beatRate : null;
@@ -443,10 +455,14 @@ export function PlayerSpotlight({
                 missing="Not enough graded weeks to measure how often he beats his projection"
               />
               <Stat
-                label="Market ADP"
+                label={adpName.rookie ? adpName.full : "Market ADP"}
                 value={adp !== null ? adp.toFixed(1) : null}
                 sub={adpSub}
-                missing="No draft-market data for this player"
+                missing={
+                  adpName.rookie
+                    ? "This player is not in the FantasyPros rookie rankings"
+                    : "No draft-market data for this player"
+                }
               />
               <Stat
                 label="On the field"

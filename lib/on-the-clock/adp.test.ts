@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   adpFormatKeyCandidates,
+  adpNaming,
   attachAdpToPlayers,
   classifyPickValue,
   describeBeaconVsAdp,
@@ -172,5 +173,35 @@ describe("inferPlayerPool", () => {
     expect(
       describeInferredPool({ formatSlug: "redraft-ppr-std", rounds: 15, pool: "everyone" }),
     ).toContain("redraft");
+  });
+});
+
+describe("rookie rankings are never called Sleeper ADP", () => {
+  it("names the rookie key as FantasyPros rookie rankings", () => {
+    expect(adpNaming("rookie")).toEqual({
+      rookie: true,
+      full: "FantasyPros rookie rankings",
+      short: "Rookie rank",
+    });
+    expect(adpNaming("dynasty_2qb").full).toBe("Sleeper ADP");
+    expect(adpNaming(null).short).toBe("ADP");
+  });
+
+  it("uses that name in every pick and list label", () => {
+    expect(describePickValue(14, "value", "rookie")).toBe(
+      "Great value: taken 14 picks after FantasyPros rookie rankings",
+    );
+    expect(describePickValue(null, null, "rookie")).toBe("No FantasyPros rookie rankings data");
+    expect(pickIndicatorLabel(-9, "reach", "rookie")).toBe(
+      "possible reach, taken 9 picks before FantasyPros rookie rankings",
+    );
+    expect(describeBeaconVsAdp(1, 13, 6, "rookie").label).toBe(
+      "FantasyPros rookie rankings are 12 picks later. Beacon says value.",
+    );
+  });
+
+  it("keeps the wording for every other market", () => {
+    expect(describePickValue(14, "value", "2qb")).toBe("Great value: taken 14 picks after ADP");
+    expect(describeBeaconVsAdp(1, 13, 6, "2qb").label).toContain("Sleeper ADP is 12 picks later");
   });
 });

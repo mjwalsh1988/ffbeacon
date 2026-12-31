@@ -394,7 +394,11 @@ export function groupPerformances(
     const position = row.position.toUpperCase() as Position;
     if (!POSITIONS.includes(position)) continue;
     if (!row.gp || row.gp <= 0) continue;
-    const points = pointsFor(row, scoring);
+    let points = pointsFor(row, scoring);
+    // A game played with no points is stored as null. It counts as a zero, or a
+    // shutout by a position with one scorer drops out of the average. A
+    // defender and the idp123 base keep null.
+    if (points === null && scoring !== "idp123" && !isDefender(row.position)) points = 0;
     if (points === null) continue;
 
     const key = `${row.opponent}|${row.week}|${position}`;

@@ -61,6 +61,8 @@ export interface SeasonFinish {
   finish: number;
   /** How many players at the position were ranked, for the "of 78" context. */
   playersRanked: number;
+  /** The season is not over, so this is a rank so far. */
+  toDate?: boolean;
 }
 
 export interface RationaleInput {
@@ -86,6 +88,11 @@ export interface RationaleInput {
   displacedName: string | null;
   /** Neutral band, in picks, for the market comparison. */
   adpThreshold: number;
+  /**
+   * The board's ADP key. "rookie" means player.adp is a place in the FantasyPros
+   * rookie rankings, not where real drafts take him (see adpNaming).
+   */
+  adpKey: string | null;
   /** Season finishes for this player, newest first. */
   finishes: SeasonFinish[];
   /** The league's actual shape. See LeagueShape. */
@@ -259,6 +266,7 @@ function marketSentence(input: RationaleInput): string | null {
   const adp = usableNumber(input.player.adp);
   const beaconPick = usableNumber(input.player.beaconPick);
   if (adp === null) return null;
+  if (input.adpKey === "rookie") return rookieRankSentence(adp, beaconPick, input.adpThreshold);
   if (beaconPick === null) return `Most rooms take him around pick ${Math.round(adp)}.`;
 
   const gap = adp - beaconPick;
@@ -278,6 +286,26 @@ function marketSentence(input: RationaleInput): string | null {
   return `The market takes him around pick ${Math.round(
     adp,
   )}, right about where our board does, so this is a fair price rather than a bargain.`;
+}
+
+/** The same comparison when the number is a ranking and no draft room is behind it. */
+function rookieRankSentence(rank: number, beaconPick: number | null, threshold: number): string {
+  const place = ordinal(Math.round(rank));
+  if (beaconPick === null) return `The FantasyPros rookie rankings have him ${place}.`;
+
+  const gap = rank - beaconPick;
+  const band = Math.max(1, threshold);
+  if (gap >= band) {
+    return `We are higher on him than the FantasyPros rookie rankings: they have him ${place} and our board takes him at pick ${Math.round(
+      beaconPick,
+    )}.`;
+  }
+  if (gap <= -band) {
+    return `We are lower on him than the FantasyPros rookie rankings: they have him ${place} and our board takes him at pick ${Math.round(
+      beaconPick,
+    )}.`;
+  }
+  return `The FantasyPros rookie rankings have him ${place}, right about where our board takes him.`;
 }
 
 /** What the pick actually does to the lineup the drafter starts on Sunday. */
@@ -544,25 +572,33 @@ function trackRecordPoint(input: RationaleInput): RationalePoint | null {
   // grades a smaller set than the chips beside it show.
   const cited = input.finishes.slice(0, FINISH_SEASONS_CITED);
   if (cited.length > 0) {
-    const labels = cited.map(
-      (f, i) =>
-        i === 0
-          ? `${ordinal(f.finish)} among ${posPlural(p.position)} in ${f.season}`
-          : `${ordinal(f.finish)} in ${f.season}`,
+    // A season still being played is not a finish, so it gets its own sentence.
+    const current = cited.find((f) => f.toDate);
+    if (current) {
+      parts.push(
+        `He ranks ${ordinal(current.finish)} among ${posPlural(p.position)} so far in ${current.season}.`,
+      );
+    }
+    const past = cited.filter((f) => !f.toDate);
+    const labels = past.map((f, i) =>
+      i === 0 && !current
+        ? `${ordinal(f.finish)} among ${posPlural(p.position)} in ${f.season}`
+        : `${ordinal(f.finish)} in ${f.season}`,
     );
-    parts.push(`He finished ${joinList(labels)}.`);
+    if (labels.length > 0) parts.push(`He finished ${joinList(labels)}.`);
 
+    // Only finished seasons are graded.
     const depth = STARTER_DEPTH[p.position] ?? 24;
-    const topSeasons = cited.filter((f) => f.finish <= depth).length;
-    if (topSeasons === cited.length && cited.length > 1) {
+    const topSeasons = past.filter((f) => f.finish <= depth).length;
+    if (topSeasons === past.length && past.length > 1) {
       parts.push(
         `That is a top-${depth} season in every one of them, which is as close to a safe pick as this position gets.`,
       );
     } else if (topSeasons > 0) {
       parts.push(
-        `That is ${topSeasons} top-${depth} ${topSeasons === 1 ? "season" : "seasons"} out of ${cited.length}.`,
+        `That is ${topSeasons} top-${depth} ${topSeasons === 1 ? "season" : "seasons"} out of ${past.length}.`,
       );
-    } else {
+    } else if (past.length > 0) {
       parts.push(
         "None of those is a starting-caliber season yet, so you are buying what we think he becomes, not what he has been.",
       );

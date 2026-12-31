@@ -36,6 +36,7 @@ import { draftShapeFromMeta, pickNoForSeat } from "@/lib/on-the-clock/draft-deri
 import {
   classifyPickValue,
   pickIndicatorLabel,
+  adpNaming,
   pickValueDelta,
 } from "@/lib/on-the-clock/adp";
 import {
@@ -81,6 +82,7 @@ function DraftBoardInner({
   lastPickNo,
   adpBySleeperId = {},
   adpThreshold = 6,
+  adpKey = null,
   onSelectPick = null,
   placedPickSides = EMPTY_PLACED,
 }: {
@@ -97,6 +99,8 @@ function DraftBoardInner({
   adpBySleeperId?: Record<string, number>;
   /** Neutral band (picks) before a pick is flagged good value / reach. */
   adpThreshold?: number;
+  /** The ADP market the board used, which decides what it is called. */
+  adpKey?: string | null;
   /**
    * When set, every cell becomes a button that adds that draft slot to the trade
    * builder, or removes it when it is already in the trade. The button lives
@@ -239,7 +243,7 @@ function DraftBoardInner({
                 const adpVerdict = classifyPickValue(adpDelta, adpThreshold);
                 const adpLabel =
                   adpDelta !== null && adpVerdict !== null && adpVerdict !== "neutral"
-                    ? pickIndicatorLabel(adpDelta, adpVerdict)
+                    ? pickIndicatorLabel(adpDelta, adpVerdict, adpKey)
                     : null;
 
                 const label = [
@@ -353,12 +357,12 @@ function DraftBoardInner({
                               same spot in every cell. Decorative here because the
                               cell aria-label already carries the comparison. */}
                           {adpVerdict === "value" && (
-                            <span aria-hidden="true" title={adpLabel ?? "Good value vs ADP"}>
+                            <span aria-hidden="true" title={adpLabel ?? `Good value vs ${adpNaming(adpKey).rookie ? adpNaming(adpKey).full : "ADP"}`}>
                               <Gem className="h-3 w-3 text-ink" />
                             </span>
                           )}
                           {adpVerdict === "reach" && (
-                            <span aria-hidden="true" title={adpLabel ?? "Possible reach vs ADP"}>
+                            <span aria-hidden="true" title={adpLabel ?? `Possible reach vs ${adpNaming(adpKey).rookie ? adpNaming(adpKey).full : "ADP"}`}>
                               <AlertTriangle className="h-3 w-3 text-ink" />
                             </span>
                           )}

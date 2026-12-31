@@ -23,6 +23,7 @@
 
 import type { RefObject } from "react";
 import { Loader2, ShieldCheck } from "lucide-react";
+import { adpNaming } from "@/lib/on-the-clock/adp";
 import type { BuilderView } from "@/lib/signal-check/builder-view";
 
 export function SignalCheckReport({
@@ -33,7 +34,10 @@ export function SignalCheckReport({
   notCounted,
   onRetry,
   retryRef,
+  adpKey = null,
 }: {
+  /** The ADP market the board used, which decides what it is called. */
+  adpKey?: string | null;
   view: BuilderView | null;
   loading: boolean;
   error: string | null;
@@ -148,7 +152,7 @@ export function SignalCheckReport({
         <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm text-ink">
           {simulatedLabels.length > 0 && (
             <p>
-              Estimated from Sleeper ADP because the pick has not been made yet:{" "}
+              Estimated from {adpNaming(adpKey).full} because the pick has not been made yet:{" "}
               {simulatedLabels.join(", ")}.
             </p>
           )}

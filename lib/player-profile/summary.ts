@@ -25,6 +25,8 @@ export type PlayerSummaryFinish = {
   season: number;
   /** Season-end rank within the position, e.g. 4 for "WR4". */
   finish: number;
+  /** The season is not over, so this is a rank so far. */
+  toDate?: boolean;
 };
 
 export type PlayerSummaryFacts = {
@@ -91,16 +93,25 @@ function projectionFinishSentence(subject: string, facts: PlayerSummaryFacts): s
       ? `is projected for ${dec1(facts.nextProjectionPoints)} points in Week ${facts.nextProjectionWeek} by ${facts.projectionEngineDisplay}`
       : null;
 
-  const finishesClause =
-    facts.lastThreeFinishes.length > 0
-      ? `finished ${joinWithAnd(
-          facts.lastThreeFinishes.map((f) => formatFinish(facts.position, f.finish)),
-        )} over the last three seasons`
-      : null;
+  // A season still being played is not a finish, so it is worded on its own.
+  const current = facts.lastThreeFinishes.find((f) => f.toDate);
+  const past = facts.lastThreeFinishes.filter((f) => !f.toDate);
+  const code = (f: PlayerSummaryFinish) => formatFinish(facts.position, f.finish);
 
-  const clauses = [projectionClause, finishesClause].filter((c): c is string => c !== null);
+  const currentClause = current ? `ranks ${code(current)} so far in ${current.season}` : null;
+  const finishesClause =
+    past.length === 0
+      ? null
+      : current
+        ? `finished ${joinWithAnd(past.map((f) => `${code(f)} in ${f.season}`))}`
+        : `finished ${joinWithAnd(past.map(code))} over the last three seasons`;
+
+  const clauses = [projectionClause, currentClause, finishesClause].filter(
+    (c): c is string => c !== null,
+  );
   if (clauses.length === 0) return null;
-  return `${subject} ${clauses.join(", and ")}.`;
+  const last = clauses.pop();
+  return `${subject} ${clauses.length > 0 ? `${clauses.join(", ")}, and ` : ""}${last}.`;
 }
 
 /**

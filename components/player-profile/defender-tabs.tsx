@@ -32,6 +32,8 @@ import { settleRead } from "@/lib/player-profile/settle-read";
 import { IdpRankLine } from "@/components/player-profile/idp-rank-line";
 import { DepthChartCard } from "@/components/player-profile/depth-chart-card";
 import { LastThreeFinishes } from "@/components/player-profile/positional-finishes";
+import { markFinishesToDate } from "@/lib/player-profile/finish-to-date";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
 import {
   DefenderCareerTable,
   DefenderGameLog,
@@ -130,7 +132,7 @@ export async function DefenderOverviewTab({
 }: {
   player: PlayerRow;
   /** Null when they could not be read. */
-  finishesLast3: { season: number; finish: number }[] | null;
+  finishesLast3: { season: number; finish: number; toDate?: boolean }[] | null;
 }) {
   const playerName = nameOf(player);
   const surname =
@@ -305,6 +307,10 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
     : [];
   const engine = projectionSourceDisplay(data.projectionSource);
   const noun = positionNoun(player.position, "plural");
+  const finishes = markFinishesToDate(
+    data.finishes,
+    await resolveSeasonClock(createAdminClient()),
+  );
 
   return (
     <PageBody>
@@ -346,17 +352,17 @@ export async function DefenderStatsTab({ player }: { player: PlayerRow }) {
               title="Positional finishes"
               helper={`Every season, ranked among ${noun} in ${DEFENDER_FINISH_SCORING}`}
             >
-              {data.finishes.length === 0 ? (
+              {finishes.length === 0 ? (
                 <p className="text-sm text-ink-muted">No ranked seasons among {noun} yet.</p>
               ) : (
                 <ol>
-                  {data.finishes.map((f) => (
+                  {finishes.map((f) => (
                     <li
                       key={f.season}
                       className="flex items-center justify-between gap-3 border-b border-line-soft py-4 last:border-b-0"
                     >
                       <span className="font-mono text-sm font-semibold tabular-nums text-ink">
-                        {f.season}
+                        {f.toDate ? `${f.season} to date` : f.season}
                       </span>
                       <span className="text-sm text-ink-muted">
                         <span className="font-mono font-bold text-ink">

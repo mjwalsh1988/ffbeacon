@@ -44,7 +44,9 @@ export function LastThreeFinishes({
   position: string;
   /** A defender's idp123 finishes carry no PPR scoring key, so only the
    *  season and the finish are required. Null when they could not be read. */
-  finishes: Array<Pick<PositionalFinish, "season" | "finish"> & { scoring?: string }> | null;
+  finishes: Array<
+    Pick<PositionalFinish, "season" | "finish"> & { scoring?: string; toDate?: boolean }
+  > | null;
   emptyLabel?: string;
   /** Compact mode: on mobile the cards shrink and split the row evenly so all
    *  three fit on one line; at sm and up they restore to their natural size. */
@@ -58,6 +60,7 @@ export function LastThreeFinishes({
     <ol className={compact ? "flex gap-2 sm:flex-wrap" : "flex flex-wrap gap-2"}>
       {finishes.map((f) => {
         const label = finishLabel(position, f.finish);
+        const finishWords = f.toDate ? `${f.season} finish to date` : `${f.season} finish`;
         return (
           <li
             key={`${f.season}-${f.scoring ?? "idp123"}`}
@@ -68,8 +71,8 @@ export function LastThreeFinishes({
             }`}
             aria-label={
               isDefender(position)
-                ? `${f.season} finish: ${ordinal(f.finish)} among ${positionNoun(position, "plural")}`
-                : `${f.season} finish: ${label}`
+                ? `${finishWords}: ${ordinal(f.finish)} among ${positionNoun(position, "plural")}`
+                : `${finishWords}: ${label}`
             }
           >
             <p
@@ -77,7 +80,7 @@ export function LastThreeFinishes({
                 "text-xs"
               }`}
             >
-              {f.season}
+              {f.toDate ? `${f.season} to date` : f.season}
             </p>
             <p
               className={`mt-0.5 inline-flex font-mono font-bold tabular-nums ${posClass(
@@ -108,7 +111,7 @@ export function SeasonFinishesRail({
 }: {
   position: string;
   /** Null when they could not be read. */
-  finishes: PositionalFinish[] | null;
+  finishes: Array<PositionalFinish & { toDate?: boolean }> | null;
   emptyLabel?: string;
 }) {
   if (finishes === null) return <LoadFailed what="Positional finishes" />;
@@ -132,14 +135,15 @@ export function SeasonFinishesRail({
     <ul className="space-y-4">
       {seasons.map((season) => {
         const row = bySeason.get(season);
+        const toDate = finishes.some((f) => f.season === season && f.toDate);
         return (
           <li
             key={season}
-            aria-label={`${season} positional finishes`}
+            aria-label={`${season} positional finishes${toDate ? " to date" : ""}`}
             className="border-t border-line-soft pt-3"
           >
             <p className="mb-2 font-mono text-sm font-semibold tabular-nums text-ink">
-              {season}
+              {toDate ? `${season} to date` : season}
             </p>
             <dl className="grid grid-cols-3 gap-2">
               {SCORING_KEYS.map((s) => {

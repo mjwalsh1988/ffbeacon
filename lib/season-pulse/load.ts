@@ -17,9 +17,11 @@ import "server-only";
  *
  * WHY THE WEEK IS THE UNIT OF CACHING. A whole season of stat rows is larger
  * than one cache entry may be by December (unstable_cache refuses an item past
- * 2 MB), and a week is about a twentieth of that. Everything computed FROM the
- * weeks is cached again on top, keyed by what it depends on, so a page render
- * is a handful of cache reads rather than a walk over eleven thousand rows.
+ * 2 MB), and a week is about a twentieth of that. What is computed from the
+ * WHOLE season is cached again on top, keyed by what it depends on, so a page
+ * render is a handful of cache reads rather than a walk over eleven thousand
+ * rows. Never put `cached` around a loader whose own work is cheap: inside a
+ * cached reader, Next skips the lookup of every cached reader it calls.
  *
  * WHAT INVALIDATES WHAT. The nightly stats sync busts `playerStats`, the
  * projection sync and the odds sync bust `playerProjections`, the weather sync
@@ -31,6 +33,7 @@ import "server-only";
  * show up here.
  */
 
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
@@ -142,7 +145,16 @@ async function readWeekRows(season: number, week: number): Promise<WeekStatRow[]
   return out;
 }
 
-export const loadWeekRowsCached = cached("season-pulse-week-rows-v2", readWeekRows, {
+/**
+ * One read per week per request, whatever asks for it. Next skips the lookup of
+ * a cached reader called inside another one, so each rebuild of a board or a
+ * report reads its weeks from the database, and it used to read them again for
+ * every loader nested in it. Request scoped on purpose: a copy that outlived the
+ * request could be stored for a day after the nightly sync replaced it.
+ */
+const readWeekRowsOnce = cache(readWeekRows);
+
+export const loadWeekRowsCached = cached("season-pulse-week-rows-v2", readWeekRowsOnce, {
   revalidate: CACHE_TTL.daily,
   tags: [CACHE_TAGS.playerStats],
 });
@@ -223,17 +235,13 @@ export type SeasonProjections = {
 };
 
 async function readSeasonProjections(
+  refs: readonly PlayerRef[],
   season: number,
   throughWeek: number,
   currentWeek: number,
   scoringBase: string,
   tePremium: number,
-  // Part of the cache key only: the read below resolves its own source for the
-  // same window and returns it, and that returned value is what gets shown.
-  _sourceKey: string,
 ): Promise<SeasonProjections> {
-  void _sourceKey;
-  const refs = await loadPlayerRefsCached(season, throughWeek);
   const scoring = {
     base: scoringBase as SeasonScoring["base"],
     tePremium,
@@ -284,10 +292,30 @@ async function readSeasonProjections(
   return { source: history.source, liveSource: liveWeek?.source ?? history.source, raw, live };
 }
 
-export const loadSeasonProjectionsCached = cached("season-pulse-projections", readSeasonProjections, {
-  revalidate: CACHE_TTL.hourly,
-  tags: [CACHE_TAGS.playerProjections, CACHE_TAGS.playerStats],
-});
+/**
+ * The players are looked up before the cached read and handed to it. Looked up
+ * inside it, their own cache is skipped and every hourly rebuild reads the whole
+ * season's stat rows to list them. They follow from the season and week already
+ * in the key, so they are not part of it.
+ */
+export async function loadSeasonProjectionsCached(
+  season: number,
+  throughWeek: number,
+  currentWeek: number,
+  scoringBase: string,
+  tePremium: number,
+  // Part of the cache key only: the read resolves its own source for the same
+  // window and returns it, and that returned value is what gets shown.
+  sourceKey: string,
+): Promise<SeasonProjections> {
+  const refs = await loadPlayerRefsCached(season, throughWeek);
+  const read = cached<[number, number, number, string, number, string], SeasonProjections>(
+    "season-pulse-projections",
+    () => readSeasonProjections(refs, season, throughWeek, currentWeek, scoringBase, tePremium),
+    { revalidate: CACHE_TTL.hourly, tags: [CACHE_TAGS.playerProjections, CACHE_TAGS.playerStats] },
+  );
+  return read(season, throughWeek, currentWeek, scoringBase, tePremium, sourceKey);
+}
 
 /* ---------- Finals ---------- */
 

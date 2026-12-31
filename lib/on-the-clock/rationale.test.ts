@@ -66,6 +66,7 @@ function input(over: Partial<RationaleInput> = {}): RationaleInput {
     picksUntilNext: null,
     displacedName: null,
     adpThreshold: 6,
+    adpKey: null,
     finishes: [],
     league: { type: "redraft", superflex: false, tep: false },
     rosterKnown: true,
@@ -151,6 +152,34 @@ describe("buildRationale", () => {
 
     const early = buildRationale(input({ kind: "best", player: rp({ adp: 12, beaconPick: 35 }) }));
     expect(bodyFor(early, "value")).toContain("paying up for him");
+  });
+
+  it.each([
+    ["no board pick", null, "The FantasyPros rookie rankings have him 5th."],
+    [
+      "a later ranking",
+      -20,
+      "We are higher on him than the FantasyPros rookie rankings: they have him 25th and our board takes him at pick 5.",
+    ],
+    [
+      "an earlier ranking",
+      20,
+      "We are lower on him than the FantasyPros rookie rankings: they have him 5th and our board takes him at pick 25.",
+    ],
+    ["a close ranking", 1, "The FantasyPros rookie rankings have him 5th, right about where our board takes him."],
+  ])("calls a rookie room's number a ranking with %s", (_label, offset, sentence) => {
+    const adp = offset !== null && offset < 0 ? 5 - offset : 5;
+    const player = rp({ adp, beaconPick: offset === null ? null : adp + offset });
+    const body = bodyFor(buildRationale(input({ kind: "best", adpKey: "rookie", player })), "value");
+    expect(body).toContain(sentence);
+    expect(body).not.toMatch(/rooms take|market/i);
+  });
+
+  it("keeps the draft room wording for a Sleeper ADP key", () => {
+    const player = rp({ adp: 5, beaconPick: null });
+    expect(
+      bodyFor(buildRationale(input({ kind: "best", adpKey: "dynasty_ppr", player })), "value"),
+    ).toContain("Most rooms take him around pick 5.");
   });
 
   it("treats a zero or non-finite ADP as absent rather than as pick zero", () => {
@@ -431,5 +460,29 @@ describe("buildCaveat", () => {
         input({ player: rp({ availability: 0.95, accuracyWeeks: 30, projPointsPerWeek: 13.2 }) }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("a season still being played", () => {
+  const current = { ...finish(2026, 6), toDate: true };
+  const text = (finishes: SeasonFinish[]) =>
+    JSON.stringify(buildRationale(input({ kind: "best", finishes })));
+
+  it("gets its own sentence and is left out of the graded seasons", () => {
+    const body = text([current, finish(2025, 3), finish(2024, 8)]);
+    expect(body).toContain("He ranks 6th among receivers so far in 2026.");
+    expect(body).toContain("He finished 3rd in 2025 and 8th in 2024.");
+    expect(body).toContain("That is a top-36 season in every one of them");
+    expect(text([current, finish(2025, 3), finish(2024, 80)])).toContain(
+      "That is 1 top-36 season out of 2.",
+    );
+  });
+
+  it("is graded by no sentence when there is no finished season", () => {
+    const body = text([current]);
+    expect(body).toContain("He ranks 6th among receivers so far in 2026.");
+    expect(body).not.toContain("He finished");
+    expect(body).not.toContain("top-36");
+    expect(body).not.toContain("starting-caliber");
   });
 });

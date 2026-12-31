@@ -23,6 +23,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { scoringKeyForType, type ScoringKey } from "@/lib/player-profile";
 import { FINISH_SEASONS_CITED, type SeasonFinish } from "./rationale";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { markFinishesToDate } from "@/lib/player-profile/finish-to-date";
 
 type Client = SupabaseClient<Database>;
 
@@ -99,7 +101,7 @@ export async function loadPlayerBriefs(
     return { scoringKey, scoringLabel: SCORING_LABEL[scoringKey], briefs: [] };
   }
 
-  const [{ data, error }, { data: positions }] = await Promise.all([
+  const [{ data, error }, { data: positions }, clock] = await Promise.all([
     supabase
       .from("player_positional_finishes")
       .select("player_id, season, finish, players_ranked")
@@ -107,6 +109,7 @@ export async function loadPlayerBriefs(
       .eq("scoring", scoringKey)
       .order("season", { ascending: false }),
     supabase.from("players").select("id, position").in("id", ids),
+    resolveSeasonClock(supabase),
   ]);
   const defenders = new Set(
     (positions ?? []).filter((p) => isDefender(p.position)).map((p) => p.id),
@@ -134,7 +137,7 @@ export async function loadPlayerBriefs(
     briefs: ids.map((playerId) =>
       defenders.has(playerId)
         ? { playerId, finishes: [], refused: DEFENDER_BRIEF_REFUSAL }
-        : { playerId, finishes: bySeasonDesc.get(playerId) ?? [] },
+        : { playerId, finishes: markFinishesToDate(bySeasonDesc.get(playerId) ?? [], clock) },
     ),
   };
 }

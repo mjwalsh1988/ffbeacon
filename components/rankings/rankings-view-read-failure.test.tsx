@@ -56,6 +56,23 @@ describe("RankingsView when the board cannot be read", () => {
     expect(html).not.toContain("players in Dynasty PPR Superflex");
   });
 
+  it("says the all-positions view is cut and counts the whole board", async () => {
+    const rows = Array.from({ length: 699 }, (_, i) => ({
+      slug: `p${i}`,
+      name: `P${i}`,
+      position: "WR",
+      team: null,
+      value: 10000 - i,
+      overall_rank: i + 1,
+      position_rank: i + 1,
+    }));
+    const html = await render({ rows, lastCapturedAt: null });
+    expect(html).toContain("The top 500 players, in one sortable view.");
+    expect(html).toContain("Top 500 of 699 players in Dynasty PPR Superflex");
+    expect(html).toContain("Pick a position to see everyone.");
+    expect(html).toContain(">699<");
+  });
+
   it("still says an answered empty board is empty", async () => {
     const html = await render({ rows: [], lastCapturedAt: null });
     expect(html).toContain("No ranking data for this format yet. Try a different format.");

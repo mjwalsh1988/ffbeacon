@@ -95,6 +95,8 @@ export type DefenderSeason = {
 export type DefenderFinish = {
   season: number;
   finish: number;
+  /** The season is not over, so this is a rank so far. */
+  toDate?: boolean;
   totalPoints: number;
   playersRanked: number;
 };

@@ -14,6 +14,9 @@
  */
 
 import { unstable_cache } from "next/cache";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { resolveSeasonClock } from "@/lib/start-sit/clock";
+import { markFinishesToDate } from "@/lib/player-profile/finish-to-date";
 import { createCachedReadClient } from "@/lib/supabase/server";
 import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { currentProjectionSourceCached } from "@/lib/projections/current-source";
@@ -32,12 +35,17 @@ import {
 import { findPlayerTrades, type PlayerTrade } from "@/lib/player-trades";
 import { loadDefenderProfile, type DefenderProfileData } from "@/lib/player-profile/defender";
 
-export function loadPositionalFinishesCached(playerId: string) {
-  return unstable_cache(
-    () => loadPositionalFinishes(createCachedReadClient(), playerId),
-    ["player-positional-finishes", "v2", playerId],
-    { revalidate: CACHE_TTL.daily, tags: [CACHE_TAGS.playerFinishes] },
-  )();
+export async function loadPositionalFinishesCached(playerId: string) {
+  const [finishes, clock] = await Promise.all([
+    unstable_cache(
+      () => loadPositionalFinishes(createCachedReadClient(), playerId),
+      ["player-positional-finishes", "v2", playerId],
+      { revalidate: CACHE_TTL.daily, tags: [CACHE_TAGS.playerFinishes] },
+    )(),
+    resolveSeasonClock(createAdminClient()),
+  ]);
+  // Marked outside the day-long cache, so the mark goes when the season ends.
+  return markFinishesToDate(finishes, clock);
 }
 
 export function loadWeeklyStatsCached(playerId: string) {

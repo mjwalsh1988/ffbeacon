@@ -25,7 +25,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Star } from "lucide-react";
 import type { DraftPosition, RankedPlayer } from "./fixtures";
-import { describeBeaconVsAdp } from "@/lib/on-the-clock/adp";
+import { adpNaming, describeBeaconVsAdp } from "@/lib/on-the-clock/adp";
 import { ValueTooltip, VALUE_TONE, type ValueTone } from "@/components/info-tooltip";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import type { BuildMode } from "@/lib/on-the-clock/types";
@@ -67,6 +67,7 @@ function ariaSortFor(active: boolean, dir: SortDir): "ascending" | "descending" 
 export function describeAvailableVsMarket(
   player: RankedPlayer,
   thresholdPicks: number,
+  adpKey?: string | null,
 ): { gap: number | null; label: string; lean: "beacon-higher" | "market-higher" | "even" | "none" } {
   const adp = player.adp ?? null;
   const beaconPick = player.beaconPick ?? null;
@@ -95,7 +96,7 @@ export function describeAvailableVsMarket(
     return { gap, label: `Near where our board takes him (${Math.round(beaconPick)}).`, lean: "even" };
   }
 
-  return describeBeaconVsAdp(player.overallRank, adp, thresholdPicks);
+  return describeBeaconVsAdp(player.overallRank, adp, thresholdPicks, adpKey);
 }
 
 /**
@@ -173,6 +174,7 @@ function AvailableListInner({
   players,
   adpThreshold = 6,
   adpAvailable = true,
+  adpKey = null,
   orderScore = {},
   mode = "balanced",
   projectionsAvailable = false,
@@ -184,6 +186,8 @@ function AvailableListInner({
   adpThreshold?: number;
   /** False when no ADP snapshot exists yet (column shows a quiet dash). */
   adpAvailable?: boolean;
+  /** The ADP market the board used, which decides what the column is called. */
+  adpKey?: string | null;
   /** The recommendation engine's own ordering score, keyed by player id. */
   orderScore?: Record<string, number>;
   /** Which build mode produced that ordering, for the explanation line. */
@@ -194,6 +198,7 @@ function AvailableListInner({
   watchlist?: Set<string>;
   onToggleWatch?: (playerId: string) => void;
 }) {
+  const adpName = adpNaming(adpKey);
   const hasOrdering = Object.keys(orderScore).length > 0;
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState<DraftPosition | "ALL">("ALL");
@@ -243,7 +248,7 @@ function AvailableListInner({
             ? "position rank"
             : sortKey === "projected"
               ? "projected points"
-              : "Sleeper ADP";
+              : adpName.full;
 
   const summary =
     `Showing ${Math.min(visible, filtered.length)} of ${filtered.length} available players, ` +
@@ -345,9 +350,11 @@ function AvailableListInner({
             On desktop it fills the container as before. */}
         <table className="ss-table w-max min-w-full sm:w-full">
           <caption className="sr-only">
-            Available players, sortable by value, overall rank, position rank, and Sleeper ADP.
-            The ADP column compares each player&apos;s market draft position against their FF
-            Beacon rank.
+            Available players, sortable by value, overall rank, position rank, and{" "}
+            {adpName.full}.{" "}
+            {adpName.rookie
+              ? "The rookie rank column compares each player's place in the FantasyPros rookie rankings against their FF Beacon rank."
+              : "The ADP column compares each player's market draft position against their FF Beacon rank."}
           </caption>
           <thead>
             <tr>
@@ -381,8 +388,8 @@ function AvailableListInner({
               </th>
               <th scope="col" aria-sort={ariaSortFor(sortKey === "adp", sortDir)}>
                 <button type="button" className={headerBtn} onClick={() => toggleSort("adp")}>
-                  <span aria-hidden="true">ADP</span>
-                  <span className="sr-only">Sleeper ADP</span>
+                  <span aria-hidden="true">{adpName.short}</span>
+                  <span className="sr-only">{adpName.full}</span>
                 </button>
               </th>
               {projectionsAvailable && (
@@ -420,7 +427,7 @@ function AvailableListInner({
               </tr>
             ) : (
               shown.map((p) => {
-                const comparison = describeAvailableVsMarket(p, adpThreshold);
+                const comparison = describeAvailableVsMarket(p, adpThreshold, adpKey);
                 return (
                   <tr key={p.playerId}>
                     {watchlist && (
@@ -512,7 +519,7 @@ function AvailableListInner({
                           <span aria-hidden="true">-</span>
                           <span className="sr-only">
                             {adpAvailable
-                              ? "No ADP data for this player"
+                              ? `No ${adpName.rookie ? adpName.full : "ADP"} data for this player`
                               : "ADP data not available yet"}
                           </span>
                         </span>

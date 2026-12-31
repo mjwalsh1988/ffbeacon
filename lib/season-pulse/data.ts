@@ -17,11 +17,12 @@ import "server-only";
  * so there is no value source to resolve and the header's source toggle has
  * nothing to change.
  *
- * EVERYTHING BELOW THE CONTEXT IS CACHED on exactly what it depends on. The
+ * EVERY READ BELOW THE CONTEXT IS CACHED on exactly what it depends on. The
  * context itself reads the request (cookies, the signed-in reader), so it is
  * not, and the pages that call it are dynamic.
  */
 
+import { cache } from "react";
 import { CACHE_TAGS, CACHE_TTL } from "@/lib/cache-tags";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveFormats } from "@/lib/source";
@@ -224,13 +225,16 @@ async function buildWeekReport(
   };
 }
 
-const loadWeekPerformancesCached = cached("season-pulse-week-performances-v2", buildWeekReport, {
-  revalidate: CACHE_TTL.hourly,
-  tags: [CACHE_TAGS.playerStats, CACHE_TAGS.playerProjections],
-});
+/**
+ * Not stored between requests. Its three reads are each cached and the join is
+ * one week of rows, while a cache around it made Next skip all three and read
+ * the whole season from the database on every rebuild. `cache` keeps two
+ * sections of one page from building it twice.
+ */
+const loadWeekPerformances = cache(buildWeekReport);
 
 function weekPerformances(context: SeasonPulseContext, week: number) {
-  return loadWeekPerformancesCached(
+  return loadWeekPerformances(
     context.season as number,
     week,
     context.throughWeek,

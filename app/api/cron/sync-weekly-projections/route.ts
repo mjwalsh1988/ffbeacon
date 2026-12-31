@@ -9,6 +9,8 @@ import { getActiveFormats } from "@/lib/source";
 import { submitIndexNow } from "@/lib/indexnow";
 import { getNflState } from "@/lib/sleeper";
 import { projectionSyncWindow } from "@/lib/game-day-sync";
+import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
+import { runBuildBeaconProjections } from "@/lib/build-beacon-projections";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,6 +26,10 @@ const RUN_BUDGET_MS = 285_000;
  * Monday in season also ten minutes after each game-day player
  * sync (the schedule and its Eastern times are in lib/cron-runs.ts), refreshing
  * only the live week and the next.
+ *
+ * While the FF Beacon engine is switched on, a game-day run is followed by the
+ * FF Beacon build, so late injury updates reach that engine's rows too. The
+ * daily run is left to the build's own 14:30 UTC cron.
  *
  * Vercel Cron entry point for the nightly weekly point-projection refresh.
  * Pulls Sleeper's per-week projections for the current season's upcoming weeks
@@ -44,6 +50,7 @@ export async function GET(req: Request) {
   }
 
   const supabase = createAdminClient();
+  const startedMs = Date.now();
   try {
     const result = await recordCronRun(supabase, "sync-weekly-projections", async () => {
       // The daily run refreshes every remaining week; a game-day run only the
@@ -78,10 +85,35 @@ export async function GET(req: Request) {
       }
       return { ...sync, window: syncWindow };
     }, { timeoutMs: RUN_BUDGET_MS });
+
+    if (result.window.scope === "near" && !result.skipped) {
+      await buildBeaconIfOn(supabase, RUN_BUDGET_MS - (Date.now() - startedMs));
+    }
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[cron/sync-weekly-projections] failed", message);
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
+}
+
+/**
+ * Its own ledger entry, under the build's name. A failed build is recorded
+ * there and does not fail the sync, which has already stored its rows.
+ */
+async function buildBeaconIfOn(supabase: ReturnType<typeof createAdminClient>, timeoutMs: number) {
+  const settings = await loadPowerPulseSettings(supabase);
+  if (!settings.beaconProjections?.enabled) return;
+  try {
+    await recordCronRun(
+      supabase,
+      "build-beacon-projections",
+      () => runBuildBeaconProjections(supabase),
+      { timeoutMs },
+    );
+  } catch (err) {
+    console.error("[cron/sync-weekly-projections] FF Beacon build failed", err);
+  }
+  // The build may have written some rows even when it failed.
+  revalidateTag(CACHE_TAGS.playerProjections);
 }

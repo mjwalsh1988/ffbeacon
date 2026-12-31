@@ -244,7 +244,11 @@ export async function OverviewTab({
     nextProjectionWeek: projectionSummary.nextGame?.week ?? null,
     nextProjectionPoints: projectionSummary.nextGamePoints,
     projectionEngineDisplay: projectionSourceDisplay(projectionSource),
-    lastThreeFinishes: (finishesLast3 ?? []).map((f) => ({ season: f.season, finish: f.finish })),
+    lastThreeFinishes: (finishesLast3 ?? []).map((f) => ({
+      season: f.season,
+      finish: f.finish,
+      toDate: "toDate" in f && f.toDate === true,
+    })),
   });
 
   return (
@@ -262,6 +266,14 @@ export async function OverviewTab({
             className={PROFILE_LINK}
           >
             {communityRankLine(communityRank.overallRank, communityRank.boardsCount)}
+          </Link>
+        </p>
+      )}
+      {/* The board his rank comes from, for the format on screen. */}
+      {context.formatSlug && (
+        <p className="mb-2 text-sm">
+          <Link href={`/rankings/${context.formatSlug}`} className={PROFILE_LINK}>
+            See the {context.formatDisplay} rankings
           </Link>
         </p>
       )}

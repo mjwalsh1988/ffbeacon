@@ -24,6 +24,7 @@
  * the format read from the cached league rather than from the request.
  */
 
+import { adpNaming } from "./adp";
 import type { RankedPlayer } from "./board-types";
 import type { CurrentDraftPick } from "./pick-ownership";
 import type { SimulatedPick } from "./adp-sim";
@@ -94,7 +95,18 @@ function cap(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
+/** Where a not-yet-made pick's player came from, in words. */
+function projectedBy(adpKnown: boolean, adpKey: string | null | undefined): string {
+  const { rookie, full } = adpNaming(adpKey);
+  if (adpKnown) return `Projected by ${full}`;
+  return rookie
+    ? "Projected by FF Beacon rank, this player is not in the FantasyPros rookie rankings"
+    : "Projected by FF Beacon rank, no ADP for this player";
+}
+
 export interface ResolveContext {
+  /** The board's ADP market key, which decides what it is called. */
+  adpKey?: string | null;
   /** Every pick in the current draft, made and unmade, with ownership. */
   currentPicks: CurrentDraftPick[];
   /** The ADP simulation for the unmade picks. */
@@ -239,7 +251,7 @@ export function resolveDraftAsset(ref: DraftAssetRef, ctx: ResolveContext): Reso
     ref,
     id: `up-${pick.overall}`,
     label: `${slotLabel}, ${projected.player.name}`,
-    detail: `${projected.adpKnown ? "Projected by Sleeper ADP" : "Projected by FF Beacon rank, no ADP for this player"}, ${projected.player.position}, ${ownerLabel(pick.currentOwnerRosterId, ctx)}`,
+    detail: `${projectedBy(projected.adpKnown, ctx.adpKey)}, ${projected.player.position}, ${ownerLabel(pick.currentOwnerRosterId, ctx)}`,
     signalCheck: { kind: "player", playerId: resolved.playerId },
     value: Math.round(projected.player.value),
     simulated: true,

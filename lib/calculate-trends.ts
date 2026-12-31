@@ -428,8 +428,12 @@ export function computeTrendRows(
       .filter((r) => new Date(r.captured_at).getTime() >= t30)
       .map((r) => marketValue(r));
     const data_points_30d = last30dValues.length;
-    const high_30d = last30dValues.length > 0 ? Math.max(...last30dValues) : null;
-    const low_30d = last30dValues.length > 0 ? Math.min(...last30dValues) : null;
+    // The range is shown beside the published current value, so it is moved by
+    // today's offset. It is still taken from the market series: a silent change
+    // never shows up as a new high or low.
+    const offset = Number(newest.formula_offset ?? 0);
+    const high_30d = last30dValues.length > 0 ? Math.max(...last30dValues) + offset : null;
+    const low_30d = last30dValues.length > 0 ? Math.min(...last30dValues) + offset : null;
     const volatility_30d = populationStddev(last30dValues);
 
     const daysDesc = Array.from(new Set(rowsDesc.map((r) => dayKey(r.captured_at))));

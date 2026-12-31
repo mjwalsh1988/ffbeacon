@@ -15,6 +15,22 @@ function row(id: string, player: string, value: number, daysAgo: number): Histor
   };
 }
 
+describe("30-day range with a hand adjustment", () => {
+  it("contains the published value and ignores the adjustment's own step", () => {
+    const [out] = computeTrendRows(
+      [
+        row("1", "a", 9871, 20),
+        row("2", "a", 9385, 10),
+        { ...row("3", "a", 8884, 0), formula_offset: -600 },
+      ],
+      NOW,
+    );
+    expect(out.current_value).toBe(8884);
+    expect(out.high_30d).toBe(9271);
+    expect(out.low_30d).toBe(8785);
+  });
+});
+
 describe("rank movement between tied players", () => {
   it("is zero when only the row id order changed between captures", () => {
     const out = computeTrendRows(

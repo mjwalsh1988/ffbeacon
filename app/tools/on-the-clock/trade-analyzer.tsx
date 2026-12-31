@@ -107,7 +107,10 @@ function overLimit(heading: string, count: number, limit: number | null): string
   return `${heading} has ${count} assets with a market value. Signal Check grades up to ${limit} on each side, so remove ${count - limit} to run it.`;
 }
 
-function modeFor(pool: PlayerPool): {
+function modeFor(
+  pool: PlayerPool,
+  adpKey: string | null,
+): {
   modeLabel: string;
   modeIcon: LucideIcon;
   addLabel: string;
@@ -119,7 +122,9 @@ function modeFor(pool: PlayerPool): {
       modeIcon: Sparkles,
       addLabel: "Add a rookie or pick",
       blurb:
-        "An unmade pick is priced as the player Sleeper ADP says goes there. Future-year picks use FF Beacon pick values.",
+        adpKey === "rookie"
+          ? "An unmade pick is priced as the player the FantasyPros rookie rankings put there. Future-year picks use FF Beacon pick values."
+          : "An unmade pick is priced as the player Sleeper ADP says goes there. Future-year picks use FF Beacon pick values.",
     };
   }
   return {
@@ -148,6 +153,7 @@ export function TradeAnalyzer({
   lastPickNo,
   adpBySleeperId,
   adpThreshold,
+  adpKey = null,
   onSignedOut,
 }: {
   pool: PlayerPool;
@@ -172,13 +178,15 @@ export function TradeAnalyzer({
   lastPickNo: number;
   adpBySleeperId: Record<string, number>;
   adpThreshold: number;
+  /** The ADP market the board used, which decides what it is called. */
+  adpKey?: string | null;
   /** The server refused the analysis because the reader's session has ended. */
   onSignedOut?: () => void;
   /** The view's name, which differs inside a league page. */
   title?: string;
 }) {
   const noticeSuffix = useDecisionValuesSuffix();
-  const { modeLabel, modeIcon: ModeIcon, addLabel, blurb } = modeFor(pool);
+  const { modeLabel, modeIcon: ModeIcon, addLabel, blurb } = modeFor(pool, adpKey);
 
   const [sideA, setSideA] = useState<PlacedItem[]>([]);
   const [sideB, setSideB] = useState<PlacedItem[]>([]);
@@ -719,6 +727,7 @@ export function TradeAnalyzer({
                 lastPickNo={lastPickNo}
                 adpBySleeperId={adpBySleeperId}
                 adpThreshold={adpThreshold}
+                adpKey={adpKey}
                 onSelectPick={onSelectPick}
                 placedPickSides={placedPickSides}
               />
@@ -803,6 +812,7 @@ export function TradeAnalyzer({
           </div>
 
           <SignalCheckReport
+            adpKey={adpKey}
             view={report}
             loading={reportLoading}
             error={reportError}
@@ -822,6 +832,7 @@ export function TradeAnalyzer({
           />
 
           <AddAssetDialog
+            adpKey={adpKey}
             // Remounted when the pick is made while open, so the new player is
             // read out and focus is not lost with a button that went away.
             key={pendingAsset?.label ?? "closed"}

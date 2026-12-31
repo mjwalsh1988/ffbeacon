@@ -137,6 +137,21 @@ function picks(n: number): string {
 }
 
 /**
+ * What to call the number in the board's ADP column. The "rookie" key holds
+ * FantasyPros rookie rankings, because Sleeper publishes no rookie ADP, so it is
+ * never called Sleeper ADP. `short` fits a column heading.
+ */
+export function adpNaming(adpKey: string | null | undefined): {
+  rookie: boolean;
+  full: string;
+  short: string;
+} {
+  return adpKey === "rookie"
+    ? { rookie: true, full: "FantasyPros rookie rankings", short: "Rookie rank" }
+    : { rookie: false, full: "Sleeper ADP", short: "ADP" };
+}
+
+/**
  * Plain-English line for a made pick's ADP comparison (board list view).
  * Examples: "Great value: taken 14 picks after ADP", "Reach: taken 11 picks
  * before ADP", "Near ADP". Null delta reads as no data.
@@ -144,11 +159,14 @@ function picks(n: number): string {
 export function describePickValue(
   delta: number | null | undefined,
   verdict: PickValueVerdict | null,
+  adpKey?: string | null,
 ): string {
-  if (verdict === null || typeof delta !== "number") return "No ADP data";
-  if (verdict === "value") return `Great value: taken ${picks(delta)} after ADP`;
-  if (verdict === "reach") return `Reach: taken ${picks(delta)} before ADP`;
-  return "Near ADP";
+  const { rookie, full } = adpNaming(adpKey);
+  const name = rookie ? full : "ADP";
+  if (verdict === null || typeof delta !== "number") return `No ${name} data`;
+  if (verdict === "value") return `Great value: taken ${picks(delta)} after ${name}`;
+  if (verdict === "reach") return `Reach: taken ${picks(delta)} before ${name}`;
+  return `Near ${name}`;
 }
 
 /**
@@ -162,23 +180,27 @@ export function describeBeaconVsAdp(
   overallRank: number,
   adp: number | null | undefined,
   thresholdPicks: number,
+  adpKey?: string | null,
 ): { gap: number | null; label: string; lean: "beacon-higher" | "market-higher" | "even" | "none" } {
   if (typeof adp !== "number" || !Number.isFinite(adp) || adp <= 0) {
-    return { gap: null, label: "No ADP data", lean: "none" };
+    const { rookie, full } = adpNaming(adpKey);
+    return { gap: null, label: `No ${rookie ? full : "ADP"} data`, lean: "none" };
   }
+  const { rookie, full } = adpNaming(adpKey);
+  const is = rookie ? "are" : "is";
   const gap = adp - overallRank;
   const t = Math.max(1, thresholdPicks);
   if (gap >= t) {
     return {
       gap,
-      label: `Sleeper ADP is ${picks(gap)} later. Beacon says value.`,
+      label: `${full} ${is} ${picks(gap)} later. Beacon says value.`,
       lean: "beacon-higher",
     };
   }
   if (gap <= -t) {
     return {
       gap,
-      label: `Sleeper ADP is ${picks(gap)} earlier than Beacon rank.`,
+      label: `${full} ${is} ${picks(gap)} earlier than Beacon rank.`,
       lean: "market-higher",
     };
   }
@@ -204,8 +226,10 @@ export function attachAdpToPlayers(
 export function pickIndicatorLabel(
   delta: number,
   verdict: PickValueVerdict,
+  adpKey?: string | null,
 ): string | null {
-  if (verdict === "value") return `good value, taken ${picks(delta)} after Sleeper ADP`;
-  if (verdict === "reach") return `possible reach, taken ${picks(delta)} before Sleeper ADP`;
+  const { full } = adpNaming(adpKey);
+  if (verdict === "value") return `good value, taken ${picks(delta)} after ${full}`;
+  if (verdict === "reach") return `possible reach, taken ${picks(delta)} before ${full}`;
   return null;
 }

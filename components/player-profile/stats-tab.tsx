@@ -494,7 +494,11 @@ export async function StatsTab({
           <Panel
             eyebrow="Production"
             title="Positional finishes"
-            helper="Season-end rank within position, per scoring format."
+            helper={
+              finishes?.some((f) => f.toDate)
+                ? "Rank within position, per scoring format. The current season is his rank so far."
+                : "Season-end rank within position, per scoring format."
+            }
           >
             <SeasonFinishesRail position={player.position} finishes={finishes} />
           </Panel>

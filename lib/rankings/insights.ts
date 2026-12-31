@@ -58,7 +58,7 @@ export type BoardRow = RankingsBoardRow & {
  * excluded. It is a fraction rather than a rank because a rank cut would be
  * nonsense on the 32-row defense board.
  */
-const MOVER_MIN_VALUE_FRACTION = 0.05;
+export const MOVER_MIN_VALUE_FRACTION = 0.05;
 
 export type Mover = {
   slug: string;

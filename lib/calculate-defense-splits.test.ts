@@ -53,6 +53,16 @@ describe("groupPerformances", () => {
     expect(groups.get("NYG|3|DL")?.points).toEqual([11]);
   });
 
+  it("counts a played game with no points as zero, but not for a game not played", () => {
+    const groups = groupPerformances(
+      [row({ position: "DEF", week: 3 }), row({ position: "K", week: 4, gp: 0 })],
+      "pts_ppr",
+    );
+    expect([...groups.keys()]).toEqual(["DAL|3|DEF"]);
+    expect(groups.get("DAL|3|DEF")?.points).toEqual([0]);
+    expect(groupPerformances([row({ position: "DEF" })], "idp123").size).toBe(0);
+  });
+
   it("leaves defenders out of every PPR bucket", () => {
     const groups = groupPerformances([row({ position: "LB", idp123: 8, pts_ppr: 1 })], "pts_ppr");
     expect(groups.size).toBe(0);

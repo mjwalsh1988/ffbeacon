@@ -41,6 +41,7 @@ import {
   Loader2,
   WifiOff,
 } from "lucide-react";
+import { adpNaming } from "@/lib/on-the-clock/adp";
 import type {
   BuildMode,
   LeagueCard,
@@ -1531,6 +1532,7 @@ export function OnTheClockClient({
           ? (myRosterNames[displacedId] ?? null)
           : null,
         adpThreshold,
+        adpKey: activeBoard?.adpFormatKey ?? null,
         finishes: finishCache[`${detectedFormatSlug}|${player.playerId}`] ?? [],
         // The league's real shape, not a boolean.
         //
@@ -1569,6 +1571,7 @@ export function OnTheClockClient({
     picksUntilNext,
     myRosterNames,
     adpThreshold,
+    activeBoard?.adpFormatKey,
     finishCache,
     finishScoringLabel,
     finishesLoading,
@@ -3148,6 +3151,7 @@ export function OnTheClockClient({
             ),
           teamNameByRosterId,
           myRosterId: derived.myRosterId,
+          adpKey: activeBoard?.adpFormatKey ?? null,
         }
       : null;
 
@@ -3250,6 +3254,7 @@ export function OnTheClockClient({
         headingLevel={headingLevel}
       />
       <DraftRadar
+        adpKey={activeBoard?.adpFormatKey ?? null}
         alerts={alerts}
         picksUntilNext={picksUntilNext}
         turnPhase={phase}
@@ -3617,6 +3622,7 @@ export function OnTheClockClient({
                     // Value and need point at the same player: show one aligned card,
                     // never demote the user to a worse runner-up.
                     <PlayerSpotlight
+                      adpKey={activeBoard?.adpFormatKey ?? null}
                       data={needCard}
                       variant="aligned"
                       {...spotlightExtras.need}
@@ -3627,11 +3633,13 @@ export function OnTheClockClient({
                     // name and value with no reasoning attached to it at all.
                     <div className="space-y-4">
                       <PlayerSpotlight
+                        adpKey={activeBoard?.adpFormatKey ?? null}
                         data={bestCard}
                         variant="best"
                         {...spotlightExtras.best}
                       />
                       <PlayerSpotlight
+                        adpKey={activeBoard?.adpFormatKey ?? null}
                         data={needCard}
                         variant="need"
                         {...spotlightExtras.need}
@@ -3684,6 +3692,7 @@ export function OnTheClockClient({
                       players={available}
                       adpThreshold={adpThreshold}
                       adpAvailable={Boolean(activeBoard?.adpFormatKey)}
+                      adpKey={activeBoard?.adpFormatKey ?? null}
                       orderScore={rec.orderScore}
                       mode={effectiveMode}
                       projectionsAvailable={pulse !== null}
@@ -3820,6 +3829,7 @@ export function OnTheClockClient({
                             lastPickNo={derived.lastPick?.pickNo ?? 0}
                             adpBySleeperId={adpBySleeperId}
                             adpThreshold={adpThreshold}
+                            adpKey={activeBoard?.adpFormatKey ?? null}
                           />
                         </Panel>
                       </div>
@@ -3840,6 +3850,7 @@ export function OnTheClockClient({
                         connectedUserSlot={derived.mySlot}
                         adpBySleeperId={adpBySleeperId}
                         adpThreshold={adpThreshold}
+                        adpKey={activeBoard?.adpFormatKey ?? null}
                       />
                     </Panel>
                   )}
@@ -3979,6 +3990,7 @@ export function OnTheClockClient({
                 lastPickNo={derived.lastPick?.pickNo ?? 0}
                 adpBySleeperId={adpBySleeperId}
                 adpThreshold={adpThreshold}
+                adpKey={activeBoard?.adpFormatKey ?? null}
                 onSignedOut={noteSignedOut}
               />
               </DecisionValuesAnnouncement>
@@ -4126,7 +4138,7 @@ function buildSnapshotNotice(s: DraftSnapshotPayload): string {
   }
   if (s.adpSnapshotDate) {
     bits.push(
-      `Sleeper ADP from ${formatEasternDate(`${s.adpSnapshotDate}T12:00:00.000Z`)}.`,
+      `${adpNaming(s.adpFormatKey).full} from ${formatEasternDate(`${s.adpSnapshotDate}T12:00:00.000Z`)}.`,
     );
   }
   if (s.confidence === "low") {

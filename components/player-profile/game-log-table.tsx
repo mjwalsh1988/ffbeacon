@@ -254,7 +254,8 @@ export function GameLogTable({
                   );
                 }
                 const line = lineFromGame(r);
-                const snap = r.snap_pct != null ? `${Math.round(r.snap_pct * 100)}%` : "-";
+                // The source can credit a player with more snaps than his team had.
+                const snap = r.snap_pct != null ? `${Math.min(100, Math.round(r.snap_pct * 100))}%` : "-";
                 const delta = r.proj_active != null ? r.pts_active - r.proj_active : null;
                 return (
                   <tr key={`${r.season}-${r.week}`} className="align-top hover:bg-wash">

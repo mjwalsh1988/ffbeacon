@@ -29,6 +29,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Clock, Layers, Radar } from "lucide-react";
 import type { DraftAlert, GoneBeforeEntry } from "@/lib/on-the-clock/draft-alerts";
+import { adpNaming } from "@/lib/on-the-clock/adp";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { Panel } from "./panel";
 import type { TurnPhase } from "@/lib/on-the-clock/turn-state";
@@ -78,7 +79,10 @@ export function DraftRadar({
   goneBefore,
   boardReady,
   headingLevel = 2,
+  adpKey = null,
 }: {
+  /** The ADP market the board used, which decides what it is called. */
+  adpKey?: string | null;
   alerts: DraftAlert[];
   picksUntilNext: number | null;
   /** Anything but "live" means nobody is on the clock. */
@@ -96,6 +100,10 @@ export function DraftRadar({
   headingLevel?: 2 | 3;
 }) {
   const Sub = headingLevel === 3 ? "h4" : "h3";
+  const adpName = adpNaming(adpKey);
+  const noAdp = adpName.rookie
+    ? "are not in the FantasyPros rookie rankings"
+    : "carry no Sleeper ADP";
   return (
     <Panel
       eyebrow="Draft radar"
@@ -203,7 +211,11 @@ export function DraftRadar({
                     <span className="ss-fig shrink-0 text-sm text-ink-subtle">
                       #{entry.atPick}
                       {!entry.adpKnown && (
-                        <span className="ml-1 text-xs uppercase text-ink" title="No Sleeper ADP for this player, so this is placed by FF Beacon rank">
+                        <span className="ml-1 text-xs uppercase text-ink" title={
+                          adpName.rookie
+                            ? "This player is not in the FantasyPros rookie rankings, so this is placed by FF Beacon rank"
+                            : "No Sleeper ADP for this player, so this is placed by FF Beacon rank"
+                        }>
                           est
                         </span>
                       )}
@@ -214,7 +226,7 @@ export function DraftRadar({
             )}
             {goneBefore.some((g) => !g.adpKnown) && (
               <p className="mt-1.5 text-sm text-ink-subtle">
-                Entries marked est carry no Sleeper ADP, so they are placed by FF Beacon rank instead.
+                Entries marked est {noAdp}, so they are placed by FF Beacon rank instead.
               </p>
             )}
           </section>
