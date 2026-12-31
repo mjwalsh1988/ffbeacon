@@ -506,6 +506,12 @@ export function OpenTradeBuilder({
                 offer={reviewOffer}
                 onOrder={orderReview}
                 pending={orderPending}
+                // A guest order saves the trade publicly (orderReview).
+                note={
+                  signedIn || shareId
+                    ? undefined
+                    : "Ordering creates a public link to this trade that anyone can open. A link made while signed out cannot be turned off."
+                }
               />
             )}
             <TradeResult

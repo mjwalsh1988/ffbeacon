@@ -228,7 +228,7 @@ type TradeFinderProps = {
   initial?: {
     suggestions: TradeSuggestion[];
     grades: (SuggestionGrade | null)[];
-    savedKeys: string[];
+    savedKeys: string[] | null;
     meta: TradeFinderMeta;
   };
   /** League mode: positions the member saved as wanted, filled in to start. */
@@ -313,6 +313,12 @@ export function TradeFinder(props: TradeFinderProps) {
   );
   const [index, setIndex] = useState(0);
   const [savedKeys, setSavedKeys] = useState<string[]>(props.initial?.savedKeys ?? []);
+  /** False when the saved keys were asked for and never read. Null before any ask. */
+  const [keysRead, noteKeys] = useReducer(
+    (read: boolean | null, answer: string[] | null) => read === true || answer !== null,
+    props.initial ? props.initial.savedKeys !== null : null,
+  );
+  const keysUnread = Boolean(props.isSignedIn) && keysRead === false;
   const [saved, setSaved] = useState<SavedTrade[] | null>(null);
   const [savedIndex, setSavedIndex] = useState(0);
 
@@ -405,7 +411,9 @@ export function TradeFinder(props: TradeFinderProps) {
     setSuggestions(kept.map((k) => k.s));
     setGrades(kept.map((k) => k.grade));
     setIndex(0);
-    setSavedKeys(fresh.savedKeys);
+    // Null is a failed read, so the marks already held stay.
+    setSavedKeys((held) => fresh.savedKeys ?? held);
+    noteKeys(fresh.savedKeys);
     setMeta(fresh.meta);
     setAppliedStrategy(opening);
     setQuestion(openingQuestion(now.props));
@@ -449,6 +457,7 @@ export function TradeFinder(props: TradeFinderProps) {
   const filtersId = useId();
   const strategyLabelId = useId();
   const passNoteId = useId();
+  const keysNoteId = useId();
   const evaluationId = useId();
   const cardRef = useRef<HTMLElement>(null);
   /** Where focus lands when an answer has no card in it. */
@@ -549,7 +558,8 @@ export function TradeFinder(props: TradeFinderProps) {
           trackEvent("tool_use", { tool: "trade_finder" });
           setSuggestions(res.suggestions);
           setGrades(res.grades);
-          setSavedKeys(res.savedKeys);
+          setSavedKeys((held) => res.savedKeys ?? held);
+          noteKeys(res.savedKeys);
           setIndex(0);
           setMeta(res.meta);
           setAppliedStrategy(strategy);
@@ -586,7 +596,8 @@ export function TradeFinder(props: TradeFinderProps) {
           trackEvent("tool_use", { tool: "trade_finder" });
           setSuggestions(res.suggestions);
           setGrades(res.grades);
-          setSavedKeys(res.savedKeys);
+          setSavedKeys((held) => res.savedKeys ?? held);
+          noteKeys(res.savedKeys);
           setIndex(0);
           setAppliedStrategy(strategy);
           setCursor(res.cursor);
@@ -837,7 +848,8 @@ export function TradeFinder(props: TradeFinderProps) {
         // The Remove button goes with the last card.
         focusNext.current = tab === "saved" && left === 0;
         setStatus(
-          left > 0 || savedSkipped > 0
+          // With the keys never read, how many are left is not known.
+          left > 0 || savedSkipped > 0 || (keysUnread && saved === null)
             ? "Removed from your saved trades."
             : "Removed. You have no saved trades left.",
         );
@@ -873,6 +885,7 @@ export function TradeFinder(props: TradeFinderProps) {
     }
   }, [
     currentSaved,
+    keysUnread,
     leagueIdOf,
     leagueNameOf,
     saved,
@@ -906,10 +919,15 @@ export function TradeFinder(props: TradeFinderProps) {
     const list = res.saved;
     const skipped = res.skipped ?? 0;
     setSaved(list);
+    if (keysRead !== true) {
+      const keys = list.map((s) => s.suggestionKey);
+      setSavedKeys(keys);
+      noteKeys(keys);
+    }
     setSavedSkipped(skipped);
     focusNext.current = list.length > 0;
     setStatus(savedSummary(list.length, skipped));
-  }, [saved, savedSkipped]);
+  }, [keysRead, saved, savedSkipped]);
 
   /**
    * Copy the message, not the card.
@@ -1330,7 +1348,7 @@ export function TradeFinder(props: TradeFinderProps) {
           <TabButton
             active={tab === "saved"}
             Icon={Bookmark}
-            count={savedKeys.length}
+            count={keysUnread ? 0 : savedKeys.length}
             onClick={() => void openSaved()}
           >
             Saved
@@ -1345,6 +1363,13 @@ export function TradeFinder(props: TradeFinderProps) {
           </Link>
         )}
       </div>
+
+      {keysUnread && (
+        <p id={keysNoteId} className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
+          Your saved marks could not be loaded, so a trade you saved before may not show as saved.
+          Press Saved to load them.
+        </p>
+      )}
 
       {!pending && customized.length > 0 && (
         <p className="border-b border-line-soft py-3 text-sm leading-relaxed text-ink">
@@ -1557,6 +1582,7 @@ export function TradeFinder(props: TradeFinderProps) {
                 type="button"
                 onClick={() => void toggleSave()}
                 aria-disabled={savePending}
+                aria-describedby={keysUnread ? keysNoteId : undefined}
                 aria-label={
                   tab === "saved"
                     ? "Remove this trade from your saved trades"

@@ -110,7 +110,8 @@ export function TradeResult({
               Share this verdict
             </label>
             <p className="mb-3 text-xs">
-              Send this link to your league. It shows only the trade summary, nothing private.
+              Send this link to your league. Anyone who opens it sees the trade summary, with the
+              team names or usernames on an imported trade.
             </p>
             <div className="flex gap-3">
               <input

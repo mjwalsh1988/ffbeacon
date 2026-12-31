@@ -557,7 +557,7 @@ export function describeOpenBuilder(
         expect(active()).toBe(input);
         expect((input as unknown as { selected: boolean }).selected).toBe(true);
         expect(pageText()).toContain(
-          "Send this link to your league. It shows only the trade summary, nothing private.",
+          "Send this link to your league. Anyone who opens it sees the trade summary, with the team names or usernames on an imported trade.",
         );
         expect(queryRole("button", "Create share link")).toBeNull();
         await click(byRole("button", "Copy share link"));
@@ -744,6 +744,8 @@ export function describeOpenBuilder(
         await render({ reviewOffer: OFFER, signedIn });
         await bothSides();
         await runCheck();
+        // A guest is told before the press that the order makes a public link.
+        expect(pageText().includes("Ordering creates a public link to this trade")).toBe(makePublic);
         run.mockResolvedValueOnce(saved as never);
         await click(order());
         expect(run.mock.calls[1]![1]).toEqual({ save: true, makePublic });

@@ -55,6 +55,7 @@ import { deleteTracker } from "@/app/my-beacon/draft-tracker/actions";
 import { claimGuestBoardAction } from "@/app/tools/custom-rankings/actions";
 import { listImportLeagues } from "@/app/tools/trade-calculator/import-actions";
 import { findCalculatorLeagues } from "@/app/tools/trade-calculator/league-picker-actions";
+import { turnOffShareLink } from "@/app/tools/trade-calculator/share-link-actions";
 
 import {
   cancelOwnOrderAction,
@@ -99,6 +100,7 @@ const CASES: [string, () => Promise<unknown>][] = [
   ["claimGuestBoardAction", () => claimGuestBoardAction()],
   ["listImportLeagues", () => listImportLeagues()],
   ["findCalculatorLeagues", () => findCalculatorLeagues({ username: "someone" })],
+  ["turnOffShareLink", () => turnOffShareLink(ID)],
   ["startStripeCheckoutAction", () => startStripeCheckoutAction(ID)],
   ["switchPaymentMethodAction", () => switchPaymentMethodAction(ID, "paypal")],
   ["cancelOwnOrderAction", () => cancelOwnOrderAction(ID)],

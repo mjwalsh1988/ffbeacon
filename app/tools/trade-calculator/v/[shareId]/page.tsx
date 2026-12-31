@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Trophy } from "lucide-react";
-import { createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { formatEastern } from "@/lib/datetime";
 import { DecisionValuesNotice } from "@/components/decision-values-notice";
 import { loadDecisionValuesNames } from "@/lib/decision-values-names";
-import { SITE } from "@/lib/site";
+import { shareMetadata } from "@/lib/page-og";
+import { shareDescription, shareImageAlt } from "@/lib/signal-check/share-metadata";
 import type { PublicSharePayload, SideKey } from "@/lib/signal-check/types";
 import { TradeMarginGraph } from "../../trade-margin-graph";
 import { AssetAvatar } from "../../asset-avatar";
+import { TurnOffLink } from "./turn-off-link";
 import { hasNoPrice, notCountedNote } from "@/components/trade-builder/league-trade-assets";
 import { ValueAdjustmentRow } from "@/components/value-adjustment-row";
 import { PageBody } from "@/components/app-shell/page-body";
@@ -35,6 +37,26 @@ async function loadPayload(shareId: string): Promise<PublicSharePayload | null> 
   return data.public_payload as unknown as PublicSharePayload;
 }
 
+/**
+ * Whether the signed-in reader made this link. Asked through their own session,
+ * where row level security returns only their rows.
+ */
+async function madeByViewer(shareId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data, error } = await supabase
+    .from("signal_check_analyses")
+    .select("id")
+    .eq("public_share_id", shareId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (error) console.error("[signal-check] share owner read failed", error.message);
+  return Boolean(data);
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -46,18 +68,18 @@ export async function generateMetadata({
     return { title: "Signal Check Trade Calculator", robots: { index: false } };
   }
   const title = `${payload.verdictLabel} | ${payload.featureLabel}`;
-  const description = payload.explanation.slice(0, 200);
-  const ogUrl = `${SITE.url}/api/og/signal-check/${shareId}`;
+  const description = shareDescription(payload.explanation);
   return {
     title,
     description,
     robots: { index: false },
-    openGraph: {
+    ...shareMetadata({
+      imagePath: `/api/og/signal-check/${shareId}`,
       title,
       description,
-      images: [{ url: ogUrl, width: 1200, height: 630 }],
-    },
-    twitter: { card: "summary_large_image", title, description, images: [ogUrl] },
+      path: `/tools/trade-calculator/v/${shareId}`,
+      imageAlt: shareImageAlt(payload),
+    }),
   };
 }
 
@@ -73,7 +95,7 @@ export default async function SignalCheckSharePage({
   const { shareId } = await params;
   const payload = await loadPayload(shareId);
   if (!payload) notFound();
-  const decisionNames = await loadDecisionValuesNames();
+  const [decisionNames, own] = await Promise.all([loadDecisionValuesNames(), madeByViewer(shareId)]);
 
   const labelFor = (side: SideKey) =>
     payload.sides.find((s) => s.side === side)?.teamLabel || `Side ${side.toUpperCase()}`;
@@ -219,6 +241,8 @@ export default async function SignalCheckSharePage({
               {payload.valueSnapshotLabel ? `${payload.valueSnapshotLabel}. ` : ""}
               Created {formatEastern(payload.createdAtIso)}.
             </p>
+
+            {own && <TurnOffLink shareId={shareId} />}
 
             <div className="mt-8">
               <Link

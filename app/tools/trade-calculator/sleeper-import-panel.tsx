@@ -864,8 +864,9 @@ export function SleeperImportPanel({
         </div>
 
         <p className="text-xs text-ink-subtle">
-          League and team details stay private. They are only shared if you
-          create a public link, and even then only the trade summary is shown.
+          Importing a trade does not create a public link. If you create a share
+          link, it shows the trade summary and both team names, or usernames where
+          a team has no name.
         </p>
 
         {/* Second way out, for anyone who has scrolled past the first. */}

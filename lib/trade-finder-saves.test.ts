@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
+  loadSavedKeys,
   loadSavedTrades,
   savedSuggestionSchema,
   savedGradeSchema,
@@ -226,5 +227,20 @@ describe("loadSavedTrades", () => {
     const loaded = await loadSavedTrades(client({ data: [row(suggestion()), row({ old: true })], error: null }));
     expect(loaded).toMatchObject({ skipped: 1, saved: [{ suggestionKey: KEY }] });
     warn.mockRestore();
+  });
+});
+
+describe("loadSavedKeys", () => {
+  const client = (answer: object) =>
+    ({
+      from: () => ({ select: () => ({ limit: async () => answer }) }),
+    }) as unknown as Parameters<typeof loadSavedKeys>[0];
+
+  it("keeps a failed read apart from no saved trades", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadSavedKeys(client({ data: null, error: { message: "down" } }))).toBeNull();
+    expect(log).toHaveBeenCalledWith("[trade-finder] saved keys read failed", "down");
+    expect(await loadSavedKeys(client({ data: [], error: null }))).toEqual([]);
+    log.mockRestore();
   });
 });

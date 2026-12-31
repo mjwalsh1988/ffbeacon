@@ -12,6 +12,7 @@ const actions = vi.hoisted(() => ({
   declineSuggestion: vi.fn(),
   listSavedSuggestions: vi.fn(),
   removeSavedSuggestion: vi.fn(),
+  saveSuggestion: vi.fn(),
 }));
 vi.mock("@/app/actions/trade-finder", () => actions);
 vi.mock("@/app/actions/trade-impact", () => ({}));
@@ -81,6 +82,7 @@ beforeEach(() => {
   actions.declineSuggestion.mockReset().mockResolvedValue({ ok: true, stored: true });
   actions.listSavedSuggestions.mockReset();
   actions.removeSavedSuggestion.mockReset();
+  actions.saveSuggestion.mockReset();
   container = fakeDocument.createElement("div");
   fakeDocument.body.appendChild(container);
   root = createRoot(container as unknown as Element);
@@ -534,5 +536,47 @@ describe("removing a bookmark before the saved list was ever loaded", () => {
     await render({ initial: kept(["A"]) });
     await press("Remove this trade from your saved trades");
     expect(said()).toBe("Removed. You have no saved trades left.");
+  });
+});
+
+describe("saved keys that could not be read", () => {
+  it("keeps the saved marks already held through a new search", async () => {
+    actions.findLeagueTrade.mockResolvedValue({ ok: true, suggestions: [deal("A")], grades: [null], savedKeys: null, meta: meta() });
+    await render({ initial: { ...(initial(["A"]) as object), savedKeys: ["A"] } as never });
+    await search();
+    actions.removeSavedSuggestion.mockResolvedValue({ ok: true });
+    // The button only reads this way for a trade still marked as saved.
+    await press("Remove this trade from your saved trades");
+    expect(said()).toBe("Removed. You have no saved trades left.");
+  });
+});
+
+describe("saved keys that were never read", () => {
+  const unread = () => ({ ...(initial(["A"]) as object), savedKeys: null }) as never;
+  const NOTE = "Your saved marks could not be loaded";
+
+  it("never says none are left after a save and a remove", async () => {
+    actions.saveSuggestion.mockResolvedValue({ ok: true });
+    actions.removeSavedSuggestion.mockResolvedValue({ ok: true });
+    await render({ initial: unread() });
+    expect(container.textContent).toContain(NOTE);
+    await press("Save this trade for later");
+    await press("Remove this trade from your saved trades");
+    expect(said()).toBe("Removed from your saved trades.");
+  });
+
+  it("says so when the first answer read is a search that could not read them", async () => {
+    actions.findLeagueTrade.mockResolvedValue({ ok: true, suggestions: [deal("A")], grades: [null], savedKeys: null, meta: meta() });
+    await render({});
+    expect(container.textContent).not.toContain(NOTE);
+    await search();
+    expect(container.textContent).toContain(NOTE);
+  });
+
+  it("drops the line once the Saved tab has loaded the list", async () => {
+    actions.listSavedSuggestions.mockResolvedValue({ ok: true, saved: [] });
+    await render({ initial: unread() });
+    await press("Saved");
+    expect(container.textContent).not.toContain(NOTE);
   });
 });

@@ -268,16 +268,21 @@ export async function loadSavedTrades(
   }
 }
 
-/** Just the keys, for marking the Save button on the shortlist. Never throws. */
-export async function loadSavedKeys(supabase: SessionClient): Promise<string[]> {
+/**
+ * Just the keys, for marking the Save button on the shortlist. Null when the read
+ * failed, which is not an empty list. Never throws.
+ */
+export async function loadSavedKeys(supabase: SessionClient): Promise<string[] | null> {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("trade_suggestion_saves")
       .select("suggestion_key")
       .limit(MAX_SAVES_PER_USER);
+    if (error) throw new Error(error.message);
     return (data ?? []).map((row) => row.suggestion_key);
-  } catch {
-    return [];
+  } catch (err) {
+    console.error("[trade-finder] saved keys read failed", err instanceof Error ? err.message : err);
+    return null;
   }
 }
 

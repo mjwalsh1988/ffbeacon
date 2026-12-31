@@ -179,8 +179,8 @@ export type TradeFinderResponse =
       suggestions: TradeSuggestion[];
       /** Aligned by index with `suggestions`. Null where a grade would be a guess. */
       grades: (SuggestionGrade | null)[];
-      /** Keys this reader has already bookmarked, so the button opens correct. */
-      savedKeys: string[];
+      /** Keys this reader has already bookmarked. Null when they could not be read. */
+      savedKeys: string[] | null;
       meta: TradeFinderMeta;
     }
   | { ok: false; error: string };
@@ -190,7 +190,7 @@ export type PortfolioResponse =
       ok: true;
       suggestions: CrossLeagueSuggestion[];
       grades: (SuggestionGrade | null)[];
-      savedKeys: string[];
+      savedKeys: string[] | null;
       cursor: number;
       examined: number;
       remaining: number;
