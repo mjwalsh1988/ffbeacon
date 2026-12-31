@@ -2451,3 +2451,37 @@ WAVE 1 PUSHED, 2026-12-30 (evening, Eastern). All ten migrations applied first, 
 regenerated, main pushed. Still to do after the deploy: the Stripe, Supabase Auth and Google
 Analytics dashboard steps and the live check listed under RELEASE STEPS FOR WAVE 1 above.
 Results are appended below when done.
+
+WAVE 1 POST-DEPLOY, 2026-12-30
+
+- Step 0, deploy: done. https://ffbeacon.com/players answered 200 in the browser. curl got 429
+  on that path (200 on robots.txt), so curl cannot be used to check it.
+- Step 1, Stripe live webhooks: done. Orders endpoint: refund.failed added, 14 to 15 events.
+  Donation endpoint: checkout.session.async_payment_failed added, 2 to 3 events. Both lists
+  read back after saving. No endpoint or secret touched otherwise.
+- Step 2, Supabase Auth: done. Password changed and Sign-in method linked switched on. Subjects
+  and bodies already matched data/auth-email-templates (checked by hash), so nothing pasted.
+  The redirect list already has https://ffbeacon.com/**, so nothing added.
+- Step 3, Google Analytics web stream, Redact data: done. Redaction was on with 9 keys; next
+  added (10) and saved.
+- Step 4, admin sources: done. KTC moved up, then down. No error; order after a reload is
+  FF Beacon, KTC, FantasyCalc, DynastyProcess, as before.
+- Step 5, live check: done, no failures.
+  a. /players: one h1, player link opens the player page; at 360 px no sideways scroll
+     (scrollWidth equals clientWidth, 345).
+  b. Footer Players link is 44 px tall; the search field is named.
+  c. /privacy and /terms: Effective December 30, 2026, policy notice with Dismiss.
+  d. Donate at about 360 px (opened from the phone menu): Escape closes the form, focus
+     returns to the Donate button, the menu stays open. Escape was a scripted key event at
+     that width; a real Escape at desktop width also returned focus to the button. Nothing
+     submitted.
+  e. Signal Scout and Would You Rather load without an error. Not played.
+  f. /tools/league-pulse loads; it has no Sync all button. Pressed once on
+     /my-beacon/sleeper-leagues instead: "34 leagues are queued. They sync a few at a time and
+     you do not need to stay on this page." Minutes later the progress was gone and the button
+     showed the next run time, with no failure message.
+  g. /plus robots: max-video-preview:-1, max-image-preview:large, max-snippet:-1 (no noindex).
+     Purchase buttons are showing, so memberships are on sale and indexing is expected.
+  h. No console errors on the home page or a player page.
+- Still open: the email change link check on a test account, a Signal Scout round to the end,
+  and pasting links into Discord and X.

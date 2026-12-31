@@ -21837,3 +21837,12 @@ AUDIT-L1-PUSH | completed | Low wave 1 pushed to main (2026-12-30)
      | All ten wave 1 migrations applied first (AUDIT-L1-MIGRATIONS), types
      | regenerated, tsc clean, then main pushed. Dashboard steps and the live
      | check follow the deploy and are recorded in audit/HANDOFF.md.
+AUDIT-L1-POSTDEPLOY | completed | Low wave 1 dashboard steps and live check (2026-12-30)
+     | Stripe: refund.failed on the orders webhook, async_payment_failed on the
+     | donation webhook. Supabase Auth: Password changed and Sign-in method
+     | linked emails on. Google Analytics: next added to query redaction.
+     | Admin sources: up then down, order unchanged. Live check passed; Sync all
+     | pressed once (34 leagues). Left for the owner: email change links, a full
+     | Signal Scout round, link previews in Discord and X.
+     | files: audit/HANDOFF.md, progress.md
+     | verified: each dashboard value read back after saving.
