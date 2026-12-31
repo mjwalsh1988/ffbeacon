@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { pulseLeagueDerived } from "@/lib/league-pulse";
+import { startLedgerDerivedPass } from "@/lib/manager-ledger/derived-pass";
 import { getSyncedLeague } from "@/lib/league-synced-page";
 import { LeagueLoadError } from "@/components/league-load-error";
 import { resolveSourceSlug } from "@/lib/preferences";
@@ -14,6 +14,7 @@ import { LeagueShell } from "@/components/league-shell";
 import { Panel } from "@/components/dashboard-panel";
 import { LedgerTable } from "@/components/manager-ledger/ledger-table";
 import { HowLedgerWorks } from "@/components/manager-ledger/how-it-works";
+import { CaptureNotice } from "@/components/manager-ledger/capture-notice";
 import { LedgerEmpty } from "@/components/manager-ledger/ledger-empty";
 import { LedgerLeaders } from "@/components/manager-ledger/ledger-leaders";
 import { LedgerHeadlineTiles } from "@/components/manager-ledger/ledger-headline";
@@ -24,6 +25,7 @@ import {
 import {
   ledgerEmptyState,
   loadManagerLedgerView,
+  movesMissingEmptyState,
 } from "@/lib/league-manager-ledger-data";
 import { refreshManagerLedger } from "@/lib/league-manager-ledger";
 import { loadViewerCandidates } from "@/lib/league-positional-war-data";
@@ -67,15 +69,15 @@ import { lockedLeagueMetadata, storedLeagueForMetadata } from "@/lib/league-read
  * league's own scoring. The masthead still names both, because a reader
  * arriving from another tab is entitled to see the toggle they set.
  *
- * THE TWO BOUNDARIES RACE, AND THAT IS THE CHEAPER OF TWO WRONGS. `DerivedWork`
- * is what syncs transactions and captures draft picks, and `LedgerSection`
- * reads those same tables. On the first load after a resync the ledger can
- * therefore grade the state as it was a moment before, which is a ONE-VIEW LAG
- * and not a stuck answer: the fingerprint counts transactions and picks, so the
- * next view sees a different key and recomputes. The alternative is to sequence
- * the ledger behind the whole derived pass, which would put the transaction
- * sync, the activity projection, the power rankings and Power Pulse in front of
- * the only thing this page displays.
+ * ON A FRESH VIEW, GRADING WAITS FOR THE CAPTURE. The derived pass syncs
+ * transactions and captures draft picks, and `LedgerSection` grades from those
+ * same tables, so a view that resynced the league waits for that capture (up to
+ * CAPTURE_WAIT_MS) and nothing after it. A warm view waits for nothing: it goes
+ * by `capture_error` on the league row this page reads anyway. When the capture
+ * failed, or is still running on a fresh view, nothing is graded: the stored
+ * ledger is shown with one line saying so. The wait is per server instance: a
+ * sync running in another request can still land after the grading, and the
+ * fingerprint then corrects it on the next view.
  */
 
 export const dynamic = "force-dynamic";
@@ -164,7 +166,7 @@ export default async function DecisionsPage({
   const { data: league, error: leagueError } = await supabase
     .from("leagues")
     .select(
-      "id, sleeper_league_id, name, season, status, total_rosters, last_pulsed_at, roster_positions, scoring_settings, metadata, manager_ledger_status",
+      "id, sleeper_league_id, name, season, status, total_rosters, last_pulsed_at, roster_positions, scoring_settings, metadata, manager_ledger_status, capture_error, frozen_at",
     )
     .eq("sleeper_league_id", sleeperLeagueId)
     .maybeSingle();
@@ -196,6 +198,12 @@ export default async function DecisionsPage({
   const context = await resolveLeagueContext(adminClient, sleeperLeague, resolvedSource.slug);
 
   const mastheadProps = leagueMastheadProps(league, context, pulseCached);
+
+  // Started here so both boundaries below share the one run.
+  const derivedPass = startLedgerDerivedPass(adminClient, league.id, {
+    resynced: !pulseCached,
+    capture: league,
+  });
 
   return (
     <LeagueShell
@@ -232,50 +240,41 @@ export default async function DecisionsPage({
           </p>
         </section>
 
-        <Suspense fallback={<LedgerSkeleton />}>
-          <LedgerSection
-            words={ledgerWords(ledgerRulesFromSettings(sleeperLeague.settings as Record<string, unknown> | undefined))}
-            leagueRowId={league.id}
-            season={Number(league.season ?? 0)}
-            storedStatus={league.manager_ledger_status}
-            searchedUsername={searchedUsername}
-            viewerSleeperUserId={viewer?.sleeperUserId ?? null}
-            focusedRosterId={focusedRosterId}
-            sleeperLeagueId={sleeperLeagueId}
-            leagueName={league.name}
-            linkUsername={linkUsername}
-          />
-        </Suspense>
+        {/* One child of the spaced stack, so an empty notice adds no gap. */}
+        <div>
+          <CaptureNotice movesStored={derivedPass.movesStored} />
+          <Suspense fallback={<LedgerSkeleton />}>
+            <LedgerSection
+              words={ledgerWords(ledgerRulesFromSettings(sleeperLeague.settings as Record<string, unknown> | undefined))}
+              leagueRowId={league.id}
+              season={Number(league.season ?? 0)}
+              storedStatus={league.manager_ledger_status}
+              searchedUsername={searchedUsername}
+              viewerSleeperUserId={viewer?.sleeperUserId ?? null}
+              focusedRosterId={focusedRosterId}
+              sleeperLeagueId={sleeperLeagueId}
+              leagueName={league.name}
+              linkUsername={linkUsername}
+              movesStored={derivedPass.movesStored}
+            />
+          </Suspense>
+        </div>
       </div>
 
       {/* The rest of the derived sync, inside its own boundary so it never
           holds up the ledger above. Renders nothing. */}
       <Suspense fallback={null}>
-        <DerivedWork leagueRowId={league.id} resynced={!pulseCached} />
+        <DerivedWork done={derivedPass.done} />
       </Suspense>
     </LeagueShell>
   );
 }
 
 /**
- * Runs the derived pulse and renders nothing.
- *
- * `includeManagerLedger: false`: the ledger's own compute lives in
- * LedgerSection, behind the boundary that shows it, so running it here as well
- * would do the same season of reads twice on every cold load.
+ * Holds the response open for the derived pulse and renders nothing.
  */
-async function DerivedWork({
-  leagueRowId,
-  resynced,
-}: {
-  leagueRowId: string;
-  resynced: boolean;
-}) {
-  await pulseLeagueDerived(createAdminClient(), leagueRowId, {
-    resynced,
-    includePositionalWar: false,
-    includeManagerLedger: false,
-  });
+async function DerivedWork({ done }: { done: Promise<unknown> }) {
+  await done;
   return null;
 }
 
@@ -298,7 +297,10 @@ async function LedgerSection({
   sleeperLeagueId,
   leagueName,
   linkUsername,
+  movesStored,
 }: {
+  /** Whether the league's newest moves are stored. False grades nothing. */
+  movesStored: Promise<boolean>;
   /** For the share box: the image route, the names in its labels, the link. */
   sleeperLeagueId: string;
   leagueName: string;
@@ -320,7 +322,8 @@ async function LedgerSection({
   // compute runs rather than after it. Only the view read has to wait.
   const candidatesPromise = loadViewerCandidates(supabase, leagueRowId);
 
-  await refreshManagerLedger(createAdminClient(), leagueRowId);
+  const canGrade = await movesStored;
+  if (canGrade) await refreshManagerLedger(createAdminClient(), leagueRowId);
 
   const [view, candidates] = await Promise.all([
     loadManagerLedgerView(supabase, leagueRowId, season),
@@ -339,10 +342,11 @@ async function LedgerSection({
     // starts is exactly the one with time to read what the page will measure,
     // and it costs nothing: with no graded weeks it says "no weeks yet" and the
     // per-league slot note simply does not fire.
+    const status = fresh?.manager_ledger_status ?? storedStatus;
     return (
       <div className="space-y-6">
         <LedgerEmpty
-          state={ledgerEmptyState(fresh?.manager_ledger_status ?? storedStatus)}
+          state={canGrade ? ledgerEmptyState(status) : movesMissingEmptyState(status)}
         />
         <HowLedgerWorks gradedWeeks={[]} ungradableSlots={[]} />
       </div>

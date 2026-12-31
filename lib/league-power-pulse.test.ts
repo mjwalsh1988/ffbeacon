@@ -59,6 +59,7 @@ import {
   markPowerPulseOutdated,
   powerPulseRowAgedOut,
   refreshPowerPulse,
+  calculateLeaguePowerPulse,
   POWER_PULSE_RETRY_MS,
   type PowerPulseResult,
 } from "./league-power-pulse";
@@ -370,6 +371,17 @@ describe("classifyPowerPulseResult", () => {
         season: 2026,
         currentWeek: 5,
         skipped: "no teams scored",
+      },
+      "skipped",
+    ],
+    [
+      "no scorable starting slots",
+      {
+        ok: true,
+        teams: 0,
+        season: 2026,
+        currentWeek: 5,
+        skipped: "no scorable starting slots",
       },
       "skipped",
     ],
@@ -1497,5 +1509,55 @@ describe("markPowerPulseOutdated", () => {
       async () => "v1",
     );
     expect(stale).toBe(true);
+  });
+});
+
+describe("a league with nothing to score", () => {
+  it("clears the stored rows and writes none when every team projects to zero", async () => {
+    wireOkPipeline();
+    vi.mocked(computePowerPulse).mockReturnValue([
+      { ...fakeTeam(), expectedPointsPerWeek: 0 },
+    ]);
+    const { client, calls } = makeFakeClient({ leaguesRow: null });
+
+    const result = await calculateLeaguePowerPulse(client, LEAGUE_ROW_ID);
+
+    expect(result).toMatchObject({ ok: true, teams: 0, skipped: "no scorable starting slots" });
+    expect(calls).toContain("cache.delete");
+    expect(calls).not.toContain("cache.upsert");
+  });
+
+  it("never clears a bracket league's rows in the playoffs", async () => {
+    wireOkPipeline();
+    vi.mocked(getNflState).mockResolvedValue({
+      week: 15,
+      season_type: "regular",
+      season: "2026",
+    } as never);
+    vi.mocked(loadSchedule).mockResolvedValue({
+      weeks: [{ week: 14, isFinal: true } as never],
+      setLineups: new Map(),
+    } as never);
+    vi.mocked(computePowerPulse).mockReturnValue([
+      { ...fakeTeam(), expectedPointsPerWeek: 0 },
+    ]);
+    const { client, calls } = makeFakeClient({ leaguesRow: null });
+
+    expect(await calculateLeaguePowerPulse(client, LEAGUE_ROW_ID)).toMatchObject({ teams: 1 });
+    expect(calls).not.toContain("cache.delete");
+    expect(calls).toContain("cache.upsert");
+  });
+
+  it("saves every row when a single team is above zero", async () => {
+    wireOkPipeline();
+    vi.mocked(computePowerPulse).mockReturnValue([
+      { ...fakeTeam(), expectedPointsPerWeek: 0 },
+      { ...fakeTeam({ rosterRowId: "roster-2", sleeperRosterId: 2 }), expectedPointsPerWeek: 4 },
+    ]);
+    const { client, calls } = makeFakeClient({ leaguesRow: null });
+
+    expect(await calculateLeaguePowerPulse(client, LEAGUE_ROW_ID)).toMatchObject({ teams: 2 });
+    expect(calls).not.toContain("cache.delete");
+    expect(calls).toContain("cache.upsert");
   });
 });

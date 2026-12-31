@@ -4,7 +4,7 @@
  * Split out of lib/league-bulk-sync.ts on purpose: that module reaches
  * lib/league-pulse.ts, which reaches Sleeper and the service-role client. A
  * client component importing a type from it would drag the whole server chain
- * into the bundle. Types and two constants have no such dependency, so they live
+ * into the bundle. Types and a few constants have no such dependency, so they live
  * here and both sides import from here.
  */
 
@@ -12,6 +12,9 @@ export type LeagueSyncJobStatus = "pending" | "processing" | "done" | "failed";
 
 /** One press per twelve hours per user. Enforced by enqueue_bulk_league_sync. */
 export const BULK_SYNC_COOLDOWN_SECONDS = 12 * 60 * 60;
+
+/** Most leagues one press queues. The ones synced longest ago go first. */
+export const BULK_SYNC_MAX_LEAGUES = 100;
 
 export type BulkSyncState = {
   requestId: string | null;

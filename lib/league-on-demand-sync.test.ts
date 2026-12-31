@@ -106,6 +106,27 @@ describe("syncLeagueOnDemand", () => {
   });
 });
 
+describe("releasing the slot", () => {
+  it("names the claim it was given, so it cannot free a newer one", async () => {
+    vi.mocked(pulseLeagueCore).mockResolvedValue({
+      ok: false,
+      error: "Sleeper league not found",
+      sleeperLeagueId: "L1",
+      reason: "not_found",
+    });
+    const claimedAt = "2026-12-30T12:00:00.123456+00:00";
+    const admin = fakeAdmin(null);
+    const rpc = vi.spyOn(admin as { rpc: (name: string, args: unknown) => unknown }, "rpc");
+    rpc.mockResolvedValueOnce({ data: { claimed: true, claimed_at: claimedAt }, error: null });
+    await syncLeagueOnDemand(admin, "L1", "user:u1");
+    expect(rpc.mock.calls[1]).toEqual([
+      "release_league_sync_claim",
+      { p_actor_key: "user:u1", p_claimed_at: claimedAt },
+    ]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("the budget signed-out callers share", () => {
   const failed = {
     ok: false as const,

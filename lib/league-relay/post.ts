@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // columns migration 0327 adds, until the generated types are regenerated.)
 import type { Database, Json } from "@/lib/database.types";
 import { postWebhookMessage } from "@/lib/discord";
+import { isDiscordWebhookUrl } from "@/lib/discord-webhook-url";
 import { renderPlainText, renderWriteup } from "./render";
 import type { RelayChannelSettings, RelayMessageType } from "./default-settings";
 import type { Writeup } from "./types";
@@ -51,19 +52,6 @@ type Admin = SupabaseClient<Database>;
  * back for a later run.
  */
 
-/**
- * Discord issues webhooks on discord.com and its ptb/canary and legacy
- * discordapp.com hosts. Anchored at the start, and the path separator must come
- * straight after the host, so both `https://discord.com@evil.com/api/webhooks/`
- * and `https://discord.com.evil.com/api/webhooks/` are refused.
- *
- * The admin form validates on the way IN (app/admin/system/actions.ts). This is
- * the check on the way OUT, because a stored row is not necessarily a row that
- * form wrote: a restored backup, a future importer, or a manual service-role
- * insert would otherwise be handed straight to fetch.
- */
-const WEBHOOK_URL = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//;
-
 export async function loadWebhookUrl(admin: Admin, webhookId: string): Promise<string | null> {
   const { data, error } = await admin
     .from("discord_webhooks")
@@ -74,7 +62,7 @@ export async function loadWebhookUrl(admin: Admin, webhookId: string): Promise<s
   if (error) throw new Error(`discord_webhooks read: ${error.message}`);
   if (!data || !data.is_active) return null;
   const url = data.url.trim();
-  if (!WEBHOOK_URL.test(url)) {
+  if (!isDiscordWebhookUrl(url)) {
     console.error("[league-relay] a stored webhook url failed validation; refusing to fetch it");
     return null;
   }
@@ -159,6 +147,9 @@ export function readRetryAllowed(
   return now.getTime() - processed < cap - margin;
 }
 
+/** Thrown by a build that will not write the message; the row keeps the reason. */
+export class SkipWriteup extends Error {}
+
 /**
  * Claim a dedupe key, build, send, record.
  *
@@ -219,6 +210,7 @@ export async function claimAndSend(admin: Admin, params: SendParams): Promise<Se
   try {
     writeup = await params.build();
   } catch (err) {
+    if (err instanceof SkipWriteup) return fail("skipped", err.message);
     return buildFailed(err);
   }
   if (!writeup) return fail("skipped", "There was nothing worth writing about this one.");

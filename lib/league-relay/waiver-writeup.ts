@@ -92,6 +92,9 @@ export interface WaiverMove {
   kind: "waiver" | "free_agent";
   added: WaiverPlayer[];
   dropped: WaiverPlayer[];
+  /** Arrivals and departures with no player row. The digest says so in words. */
+  unknownAdded?: number;
+  unknownDropped?: number;
   /** FAAB spent, in the league's own budget units. Null on a free agent pickup. */
   faabSpent: number | null;
   week: number | null;
@@ -605,6 +608,15 @@ const BUSY_FA_OPENERS: Line[] = [
   { heat: 0.8, text: "A morning of speculative adds, most of which will be cut by Friday." },
 ];
 
+/** The names on one side of a move, with any player we cannot name counted. */
+function withUnknown(names: string[], unknown = 0): string[] {
+  if (unknown === 0) return names;
+  return [
+    ...names,
+    unknown === 1 ? "a player we do not have on file" : `${unknown} players we do not have on file`,
+  ];
+}
+
 /**
  * One line per move. The list a reader actually scans.
  *
@@ -620,15 +632,17 @@ function digestLine(
   nameTeam: boolean,
 ): string {
   const who = nameTeam ? `**${move.team.name}** ` : "";
-  if (move.added.length === 0) {
-    return endSentence(`- ${who}${nameTeam ? "drop" : "Dropped"} ${listOf(move.dropped.map(playerLabel))}`);
+  const added = withUnknown(move.added.map(playerLabel), move.unknownAdded);
+  if (added.length === 0) {
+    const gone = withUnknown(move.dropped.map(playerLabel), move.unknownDropped);
+    return endSentence(`- ${who}${nameTeam ? "drop" : "Dropped"} ${listOf(gone)}`);
   }
   const bid = bidPhrase(move.faabSpent, faabBudget);
-  const inPart = `${who}${nameTeam ? "get" : "Got"} ${listOf(move.added.map(playerLabel))}${
+  const inPart = `${who}${nameTeam ? "get" : "Got"} ${listOf(added)}${
     bid ? ` ${bid}` : ""
   }`;
-  const outPart =
-    move.dropped.length > 0 ? `, dropping ${listOf(move.dropped.map((p) => p.name))}` : "";
+  const out = withUnknown(move.dropped.map((p) => p.name), move.unknownDropped);
+  const outPart = out.length > 0 ? `, dropping ${listOf(out)}` : "";
   // A few words of verdict on the end of each line, from the same roster
   // comparison the single review uses, so a long list still reads as a take
   // rather than a ledger.

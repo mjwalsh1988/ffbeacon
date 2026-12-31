@@ -12,6 +12,8 @@ import {
   enqueueBulkLeagueSync,
   loadBulkSyncState,
 } from "@/lib/league-bulk-sync";
+import { BULK_SYNC_ACTOR_BUDGET } from "@/lib/league-endpoint-limits";
+import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { wakeLeagueSyncWorker } from "@/lib/league-sync-wake";
 import { suspendedJson } from "@/lib/account-tracking/reader-access";
 
@@ -24,7 +26,7 @@ export const maxDuration = 300;
 /**
  * The Sync all endpoint behind /my-beacon/sleeper-leagues.
  *
- *   POST  queue every league this user has, once per 12 hours
+ *   POST  queue this user's leagues, up to 100, once per 12 hours
  *   GET   how far the newest request got
  *
  * SIGNED IN ONLY, unlike every other league endpoint in this folder.
@@ -93,6 +95,25 @@ export async function POST(req: Request) {
       },
       { status: 429 },
     );
+  }
+
+  // Before any Sleeper call: a press that queues nothing never spends the 12
+  // hours, so this is what stops it being repeated without end.
+  let limitUnread = false;
+  const allowed = await claimRateLimitSlot({
+    ...BULK_SYNC_ACTOR_BUDGET,
+    onFailure: () => void (limitUnread = true),
+  });
+  if (!allowed) {
+    return limitUnread
+      ? NextResponse.json(
+          { error: "We could not start that sync. Try again shortly." },
+          { status: 503 },
+        )
+      : NextResponse.json(
+          { error: "Too many tries in a row. Wait a minute, then press Sync all again." },
+          { status: 429 },
+        );
   }
 
   // The saved identity carries the Sleeper user id, so this is one Sleeper
@@ -172,6 +193,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     queued: result.queued,
+    leftOut: result.leftOut,
     cooldownSeconds: BULK_SYNC_COOLDOWN_SECONDS,
     // Left out when the read failed: the jobs are queued either way.
     state: (await loadBulkSyncState(supabase, user.id)) ?? undefined,

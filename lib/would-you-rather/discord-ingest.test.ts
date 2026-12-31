@@ -41,7 +41,8 @@ function fakeAdmin(opts: { upsertError?: boolean }) {
     if (op.table === "would_you_rather_discord_polls" && op.op === "select") {
       // The pending sweep, or the recompute's counted-poll read.
       const counted = op.filters.some(([k]) => k === "voters_resolved");
-      return counted ? { data: [], error: null } : { data: [POLL], error: null };
+      if (counted || op.filters.some(([k]) => k === "status")) return { data: [], error: null };
+      return { data: [POLL], error: null };
     }
     if (op.table === "discord_webhooks") {
       return { data: { url: "https://discord.com/api/webhooks/1/abc", is_active: true }, error: null };
@@ -158,5 +159,122 @@ describe("sumDiscordVotes", () => {
         { discord_votes_a: null, discord_votes_b: 2 },
       ]),
     ).toBe(9);
+  });
+});
+
+describe("ingestClosedPolls repairs an interrupted count", () => {
+  const NOW = new Date("2026-09-02T00:00:00Z");
+
+  type RepairOp = { table: string; op: string; payload?: unknown; calls: unknown[][] };
+
+  function repairAdmin(recent: unknown[], fails: { tally?: boolean; voterDelete?: boolean } = {}) {
+    const ops: RepairOp[] = [];
+    const admin = {
+      from(table: string) {
+        let op = "select";
+        let payload: unknown;
+        const calls: unknown[][] = [];
+        const q: unknown = new Proxy(
+          {},
+          {
+            get: (_t, prop: string) => {
+              if (prop === "then") {
+                ops.push({ table, op, payload, calls });
+                const polls = table === "would_you_rather_discord_polls";
+                const down =
+                  (fails.tally && table === "would_you_rather_trades" && op === "update") ||
+                  (fails.voterDelete && op === "delete");
+                const value = down
+                  ? { data: null, error: { message: "down" } }
+                  : { data: polls && calls.some((c) => c[1] === "status") ? recent : [], error: null };
+                return (ok: (v: unknown) => unknown) => Promise.resolve(value).then(ok);
+              }
+              return (first: unknown, ...rest: unknown[]) => {
+                if (prop === "update" || prop === "delete") {
+                  op = prop;
+                  payload = first;
+                }
+                calls.push([prop, first, ...rest]);
+                return q;
+              };
+            },
+          },
+        );
+        return q;
+      },
+    };
+    return { admin: admin as unknown as SupabaseClient<Database>, ops };
+  }
+
+  const did = (ops: RepairOp[], table: string, op: string) =>
+    ops.filter((o) => o.table === table && o.op === op);
+
+  it("reads only counted polls, between 26 hours and 10 minutes old", async () => {
+    const { admin, ops } = repairAdmin([]);
+    await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    const read = did(ops, "would_you_rather_discord_polls", "select").find((o) =>
+      o.calls.some((c) => c[1] === "status"),
+    );
+    expect(read?.calls).toEqual(
+      expect.arrayContaining([
+        ["eq", "status", "ingested"],
+        ["gte", "results_ingested_at", "2026-08-31T22:00:00.000Z"],
+        ["lt", "results_ingested_at", "2026-09-01T23:50:00.000Z"],
+      ]),
+    );
+  });
+
+  it("removes the voter rows before the recompute reads anything", async () => {
+    const { admin, ops } = repairAdmin([{ id: "p", trade_id: "t", voters_resolved: false }]);
+    await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    const removed = ops.findIndex(
+      (o) => o.table === "would_you_rather_discord_votes" && o.op === "delete",
+    );
+    const voterRead = ops.findIndex(
+      (o) => o.table === "would_you_rather_discord_votes" && o.op === "select",
+    );
+    const countedRead = ops.findIndex((o) => o.calls.some((c) => c[1] === "voters_resolved"));
+    expect(removed).toBeGreaterThanOrEqual(0);
+    expect(voterRead).toBeGreaterThan(removed);
+    expect(countedRead).toBeGreaterThan(removed);
+  });
+
+  it("does not recompute a trade whose voter rows could not be removed", async () => {
+    const { admin, ops } = repairAdmin([{ id: "p", trade_id: "t", voters_resolved: false }], {
+      voterDelete: true,
+    });
+    const out = await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    expect(did(ops, "would_you_rather_trades", "update").map((o) => o.payload)).toEqual([
+      { discord_identity_gap: true },
+    ]);
+    expect(out.failures).toEqual(["A poll's voter rows could not be removed."]);
+  });
+
+  it("removes an unresolved poll's rows, flags its trade and rebuilds the tally", async () => {
+    const { admin, ops } = repairAdmin([{ id: "p", trade_id: "t", voters_resolved: false }]);
+    const out = await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    expect(did(ops, "would_you_rather_discord_votes", "delete")).toHaveLength(1);
+    expect(did(ops, "would_you_rather_trades", "update").map((o) => o.payload)).toEqual([
+      { discord_identity_gap: true },
+      { discord_votes_a: 0, discord_votes_b: 0 },
+    ]);
+    expect(out.failures).toEqual([]);
+  });
+
+  it("only recomputes for a resolved poll", async () => {
+    const { admin, ops } = repairAdmin([{ id: "p", trade_id: "t", voters_resolved: true }]);
+    await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    expect(did(ops, "would_you_rather_discord_votes", "delete")).toHaveLength(0);
+    expect(did(ops, "would_you_rather_trades", "update").map((o) => o.payload)).toEqual([
+      { discord_votes_a: 0, discord_votes_b: 0 },
+    ]);
+  });
+
+  it("lists a failed tally write", async () => {
+    const { admin } = repairAdmin([{ id: "p", trade_id: "t", voters_resolved: true }], {
+      tally: true,
+    });
+    const out = await ingestClosedPolls(admin, DEFAULT_WOULD_YOU_RATHER_SETTINGS, NOW);
+    expect(out.failures).toEqual(["would_you_rather_trades tally write: down"]);
   });
 });

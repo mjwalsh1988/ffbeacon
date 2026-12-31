@@ -37,6 +37,8 @@ import { syncLeagueSlate } from "@/lib/league-matchups";
 import { refreshPowerPulse } from "@/lib/league-power-pulse";
 import { projectResultActivity } from "@/lib/league-activity/project";
 import { getAllSleeperTransactions } from "@/lib/sleeper";
+import { captureLeagueDraftSelections } from "@/lib/league-draft-selections";
+import { calculateLeaguePowerRankings } from "@/lib/league-power-rankings";
 
 const fresh = () => new Date().toISOString();
 
@@ -134,5 +136,81 @@ describe("the derived pass and the matchup slate", () => {
   it("syncs when a capture is still owed", async () => {
     await run("owed", {}, { capture_completed_at: null });
     expect(syncLeagueSlate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("onCaptured", () => {
+  const hold = () => {
+    let release: () => void = () => {};
+    const promise = new Promise<never>((resolve) => {
+      release = () => resolve({ ok: true, fetchFailures: 0, saveFailures: 0 } as never);
+    });
+    return { promise, release };
+  };
+  const start = (id: string, options: { resynced?: boolean }, row = {}) => {
+    const onCaptured = vi.fn();
+    const done = pulseLeagueDerived(fakeClient(row), id, {
+      includePositionalWar: false,
+      onCaptured,
+      ...options,
+    });
+    return { done, onCaptured };
+  };
+
+  it("fires after the capture, and before the rankings and Power Pulse finish", async () => {
+    const draftPicks = hold();
+    const rankings = hold();
+    const powerPulse = hold();
+    vi.mocked(captureLeagueDraftSelections).mockReturnValueOnce(draftPicks.promise);
+    vi.mocked(calculateLeaguePowerRankings).mockReturnValueOnce(rankings.promise);
+    vi.mocked(refreshPowerPulse).mockReturnValueOnce(powerPulse.promise);
+
+    const { done, onCaptured } = start("captured order", { resynced: true });
+    await vi.waitFor(() => {
+      expect(captureLeagueDraftSelections).toHaveBeenCalled();
+      expect(calculateLeaguePowerRankings).toHaveBeenCalled();
+      expect(refreshPowerPulse).toHaveBeenCalled();
+    });
+    expect(onCaptured).not.toHaveBeenCalled();
+
+    draftPicks.release();
+    // The rankings and Power Pulse are both still held here.
+    await vi.waitFor(() => expect(onCaptured).toHaveBeenCalledTimes(1));
+    expect(onCaptured).toHaveBeenCalledWith("ok");
+
+    rankings.release();
+    powerPulse.release();
+    await done;
+    expect(onCaptured).toHaveBeenCalledTimes(1);
+  });
+
+  it("says failed when the transactions did not come back", async () => {
+    vi.mocked(getAllSleeperTransactions).mockRejectedValueOnce(new Error("no answer"));
+    const { done, onCaptured } = start("captured no transactions", { resynced: true });
+    await done;
+    expect(onCaptured).toHaveBeenCalledWith("failed");
+  });
+
+  it("says failed when a draft did not come back", async () => {
+    vi.mocked(captureLeagueDraftSelections).mockResolvedValueOnce({
+      fetchFailures: 1,
+      saveFailures: 0,
+    } as never);
+    const { done, onCaptured } = start("captured no draft", { resynced: true });
+    await done;
+    expect(onCaptured).toHaveBeenCalledWith("failed");
+  });
+
+  it("does not count missing matchup scores as missing moves", async () => {
+    vi.mocked(syncLeagueSlate).mockResolvedValue({ ...slate, ok: false, failedWeeks: [3] } as never);
+    const { done, onCaptured } = start("captured no scores", { resynced: true });
+    await done;
+    expect(onCaptured).toHaveBeenCalledWith("ok");
+  });
+
+  it("says when the pass had nothing to pull", async () => {
+    const { done, onCaptured } = start("captured warm", {});
+    await done;
+    expect(onCaptured).toHaveBeenCalledWith("not_pulled");
   });
 });

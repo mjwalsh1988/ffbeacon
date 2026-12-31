@@ -742,6 +742,21 @@ function PowerPulseEmptyState({
     );
   }
 
+  if (status === "skipped" && detail?.startsWith("no scorable starting slots")) {
+    return (
+      <Panel
+        eyebrow="Nothing to rank"
+        title="No Power Pulse for this league"
+        helper="Power Pulse ranks teams by what their starters are projected to score."
+      >
+        <p className="text-sm text-ink-muted">
+          No starter in this league has a projection Power Pulse can score, so
+          there is no ranking.
+        </p>
+      </Panel>
+    );
+  }
+
   if (status === "skipped") {
     return (
       <Panel

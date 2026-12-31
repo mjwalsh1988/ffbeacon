@@ -306,6 +306,8 @@ export async function syncLeagueOnDemand(
     claimed?: boolean;
     retry_after_seconds?: number;
     in_flight?: boolean;
+    /** Which claim this is. Missing until migration 0443 is applied. */
+    claimed_at?: string;
   };
   if (result.claimed !== true) {
     const inFlight = result.in_flight === true;
@@ -382,10 +384,14 @@ export async function syncLeagueOnDemand(
     };
   } finally {
     // Frees the slot and starts the cooldown, on every path including a throw.
-    const { error: releaseErr } = await admin.rpc(
-      "release_league_sync" as never,
-      { p_actor_key: actorKey } as never,
-    );
+    // Names this claim, so a sync that outran its lease cannot free the slot a
+    // newer one has taken over.
+    const { error: releaseErr } = result.claimed_at
+      ? await admin.rpc(
+          "release_league_sync_claim" as never,
+          { p_actor_key: actorKey, p_claimed_at: result.claimed_at } as never,
+        )
+      : await admin.rpc("release_league_sync" as never, { p_actor_key: actorKey } as never);
     if (releaseErr) {
       // The lease expiry covers this; the visitor waits it out rather than
       // being locked out for good.

@@ -81,6 +81,7 @@ import { SITE } from "@/lib/site";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { fetchWebhookPoll, postWebhookMessage, type DiscordMessageInput } from "@/lib/discord";
 import { fetchPollAnswerVoters, hasDiscordBotToken } from "@/lib/discord-poll-voters";
+import { isDiscordWebhookUrl } from "@/lib/discord-webhook-url";
 import { buildPollAnswer, buildPollQuestion, type PollAsset } from "./poll-text";
 import { loadRound, type LoadedRound } from "./round";
 import { easternSlot, isPostHour, pollClosesAt, shouldIngestNow } from "./schedule";
@@ -243,19 +244,6 @@ export function buildPollMessage(
   };
 }
 
-/**
- * Discord issues webhooks on discord.com and its ptb/canary and legacy
- * discordapp.com hosts. Anchored at the start, and the path separator must come
- * straight after the host, so both `https://discord.com@evil.com/api/webhooks/`
- * and `https://discord.com.evil.com/api/webhooks/` are refused.
- *
- * The admin form validates on the way IN (app/admin/system/actions.ts). This is
- * the check on the way OUT, because a stored row is not necessarily a row that
- * form wrote: a restored backup, a future importer, or a manual service-role
- * insert would otherwise be handed straight to fetch.
- */
-const WEBHOOK_URL = /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//;
-
 async function loadWebhookUrl(admin: Client, webhookId: string): Promise<string | null> {
   const { data, error } = await admin
     .from("discord_webhooks")
@@ -266,7 +254,7 @@ async function loadWebhookUrl(admin: Client, webhookId: string): Promise<string 
   if (error) throw new Error(`discord_webhooks read: ${error.message}`);
   if (!data || !data.is_active) return null;
   const url = data.url.trim();
-  if (!WEBHOOK_URL.test(url)) {
+  if (!isDiscordWebhookUrl(url)) {
     console.error(
       "[would-you-rather] a stored webhook url failed validation; refusing to fetch it",
     );
@@ -700,6 +688,14 @@ export async function ingestClosedPolls(
   };
   const webhookCache = new Map<string, string | null>();
 
+  // Before the sweep, so a run that was interrupted is put right even when
+  // nothing new has closed. Its own catch: a failed repair costs no poll.
+  try {
+    await repairRecentTallies(admin, now);
+  } catch (err) {
+    fail(err instanceof Error ? err.message : "Recent tallies could not be rebuilt.");
+  }
+
   try {
     const { data: pending, error } = await admin
       .from("would_you_rather_discord_polls")
@@ -888,8 +884,8 @@ export async function ingestClosedPolls(
       try {
         await recomputeDiscordTally(admin, poll.trade_id);
       } catch (err) {
-        // The poll is already closed out; the next recompute for this trade
-        // rebuilds the tally from scratch, so the sweep carries on.
+        // The poll is already closed out; repairRecentTallies rebuilds the
+        // tally on a later run, so the sweep carries on.
         fail(err instanceof Error ? err.message : "Tally recompute failed.");
       }
       outcome.ingested += 1;
@@ -1041,11 +1037,64 @@ async function markPollVotersResolved(admin: Client, pollId: string): Promise<bo
  * earlier poll on the same trade kept that row (the upsert ignores
  * duplicates), and that earlier poll is the one it counts through.
  */
-async function removePollVoterRows(admin: Client, pollId: string): Promise<void> {
+async function removePollVoterRows(admin: Client, pollId: string): Promise<boolean> {
   const { error } = await admin.from("would_you_rather_discord_votes").delete().eq("poll_id", pollId);
   if (error) {
     console.warn("[would-you-rather] could not remove a fallen-back poll's voter rows", error.message);
   }
+  return !error;
+}
+
+/** How far back a run rebuilds the tallies of the polls already counted. */
+const REPAIR_WINDOW_MS = 26 * 3_600_000;
+
+/** A poll claimed this recently may still be in another worker's hands. */
+const REPAIR_GRACE_MS = 10 * 60_000;
+
+/**
+ * Put right what an interrupted count left behind.
+ *
+ * A poll is closed out before its votes reach the trade, so a run that stopped
+ * in between never looks at it again. Every trade with a poll counted in the
+ * last day is recomputed, which is safe because a tally is rebuilt and never
+ * added to. A counted poll that is still unresolved counts through its totals,
+ * so any voter rows it managed to write go first (one half of the recompute,
+ * never both) and its trade is flagged. Polls closed as 'deleted' or 'error'
+ * are left out: nobody is counted on them, so they are not flagged.
+ */
+async function repairRecentTallies(admin: Client, now: Date): Promise<void> {
+  const recent = await fetchAllRows("wyr discord recent polls", (from, to) =>
+    admin
+      .from("would_you_rather_discord_polls")
+      .select("id, trade_id, voters_resolved")
+      .eq("status", "ingested")
+      .gte("results_ingested_at", new Date(now.getTime() - REPAIR_WINDOW_MS).toISOString())
+      .lt("results_ingested_at", new Date(now.getTime() - REPAIR_GRACE_MS).toISOString())
+      .order("id", { ascending: true })
+      .range(from, to),
+  );
+
+  const trades = new Set<string>();
+  const blocked = new Set<string>();
+  for (const poll of recent) {
+    trades.add(poll.trade_id);
+    if (poll.voters_resolved) continue;
+    // Rows that could not be removed would be counted on top of the totals.
+    if (!(await removePollVoterRows(admin, poll.id))) blocked.add(poll.trade_id);
+    await markIdentityGap(admin, poll.trade_id);
+  }
+
+  let failure: unknown = null;
+  for (const tradeId of trades) {
+    if (blocked.has(tradeId)) continue;
+    try {
+      await recomputeDiscordTally(admin, tradeId);
+    } catch (err) {
+      failure = err;
+    }
+  }
+  if (failure) throw failure;
+  if (blocked.size > 0) throw new Error("A poll's voter rows could not be removed.");
 }
 
 /** Record on the poll row why it fell back to its totals. */
@@ -1202,10 +1251,11 @@ async function recomputeDiscordTally(admin: Client, tradeId: string): Promise<vo
 
   const { a, b } = discordTally(voters, counted);
 
-  await admin
+  const { error } = await admin
     .from("would_you_rather_trades")
     .update({ discord_votes_a: a, discord_votes_b: b })
     .eq("id", tradeId);
+  if (error) throw new Error(`would_you_rather_trades tally write: ${error.message}`);
 }
 
 /**

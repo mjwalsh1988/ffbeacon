@@ -109,6 +109,21 @@ describe("the Power Pulse empty state", () => {
     expect(html).not.toContain("No schedule to project yet");
   });
 
+  it("does not promise a ranking to a league whose starters cannot be scored", async () => {
+    state.written = {
+      power_pulse_status: "skipped",
+      power_pulse_detail: "no scorable starting slots",
+    };
+    const html = await render();
+    expect(html).toContain("No starter in this league has a projection Power Pulse can score");
+    expect(html).not.toContain("next sync");
+  });
+
+  it("still says data is on its way for any other skipped run", async () => {
+    state.written = { power_pulse_status: "skipped", power_pulse_detail: "no rosters" };
+    expect(await render()).toContain("Power Pulse needs a little more data");
+  });
+
   it("keeps the earlier verdict when the second read fails", async () => {
     state.secondReadFails = true;
     expect(await render()).toContain("No schedule to project yet");

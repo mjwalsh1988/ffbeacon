@@ -35,6 +35,7 @@ import {
   readRetryAllowed,
   releaseHour,
   releaseStaleClaims,
+  SkipWriteup,
   type SendOutcome,
 } from "./post";
 import { buildTradeWriteup } from "./trade-writeup";
@@ -104,6 +105,9 @@ export interface RelayRunResult {
   /** What failed. The job recorder emails about a run that lists any. */
   failedSteps: string[];
 }
+
+/** Said when a run asked for one league found no active row for it. */
+export const NOT_RUN_NOTE = "That league is paused or not nominated.";
 
 /** Bounds one run's wall clock, well under the route's maxDuration. */
 const RUN_BUDGET_MS = 240_000;
@@ -188,6 +192,9 @@ export async function runLeagueRelay(
   }
   const leagues = (rows ?? []) as CommunityRow[];
   result.leaguesConsidered = leagues.length;
+  if (opts.leagueId && leagues.length === 0) {
+    result.notes.push(NOT_RUN_NOTE);
+  }
   // Webhooks Discord has told this run to slow down on. Nothing more is sent to
   // one of them until the next run.
   const limited = new Set<string>();
@@ -327,15 +334,31 @@ async function relayOneLeague(
   });
   result.leaguesSynced += 1;
 
+  // The capture inside that pass records which stages failed. Only the
+  // transactions matter here: brackets and drafts post nothing.
+  const { data: captured, error: capturedError } = await admin
+    .from("leagues")
+    .select("capture_error")
+    .eq("id", core.leagueRowId)
+    .maybeSingle();
+  const problems = [
+    capturedError
+      ? "The league synced, but the relay could not check whether its transactions arrived."
+      : /\btransactions\b/.test(captured?.capture_error ?? "")
+        ? "The league synced, but its transactions could not be fetched."
+        : null,
+    derived.scoresFailed
+      ? "The league synced, but Sleeper did not return all of its scores."
+      : null,
+  ].filter((s): s is string => s !== null);
+
   await admin
     .from("community_leagues")
     .update({
       last_synced_at: now.toISOString(),
-      // Moves are still relayed below: only the scores are missing.
-      sync_status: derived.scoresFailed ? "error" : "ok",
-      sync_detail: derived.scoresFailed
-        ? "The league synced, but Sleeper did not return all of its scores."
-        : null,
+      // What is stored is still relayed below; the next run fetches again.
+      sync_status: problems.length > 0 ? "error" : "ok",
+      sync_detail: problems.length > 0 ? problems.join(" ") : null,
       updated_at: now.toISOString(),
     })
     .eq("id", row.id);
@@ -453,7 +476,9 @@ async function relayOneLeague(
   const posted = outcomes.filter((o) => o.status === "posted").length;
   const retrying = outcomes.filter((o) => o.status === "retry").length;
   const retryNote = retrying > 0 ? ` ${retrying} to try again on a later run.` : "";
-  return `${league.name}: synced, ${posted} posted, ${outcomes.length - posted} not.${retryNote}`;
+  // Run now reads this note out, so what did not arrive is said here too.
+  const problemNote = problems.map((p) => ` ${p}`).join("");
+  return `${league.name}: synced, ${posted} posted, ${outcomes.length - posted} not.${retryNote}${problemNote}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -744,8 +769,14 @@ async function relayWire(
           season: tx.season,
           week: tx.week,
           channel,
-          build: async () =>
-            buildWaiverFor(p, tx, players, faabBudget, faabMedian, dedupeKey, fitContext),
+          build: async () => {
+            if (unknownPlayers(tx, players) > 0) {
+              throw new SkipWriteup(
+                "A player in this move is not on file, so no review was written.",
+              );
+            }
+            return buildWaiverFor(p, tx, players, faabBudget, faabMedian, dedupeKey, fitContext);
+          },
           retryReadFailure: retryAllowed(tx),
         });
         outcomes.push(outcome);
@@ -1149,6 +1180,16 @@ export async function loadWireFacts(
   return { players, faabMedian, faabBudget: readFaabBudget(p.sleeperLeague), fitContext };
 }
 
+/** The player ids on one side of a move. "0" is Sleeper's empty slot. */
+function idsOf(side: unknown): string[] {
+  return Object.keys((side ?? {}) as Record<string, unknown>).filter((id) => id !== "0");
+}
+
+/** How many players in a move have no row on the site. */
+function unknownPlayers(tx: TxRow, players: Map<string, WaiverPlayer>): number {
+  return [...idsOf(tx.adds), ...idsOf(tx.drops)].filter((id) => !players.has(id)).length;
+}
+
 export function toWaiverMove(
   p: TxParams,
   tx: TxRow,
@@ -1177,7 +1218,13 @@ export function toWaiverMove(
     .map((id) => players.get(id))
     .filter((x): x is WaiverPlayer => Boolean(x));
 
-  const { fit, parked } = fitForMove(fitContext, rosterId, Object.keys(adds), Object.keys(drops));
+  const unknownAdded = idsOf(adds).filter((id) => !players.has(id)).length;
+  const unknownDropped = idsOf(drops).filter((id) => !players.has(id)).length;
+  // No verdict on the lineup when part of the move is unknown.
+  const { fit, parked } =
+    unknownAdded + unknownDropped > 0
+      ? { fit: null, parked: [] }
+      : fitForMove(fitContext, rosterId, Object.keys(adds), Object.keys(drops));
 
   return {
     team,
@@ -1185,6 +1232,8 @@ export function toWaiverMove(
     kind: tx.type === "waiver" ? "waiver" : "free_agent",
     added,
     dropped,
+    unknownAdded,
+    unknownDropped,
     faabSpent: readFaabBid(tx.metadata as never, tx.waiver_budget as never),
     week: tx.week,
     seedKey: dedupeKeyFor(tx.type, p.league.id, tx.sleeper_transaction_id),
@@ -1202,6 +1251,8 @@ export function buildWaiverFor(
   seedKey: string,
   fitContext: WireFitContext | null = null,
 ) {
+  // A review that leaves a player out says something untrue about the move.
+  if (unknownPlayers(tx, players) > 0) return null;
   const move = toWaiverMove(p, tx, players, fitContext);
   if (!move) return null;
 

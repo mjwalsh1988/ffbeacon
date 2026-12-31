@@ -144,7 +144,7 @@ function workerTables() {
   for (const [key, value] of [["bb_webhook_id", "w"], ["bb_discord_pace_ms", 0]]) {
     table("beacon_settings").push({ category: "beacon_brief", key, value });
   }
-  table("discord_webhooks").push({ id: "w", url: "https://example.invalid/hook", is_active: true });
+  table("discord_webhooks").push({ id: "w", url: "https://discord.com/api/webhooks/1/x", is_active: true });
 }
 const sweep = () =>
   table("beacon_brief_queue").push({ id: "s", job_type: "deletion_sweep", status: "processing" });

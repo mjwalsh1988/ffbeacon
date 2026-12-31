@@ -26,6 +26,17 @@ export const GUEST_SYNC_SITE_BUDGET = {
 export const GUEST_SYNC_BUSY_MESSAGE =
   "Too many signed-out visitors are syncing leagues right now. Sign in, or try again in 5 minutes.";
 
+/**
+ * Sync all presses that reach Sleeper for the league list. The 12 hour limit is
+ * only spent when something is queued, so a press that queues nothing could
+ * otherwise be repeated without end.
+ */
+export const BULK_SYNC_ACTOR_BUDGET = {
+  bucket: "league-bulk-sync",
+  max: 4,
+  windowSeconds: 60,
+} as const;
+
 /** Force refresh: a person pressing a button, so a few a minute is plenty. */
 export const REFRESH_ACTOR_BUDGET = {
   bucket: "league-refresh",

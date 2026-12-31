@@ -11,7 +11,7 @@ import {
   validateLeagueRelaySettings,
 } from "@/lib/league-relay/settings";
 import { previewRelayMessages, type PreviewResult } from "@/lib/league-relay/preview";
-import { runLeagueRelay, type RelayRunResult } from "@/lib/league-relay/relay";
+import { NOT_RUN_NOTE, runLeagueRelay, type RelayRunResult } from "@/lib/league-relay/relay";
 import type { RelayMessageType } from "@/lib/league-relay/default-settings";
 import { coveredByDigestNote } from "@/lib/league-relay/delivery";
 
@@ -358,6 +358,7 @@ export async function runRelayNowAction(
   try {
     const result = await runLeagueRelay(admin, { leagueId: leagueRowId });
     revalidatePath(ADMIN_PATH);
+    if (result.notes.includes(NOT_RUN_NOTE)) return { ok: false, error: NOT_RUN_NOTE };
     return { ok: true, result };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "The run failed." };

@@ -96,6 +96,7 @@ const SKIPPED_REASON_TESTS: Array<(reason: string) => boolean> = [
   (r) => r.startsWith("incomplete schedule fetch"),
   (r) => r === "no rosters",
   (r) => r === "no teams scored",
+  (r) => r === "no scorable starting slots",
   (r) => r.startsWith("no weekly projections stored for"),
 ];
 // The two settled reasons a draft or a newly published schedule can overturn
@@ -1023,6 +1024,20 @@ export async function calculateLeaguePowerPulse(
 
   if (teams.length === 0) {
     return { ok: true, teams: 0, season: league.season, currentWeek, skipped: "no teams scored" };
+  }
+
+  // Every team projected for nothing means no starting slot can be scored, and
+  // the order would be arbitrary. Not checked in the playoffs, so a bracket
+  // already stored is never cleared by it.
+  if (!inPlayoffs && teams.every((t) => t.expectedPointsPerWeek === 0)) {
+    await clearCache(supabase, leagueRowId, league.season);
+    return {
+      ok: true,
+      teams: 0,
+      season: league.season,
+      currentWeek,
+      skipped: "no scorable starting slots",
+    };
   }
 
   const generatedAt = new Date().toISOString();

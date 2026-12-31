@@ -710,6 +710,95 @@ export async function pulseLeagueCore(
       await clearNotFoundSighting(supabase, existing.id);
     }
 
+    // Fetched BEFORE the league row is saved, so a failed request leaves the
+    // stored settings alone. Saving first made the next sync compare Sleeper
+    // with settings that were already new, and the change was never logged.
+    //
+    // Every child fetch distinguishes "Sleeper did not answer" (null) from
+    // "Sleeper answered with nothing" ([]). The stored roster shapes are read
+    // beside them, before anything is written, so the change check below
+    // compares Sleeper's answer with what we held rather than with itself. A
+    // league with no row yet holds no rosters.
+    const [rosterResult, userResult, tradedPickResult, draftSummaryResult, storedShapes] =
+      await Promise.all([
+        getSleeperRostersOrNull(sleeperLeagueId),
+        getSleeperLeagueUsersOrNull(sleeperLeagueId),
+        getSleeperTradedPicksOrNull(sleeperLeagueId),
+        getSleeperLeagueDraftsOrNull(sleeperLeagueId),
+        existing ? readStoredRosterShapes(supabase, existing.id) : [],
+      ]);
+
+    // Fan out one /draft/{id} fetch per league draft. Sleeper's /league/{id}/drafts
+    // summary does NOT include `slot_to_roster_id`, that lives on the per-draft
+    // endpoint. We need it to render slot labels like "1.04" on rosters and trades.
+    //
+    // A detail that did not come back is a failure, NOT a reason to fall back
+    // to the summary: the summary has no `slot_to_roster_id`, so writing it
+    // would store `{}` over a real slot map and strip every pick label.
+    const summaries = (draftSummaryResult ?? []).filter(
+      (d): d is SleeperDraft => !!d?.draft_id,
+    );
+    const detailResults = await Promise.all(summaries.map((d) => getSleeperDraft(d.draft_id)));
+    const draftDetails = detailResults.filter((d): d is SleeperDraft => !!d?.draft_id);
+
+    const failedFetches: string[] = [];
+    // Sleeper creates a league's rosters with the league, so an empty list for
+    // a league it says has teams is a bad answer, not an empty league.
+    if (
+      rosterResult === null ||
+      (rosterResult.length === 0 && Number(league.total_rosters) > 0)
+    ) {
+      failedFetches.push("rosters");
+    }
+    if (userResult === null) failedFetches.push("users");
+    if (tradedPickResult === null) failedFetches.push("traded_picks");
+    if (draftSummaryResult === null) failedFetches.push("drafts");
+    const failedDetails = summaries.filter((_, i) => !detailResults[i]?.draft_id);
+    if (failedDetails.length > 0) {
+      failedFetches.push(`draft ${failedDetails.map((d) => d.draft_id).join(", ")}`);
+    }
+
+    if (failedFetches.length > 0) {
+      // A FAILED REQUEST IS NOT AN EMPTY LEAGUE. Writing anything from a
+      // partial answer is how a timeout used to rebuild every roster's picks
+      // without the traded ones, or store `{}` over a real draft slot map. So
+      // nothing is written, a stored league is marked `error` rather than
+      // `complete`, and the next view retries.
+      const syncFailed = `Sleeper did not answer for: ${failedFetches.join("; ")}`;
+      console.warn(`[pulseLeague] core ${sleeperLeagueId}: ${syncFailed}`);
+      if (!existing) {
+        // A first sync has no stored copy to fall back on, and no row to mark.
+        return {
+          ok: false as const,
+          error: syncFailed,
+          sleeperLeagueId,
+          reason: "sleeper_failed" as const,
+        };
+      }
+      await supabase
+        .from("leagues")
+        .update({
+          pulse_status: "error",
+          pulse_error: syncFailed,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+      return {
+        ok: true as const,
+        leagueRowId: existing.id,
+        sleeperLeagueId,
+        season: Number(existing.season ?? 0),
+        cached: true,
+        counts: { rosters: 0, users: 0 },
+        league: {
+          ...(existing as unknown as LeagueCoreRow),
+          pulse_status: "error",
+          pulse_error: syncFailed,
+        },
+        syncFailed,
+      };
+    }
+
     const formatSlug = deriveFormatSlug(league);
     let formatConfigId: string | null = null;
     if (formatSlug) {
@@ -782,101 +871,74 @@ export async function pulseLeagueCore(
     }
     const leagueRowId = upserted.id;
 
-    // Every child fetch distinguishes "Sleeper did not answer" (null) from
-    // "Sleeper answered with nothing" ([]). The stored roster shapes are read
-    // beside them, before anything is written, so the change check below
-    // compares Sleeper's answer with what we held rather than with itself.
-    const [rosterResult, userResult, tradedPickResult, draftSummaryResult, storedShapes] =
-      await Promise.all([
-        getSleeperRostersOrNull(sleeperLeagueId),
-        getSleeperLeagueUsersOrNull(sleeperLeagueId),
-        getSleeperTradedPicksOrNull(sleeperLeagueId),
-        getSleeperLeagueDraftsOrNull(sleeperLeagueId),
-        readStoredRosterShapes(supabase, leagueRowId),
-      ]);
-
-    // Fan out one /draft/{id} fetch per league draft. Sleeper's /league/{id}/drafts
-    // summary does NOT include `slot_to_roster_id`, that lives on the per-draft
-    // endpoint. We need it to render slot labels like "1.04" on rosters and trades.
-    //
-    // A detail that did not come back is a failure, NOT a reason to fall back
-    // to the summary: the summary has no `slot_to_roster_id`, so writing it
-    // would store `{}` over a real slot map and strip every pick label.
-    const summaries = (draftSummaryResult ?? []).filter(
-      (d): d is SleeperDraft => !!d?.draft_id,
-    );
-    const detailResults = await Promise.all(summaries.map((d) => getSleeperDraft(d.draft_id)));
-    const draftDetails = detailResults.filter((d): d is SleeperDraft => !!d?.draft_id);
-
-    const failedFetches: string[] = [];
-    if (rosterResult === null) failedFetches.push("rosters");
-    if (userResult === null) failedFetches.push("users");
-    if (tradedPickResult === null) failedFetches.push("traded_picks");
-    if (draftSummaryResult === null) failedFetches.push("drafts");
-    const failedDetails = summaries.filter((_, i) => !detailResults[i]?.draft_id);
-    if (failedDetails.length > 0) {
-      failedFetches.push(`draft ${failedDetails.map((d) => d.draft_id).join(", ")}`);
-    }
-
-    if (failedFetches.length > 0) {
-      // A FAILED REQUEST IS NOT AN EMPTY LEAGUE. Writing anything from a
-      // partial answer is how a timeout used to rebuild every roster's picks
-      // without the traded ones, or store `{}` over a real draft slot map. So
-      // nothing below is written, the league is marked `error` rather than
-      // `complete`, and the next view retries.
-      const syncFailed = `Sleeper did not answer for: ${failedFetches.join("; ")}`;
-      const failedAt = new Date().toISOString();
-      await supabase
-        .from("leagues")
-        .update({ pulse_status: "error", pulse_error: syncFailed, updated_at: failedAt })
-        .eq("id", leagueRowId);
-      console.warn(`[pulseLeague] core ${sleeperLeagueId}: ${syncFailed}`);
-      if (!existing) {
-        // A first sync has no stored copy to fall back on.
-        return {
-          ok: false as const,
-          error: syncFailed,
-          sleeperLeagueId,
-          reason: "sleeper_failed" as const,
-        };
-      }
-      return {
-        ok: true as const,
-        leagueRowId,
-        sleeperLeagueId,
-        season,
-        cached: true,
-        counts: { rosters: 0, users: 0 },
-        league: {
-          ...(upserted as unknown as LeagueCoreRow),
-          last_pulsed_at: existing.last_pulsed_at,
-          pulse_status: "error",
-          pulse_error: syncFailed,
-        },
-        syncFailed,
-      };
-    }
-
     const rosters = rosterResult as SleeperRoster[];
     const users = userResult as SleeperLeagueUser[];
     const tradedPicks = tradedPickResult as SleeperTradedPick[];
+
+    // Did the rosters move? Stamped BEFORE the pulse stamp below, so a derived
+    // pass that starts the moment the league reads fresh already sees it. A
+    // failed read of the stored rosters, or a failed save of the new ones
+    // (`next` null), counts as a change: one extra recompute is cheap, and a
+    // missed one serves stale rankings for a day.
+    //
+    // A change of the league's own format is stamped the same way. Power
+    // rankings are stored only for the boards this league's pages show
+    // (lib/league-power-rankings.ts combosForLeague), so a commissioner who
+    // turns on superflex needs rows for a board that was never computed. The
+    // stamp makes the derived pass compute them now, not at the next 24 hour
+    // expiry with an empty table in between.
+    //
+    // The whole derived format is compared, not only format_config_id: the
+    // board a source falls back to follows superflex and TE premium even for
+    // a league no board matches exactly, whose format_config_id is null
+    // before and after.
+    const formatChanged =
+      Boolean(existing) &&
+      ((existing?.format_config_id ?? null) !== formatConfigId ||
+        derivedFormatKey(existing?.metadata) !== derivedFormatKey(league));
+    const stampIfRostersChanged = async (next: RosterShape[] | null): Promise<string | null> => {
+      if (
+        storedShapes !== null &&
+        next !== null &&
+        !rostersChanged(storedShapes, next) &&
+        !formatChanged
+      ) {
+        return null;
+      }
+      const changedAt = new Date().toISOString();
+      const { error: changedErr } = await untypedLeagues(supabase)
+        .update({ rosters_changed_at: changedAt })
+        .eq("id", leagueRowId);
+      if (changedErr) {
+        console.warn(
+          `[pulseLeague] could not stamp rosters_changed_at for ${leagueRowId}: ${changedErr.message}`,
+        );
+        return null;
+      }
+      return changedAt;
+    };
 
     // A child write that fails must not leave the league saying "syncing":
     // that marker reads as live work until the maintenance cron gives up on it
     // half an hour later. The league is marked `error` instead, so the next
     // view retries, and a page still renders whatever is stored.
-    let nextShapes: RosterShape[];
-    try {
-      [nextShapes] = await Promise.all([
-        upsertRosters(supabase, leagueRowId, rosters, tradedPicks, draftDetails, league),
-        upsertLeagueUsers(supabase, leagueRowId, users),
-        upsertLeagueDrafts(supabase, leagueRowId, draftDetails),
-      ]);
-    } catch (err) {
+    //
+    // All three writes are waited for even when one fails, so the change stamp
+    // in the failure path is never earlier than rosters still being saved.
+    const [rosterSave, userSave, draftSave] = await Promise.allSettled([
+      upsertRosters(supabase, leagueRowId, rosters, tradedPicks, draftDetails, league),
+      upsertLeagueUsers(supabase, leagueRowId, users),
+      upsertLeagueDrafts(supabase, leagueRowId, draftDetails),
+    ]);
+    const failedSave = [rosterSave, userSave, draftSave].find((r) => r.status === "rejected");
+    if (rosterSave.status === "rejected" || failedSave) {
+      // Whatever did land is what the next sync will compare with, so a change
+      // has to be stamped now or it is never seen.
+      await stampIfRostersChanged(rosterSave.status === "fulfilled" ? rosterSave.value : null);
       // The database's own words stay on the server: the leagues table is
       // public and the league page reads it, so only the fixed sentence is
       // stored. `syncFailed` below is server-side and keeps the detail.
-      const writeFailed = `${LEAGUE_SAVE_FAILED_ERROR}: ${(err as Error).message}`;
+      const writeFailed = `${LEAGUE_SAVE_FAILED_ERROR}: ${(failedSave?.reason as Error).message}`;
       await supabase
         .from("leagues")
         .update({
@@ -911,43 +973,7 @@ export async function pulseLeagueCore(
       };
     }
 
-    // Did the rosters move? Stamped BEFORE the pulse stamp below, so a derived
-    // pass that starts the moment the league reads fresh already sees it. A
-    // failed read of the stored rosters counts as a change: one extra
-    // recompute is cheap, and a missed one serves stale rankings for a day.
-    //
-    // A change of the league's own format is stamped the same way. Power
-    // rankings are stored only for the boards this league's pages show
-    // (lib/league-power-rankings.ts combosForLeague), so a commissioner who
-    // turns on superflex needs rows for a board that was never computed. The
-    // stamp makes the derived pass compute them now, not at the next 24 hour
-    // expiry with an empty table in between.
-    //
-    // The whole derived format is compared, not only format_config_id: the
-    // board a source falls back to follows superflex and TE premium even for
-    // a league no board matches exactly, whose format_config_id is null
-    // before and after.
-    const formatChanged =
-      Boolean(existing) &&
-      ((existing?.format_config_id ?? null) !== formatConfigId ||
-        derivedFormatKey(existing?.metadata) !== derivedFormatKey(league));
-    let rostersChangedAt: string | null = null;
-    if (
-      storedShapes === null ||
-      rostersChanged(storedShapes, nextShapes) ||
-      formatChanged
-    ) {
-      rostersChangedAt = new Date().toISOString();
-      const { error: changedErr } = await untypedLeagues(supabase)
-        .update({ rosters_changed_at: rostersChangedAt })
-        .eq("id", leagueRowId);
-      if (changedErr) {
-        console.warn(
-          `[pulseLeague] could not stamp rosters_changed_at for ${leagueRowId}: ${changedErr.message}`,
-        );
-        rostersChangedAt = null;
-      }
-    }
+    const rostersChangedAt = await stampIfRostersChanged(rosterSave.value);
 
     // Everything the page needs is on disk. Now the league counts as pulsed.
     const pulsedAt = new Date().toISOString();
@@ -1061,6 +1087,9 @@ async function readStoredRosterShapes(
 type SharedDerivedPass = { promise: Promise<unknown>; syncs: boolean; force: boolean };
 const sharedDerivedPasses = new Map<string, SharedDerivedPass>();
 
+/** What a derived pass's capture did with the transactions and draft picks. */
+export type CapturedMoves = "ok" | "failed" | "not_pulled";
+
 /** When this instance last finished a derived pass, per league and option set. */
 const recentDerivedPasses = new Map<
   string,
@@ -1134,6 +1163,14 @@ export async function pulseLeagueDerived(
     resynced?: boolean;
     includePositionalWar?: boolean;
     includeManagerLedger?: boolean;
+    /**
+     * Called once the shared pass is done with the capture, before the rankings
+     * and Power Pulse finish, with whether the transactions and draft picks were
+     * stored. "not_pulled" means this pass had no reason to ask Sleeper for them.
+     * Not called when this caller joins a pass another one started, so a caller
+     * that waits on it also settles on the returned promise.
+     */
+    onCaptured?: (moves: CapturedMoves) => void;
   } = {},
 ): Promise<{
   transactions: number;
@@ -1155,6 +1192,7 @@ export async function pulseLeagueDerived(
     // Opting in is one flag on one page; opting out was eleven call sites and
     // every new one would have had to remember.
     includeManagerLedger = false,
+    onCaptured,
   } = options;
   // A signed-out view inside the read cache window skips the pass when this
   // instance already ran it for the league a moment ago. The pass only checks
@@ -1187,7 +1225,7 @@ export async function pulseLeagueDerived(
   const [shared] = await Promise.all([
     timed("shared", () =>
       joinSharedDerivedPass(leagueRowId, { syncs: force || resynced, force }, (wants) =>
-        runSharedDerivedPass(supabase, leagueRowId, wants),
+        runSharedDerivedPass(supabase, leagueRowId, wants, onCaptured),
       ),
     ),
 
@@ -1261,6 +1299,7 @@ async function runSharedDerivedPass(
   supabase: ServiceClient,
   leagueRowId: string,
   wants: { syncs: boolean; force: boolean },
+  onCaptured?: (moves: CapturedMoves) => void,
 ): Promise<{ scoresFailed: boolean }> {
   const { syncs, force } = wants;
   const startedAt = Date.now();
@@ -1350,8 +1389,9 @@ async function runSharedDerivedPass(
   await Promise.all([
     (async () => {
       // A frozen league never goes back to Sleeper; its stored rows are final.
+      let moves: CapturedMoves = "not_pulled";
       if (pulls && !league.frozen_at) {
-        await timed("capture-set", () =>
+        const captured = await timed("capture-set", () =>
           captureLeagueRawData(
             supabase,
             {
@@ -1372,7 +1412,10 @@ async function runSharedDerivedPass(
             { force, includeMatchups: false, slate },
           ),
         );
+        moves =
+          captured.transactions === "ok" && captured.draftSelections === "ok" ? "ok" : "failed";
       }
+      onCaptured?.(moves);
 
       // Turning transactions into feed entries.
       //

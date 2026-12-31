@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => {
   return { useRouter: () => router, usePathname: () => "/", useSearchParams: () => new URLSearchParams() };
 });
 
-const leagues: SleeperLeague[] = Array.from({ length: 6 }, (_, i) => ({
+const makeLeagues = (length: number): SleeperLeague[] => Array.from({ length }, (_, i) => ({
   league_id: String(101 + i),
   name: `League ${101 + i}`,
   season: "2026",
@@ -31,6 +31,8 @@ const leagues: SleeperLeague[] = Array.from({ length: 6 }, (_, i) => ({
   status: "in_season",
   total_rosters: 12,
 }));
+
+const leagues = makeLeagues(6);
 
 const running = {
   ...IDLE_BULK_SYNC_STATE,
@@ -41,17 +43,20 @@ const running = {
   canStart: false,
 };
 
-const open = async () => {
+const open = async (
+  list = leagues,
+  name = "Sync all leagues. Queues all 6. Runs once every 12 hours.",
+) => {
   await mount(
     createElement(LeagueResults, {
       variant: "dashboard",
-      leagues,
+      leagues: list,
       season: "2026",
       sleeperUsername: null,
       bulkSync: IDLE_BULK_SYNC_STATE,
     }),
   );
-  await click(byRole("button", "Sync all 6 of your leagues. Runs once every 12 hours."));
+  await click(byRole("button", name));
   await tick();
 };
 
@@ -95,5 +100,23 @@ describe("Sync all after a press", () => {
     await tick(2100);
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method !== "POST")).toBe(true);
     expect(pageText()).toContain("0 of 6 done.");
+  });
+
+  it("says a list over 100 was cut, while it runs and once it is done", async () => {
+    const note =
+      "One press queues at most 100 leagues, so 3 were left out. Open a league and press Refresh from Sleeper to sync it by itself.";
+    const batch = { ...running, total: 100, pending: 100 };
+    posted = { queued: 100, leftOut: 3, state: batch };
+    poll = () => Response.json({ state: batch });
+    await open(makeLeagues(103), "Sync all leagues. Queues 100 of your 103. Runs once every 12 hours.");
+    const status = () => all().filter((el) => el.getAttribute?.("role") === "status").map((el) => el.textContent).join(" ");
+    expect(status()).toContain(note);
+    await tick(2100);
+    expect(pageText()).toContain(note);
+    poll = () => Response.json({ state: { ...batch, active: false, pending: 0, done: 100 } });
+    await tick(2100);
+    expect(pageText()).toContain(`All 100 in the queue finished. ${note}`);
+    expect(pageText()).not.toContain("Your leagues are up to date.");
+    expect(status()).toContain(note);
   });
 });

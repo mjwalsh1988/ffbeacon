@@ -350,6 +350,21 @@ export type LedgerEmptyState = {
 };
 
 /**
+ * The verdict when nothing was graded because the newest moves are not stored,
+ * and there is no earlier ledger to show. A league whose slots cannot be graded
+ * keeps that answer: its moves arriving would not change it.
+ */
+export function movesMissingEmptyState(status: string | null | undefined): LedgerEmptyState {
+  if (status === "settled") return ledgerEmptyState(status);
+  return {
+    title: "No saved grades to show",
+    body: "Grading waits until this league's newest moves are in.",
+    next: null,
+    showPreview: false,
+  };
+}
+
+/**
  * The verdict for a league that has no stored ledger.
  *
  * Read off `leagues.manager_ledger_status`, so a reader is told which honest

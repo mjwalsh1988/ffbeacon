@@ -12,6 +12,7 @@ import { currentNflSeason, mapLimit } from "@/lib/sleeper";
 import { configureSleeperBudget, countSleeperCalls } from "@/lib/sleeper-budget";
 import {
   BULK_SYNC_COOLDOWN_SECONDS,
+  BULK_SYNC_MAX_LEAGUES,
   IDLE_BULK_SYNC_STATE,
   type BulkSyncState,
   type LeagueSyncJobStatus,
@@ -95,7 +96,14 @@ const MAX_ATTEMPTS = 3;
 /* -------------------------------------------------------------------------- */
 
 export type EnqueueResult =
-  | { ok: true; requestId: string; queued: number; nextAllowedAt: string }
+  | {
+      ok: true;
+      requestId: string;
+      queued: number;
+      /** Leagues past BULK_SYNC_MAX_LEAGUES, which this press did not queue. */
+      leftOut: number;
+      nextAllowedAt: string;
+    }
   | {
       ok: false;
       reason: "cooldown" | "already_queued" | "no_leagues" | "no_user" | "error";
@@ -113,8 +121,38 @@ type RpcEnqueueResult = {
   next_allowed_at?: string;
 };
 
+type LeagueToQueue = { sleeperLeagueId: string; leagueName: string | null };
+
 /**
- * Claim this user's twelve-hour slot and queue one job per league, atomically.
+ * The leagues one press queues: all of them, or the BULK_SYNC_MAX_LEAGUES synced
+ * longest ago (never synced first), so the next press reaches the ones this one
+ * leaves out. When the stored sync times cannot be read, Sleeper's order stands.
+ */
+async function capLeagues(admin: Admin, leagues: LeagueToQueue[]): Promise<LeagueToQueue[]> {
+  if (leagues.length <= BULK_SYNC_MAX_LEAGUES) return leagues;
+  const syncedAt = new Map<string, number>();
+  const ids = leagues.map((l) => l.sleeperLeagueId);
+  for (let from = 0; from < ids.length; from += 100) {
+    const { data, error } = await admin
+      .from("leagues")
+      .select("sleeper_league_id, last_pulsed_at")
+      .in("sleeper_league_id", ids.slice(from, from + 100));
+    if (error) {
+      console.error("[league-bulk-sync] last sync times read failed", error.message);
+      return leagues.slice(0, BULK_SYNC_MAX_LEAGUES);
+    }
+    for (const row of data ?? []) {
+      if (row.last_pulsed_at) syncedAt.set(row.sleeper_league_id, Date.parse(row.last_pulsed_at));
+    }
+  }
+  return [...leagues]
+    .sort((a, b) => (syncedAt.get(a.sleeperLeagueId) ?? 0) - (syncedAt.get(b.sleeperLeagueId) ?? 0))
+    .slice(0, BULK_SYNC_MAX_LEAGUES);
+}
+
+/**
+ * Claim this user's twelve-hour slot and queue one job per league, atomically,
+ * up to BULK_SYNC_MAX_LEAGUES.
  *
  * The league list is the caller's responsibility to derive from Sleeper for THIS
  * user. It is never read from a request body: a caller who names their own
@@ -123,14 +161,13 @@ type RpcEnqueueResult = {
 export async function enqueueBulkLeagueSync(
   admin: Admin,
   userId: string,
-  leagues: Array<{ sleeperLeagueId: string; leagueName: string | null }>,
+  leagues: LeagueToQueue[],
 ): Promise<EnqueueResult> {
-  const payload = leagues
-    .filter((l) => l.sleeperLeagueId)
-    .map((l) => ({
-      sleeper_league_id: l.sleeperLeagueId,
-      league_name: l.leagueName ?? "",
-    }));
+  const named = leagues.filter((l) => l.sleeperLeagueId);
+  const payload = (await capLeagues(admin, named)).map((l) => ({
+    sleeper_league_id: l.sleeperLeagueId,
+    league_name: l.leagueName ?? "",
+  }));
 
   const { data, error } = await admin.rpc("enqueue_bulk_league_sync", {
     p_user_id: userId,
@@ -153,6 +190,7 @@ export async function enqueueBulkLeagueSync(
       ok: true,
       requestId: result.request_id,
       queued: result.queued ?? payload.length,
+      leftOut: named.length - payload.length,
       nextAllowedAt: result.next_allowed_at ?? "",
     };
   }

@@ -41,6 +41,7 @@ import type { SeasonLedgerSummary } from "@/lib/league-lineups/season-data";
 
 export function SeasonContextPanel({
   ledger,
+  movesStored,
   teamName,
   decisionsHref,
   chopped = false,
@@ -48,6 +49,9 @@ export function SeasonContextPanel({
 }: {
   /** Null when the ledger has not been built for this league yet. */
   ledger: SeasonLedgerSummary | null;
+  /** False when grading was skipped because the league's newest moves are not
+   *  in. With no ledger that says nothing about whether a week has settled. */
+  movesStored: boolean;
   teamName: string;
   decisionsHref: string;
   /** A chopped league reads weeks against the cut line, not an opponent. */
@@ -61,11 +65,13 @@ export function SeasonContextPanel({
       <Panel
         eyebrow="The season"
         title="Where this leaves your year"
-        helper="Fills in after your first settled week."
+        helper={movesStored ? "Fills in after your first settled week." : undefined}
         headingLevel={2}
       >
         <p className="text-sm leading-relaxed text-ink-muted">
-          No week of this season has settled yet.
+          {movesStored
+            ? "No week of this season has settled yet."
+            : "Grading waits until this league's newest moves are in."}
         </p>
       </Panel>
     );

@@ -47,7 +47,12 @@ import type { ManagerPulseSyncSettings } from "@/lib/manager-pulse/default-setti
 import type { ManagerPulseSettings } from "@/lib/manager-pulse/types";
 import { acquireSleeperToken, _resetSleeperBudgetForTests } from "@/lib/sleeper-budget";
 import { shouldComputeLiveReport, computeLiveReport } from "@/lib/manager-pulse/live-report";
-import { loadBulkSyncState, runLeagueSyncWorker, type LeagueSyncJob } from "@/lib/league-bulk-sync";
+import {
+  enqueueBulkLeagueSync,
+  loadBulkSyncState,
+  runLeagueSyncWorker,
+  type LeagueSyncJob,
+} from "@/lib/league-bulk-sync";
 
 const mockPulseLeagueCore = vi.mocked(pulseLeagueCore);
 const mockPulseLeagueDerived = vi.mocked(pulseLeagueDerived);
@@ -686,5 +691,53 @@ describe("loadBulkSyncState, a failed league synced since the batch", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const state = await loadBulkSyncState(client({ data: null, error: { message: "down" } }), "u");
     expect(Object.keys(state!.jobStatuses)).toHaveLength(3);
+  });
+});
+
+describe("enqueueBulkLeagueSync: the most one press queues", () => {
+  const list = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ sleeperLeagueId: `L${i}`, leagueName: null }));
+  const press = async (n: number, leagues: TableHandler) => {
+    const { admin, rpcCalls } = makeFakeAdmin({
+      tableHandlers: { leagues },
+      rpcHandler: () => ({ data: { claimed: true, request_id: "r1" }, error: null }),
+    });
+    const result = await enqueueBulkLeagueSync(admin, "u1", list(n));
+    const { p_leagues } = rpcCalls[0].args as { p_leagues: Array<{ sleeper_league_id: string }> };
+    return { result, ids: p_leagues.map((l) => l.sleeper_league_id) };
+  };
+
+  it("queues 100 as they came, without reading sync times", async () => {
+    const read = vi.fn(() => ({ data: [], error: null }));
+    const { result, ids } = await press(100, read);
+    expect(ids).toEqual(list(100).map((l) => l.sleeperLeagueId));
+    expect(result).toMatchObject({ ok: true, queued: 100, leftOut: 0 });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("leaves out the leagues synced most recently, and says how many", async () => {
+    const { result, ids } = await press(103, () => ({
+      data: [
+        { sleeper_league_id: "L0", last_pulsed_at: "2026-12-30T00:00:00Z" },
+        { sleeper_league_id: "L1", last_pulsed_at: "2026-12-29T00:00:00Z" },
+        { sleeper_league_id: "L2", last_pulsed_at: "2026-12-28T00:00:00Z" },
+        { sleeper_league_id: "L3", last_pulsed_at: "2026-01-01T00:00:00Z" },
+        { sleeper_league_id: "L4", last_pulsed_at: null },
+      ],
+      error: null,
+    }));
+    expect(ids).toHaveLength(100);
+    expect(ids).not.toEqual(expect.arrayContaining(["L0"]));
+    expect(ids).not.toEqual(expect.arrayContaining(["L1"]));
+    expect(ids).not.toEqual(expect.arrayContaining(["L2"]));
+    expect(ids.at(-1)).toBe("L3");
+    expect(result).toMatchObject({ ok: true, leftOut: 3 });
+  });
+
+  it("still holds to 100 when the sync times cannot be read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { result, ids } = await press(120, () => ({ data: null, error: { message: "down" } }));
+    expect(ids).toHaveLength(100);
+    expect(result).toMatchObject({ ok: true, leftOut: 20 });
   });
 });

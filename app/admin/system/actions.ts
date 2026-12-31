@@ -2,19 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
+import { isDiscordWebhookUrl } from "@/lib/discord-webhook-url";
 import { createAdminClient } from "@/lib/supabase/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 
 const WEBHOOKS = "/admin/system/webhooks";
-
-function validWebhookUrl(url: string): boolean {
-  // Discord issues webhooks on discord.com and its ptb/canary + legacy discordapp.com hosts.
-  return /^https:\/\/(canary\.|ptb\.)?discord(app)?\.com\/api\/webhooks\//.test(
-    url.trim(),
-  );
-}
 
 export async function createWebhook(
   label: string,
@@ -25,9 +19,9 @@ export async function createWebhook(
   const l = label.trim();
   const u = url.trim();
   if (!l) return fail("Label is required.");
-  if (!validWebhookUrl(u))
+  if (!isDiscordWebhookUrl(u))
     return fail(
-      "Enter a valid Discord webhook URL (https://discord.com/api/webhooks/...).",
+      "Enter the webhook URL exactly as Discord gives it (https://discord.com/api/webhooks/ID/TOKEN), with nothing after the token.",
     );
   const { error } = await admin
     .from("discord_webhooks")
@@ -57,9 +51,9 @@ export async function updateWebhook(
     updated_at: new Date().toISOString(),
   };
   if (u) {
-    if (!validWebhookUrl(u))
+    if (!isDiscordWebhookUrl(u))
       return fail(
-        "Enter a valid Discord webhook URL (https://discord.com/api/webhooks/...).",
+        "Enter the webhook URL exactly as Discord gives it (https://discord.com/api/webhooks/ID/TOKEN), with nothing after the token.",
       );
     fields.url = u;
   }

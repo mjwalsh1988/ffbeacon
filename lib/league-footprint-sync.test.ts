@@ -122,7 +122,9 @@ function fakeSleeperLeague(overrides: Partial<Record<string, unknown>> = {}) {
     season: "2026",
     sport: "nfl",
     status: "in_season",
-    total_rosters: 12,
+    // No teams, because the default roster answer below is empty: an empty list
+    // for a league that has teams is a failed request (#1329).
+    total_rosters: 0,
     scoring_settings: { rec: 1 },
     roster_positions: ["QB", "RB", "RB", "WR", "WR", "WR", "TE", "FLEX", "BN", "BN"],
     settings: { leg: 3 },
@@ -258,6 +260,8 @@ function makeFakeClient(
     kickoffRows?: Array<{ week: number; kickoff_at: string }>;
     /** Makes the rosters upsert fail with this message. */
     rosterUpsertError?: string;
+    /** Makes the league_users upsert fail with this message. */
+    userUpsertError?: string;
     /** Every row of the season up to the last scored week, as the gap check reads them. */
     seasonMatchupRows?: Array<Record<string, unknown>>;
   } = {},
@@ -361,6 +365,7 @@ function makeFakeClient(
         return rowTableBuilder("league_users", calls, {
           count: opts.userCount,
           listRows: opts.storedUserRows,
+          upsertError: opts.userUpsertError,
           onUpsert: (rows) => userUpserts.push(...rows),
         })();
       if (table === "league_drafts")
@@ -1038,6 +1043,9 @@ describe("pulseLeagueCore: failed child requests", () => {
       expect(calls).not.toContain("league_users.upsert");
       expect(calls).not.toContain("league_drafts.upsert");
       expect(calls).not.toContain("leagues.update.stamp");
+      // The stored settings stay as they were, so the next sync that works
+      // still sees what changed (#1326).
+      expect(calls).not.toContain("leagues.upsert");
       const errorUpdate = leagueUpdates.find((u) => u.pulse_status === "error");
       expect(String(errorUpdate?.pulse_error)).toContain(name);
       // The stored copy is what the page renders, and it is not called fresh.
@@ -1070,13 +1078,15 @@ describe("pulseLeagueCore: failed child requests", () => {
   it("a first sync with a failed child request fails outright, having nothing stored to fall back on", async () => {
     wireFirstSyncPipeline();
     vi.mocked(getSleeperRostersOrNull).mockResolvedValue(null);
-    const { client } = makeFakeClient({ cacheRow: null });
+    const { client, calls } = makeFakeClient({ cacheRow: null });
 
     const result = await pulseLeagueCore(client, SLEEPER_LEAGUE_ID);
 
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.reason).toBe("sleeper_failed");
+    // No row was created, and none is there to mark.
+    expect(calls).toEqual(["leagues.select.cache"]);
   });
 
   it("the footprint job treats a served-from-storage core as a failed job so the worker retries", async () => {
@@ -1090,7 +1100,21 @@ describe("pulseLeagueCore: failed child requests", () => {
     expect(getAllSleeperTransactions).not.toHaveBeenCalled();
   });
 
-  it("Sleeper answering [] is a real empty answer and still stamps complete", async () => {
+  it.each([
+    ["a stored league", STALE_ROW],
+    ["a league never stored", null],
+  ])("an empty roster list for a league with teams is a failed request, for %s", async (_name, cacheRow) => {
+    wireFirstSyncPipeline({ league: { total_rosters: 12 } });
+    const { client, calls } = makeFakeClient({ cacheRow });
+
+    const result = await pulseLeagueCore(client, SLEEPER_LEAGUE_ID);
+
+    expect(calls).not.toContain("leagues.upsert");
+    expect(calls).not.toContain("leagues.update.stamp");
+    expect(result.ok ? result.syncFailed : result.error).toContain("rosters");
+  });
+
+  it("an empty roster list for a league with no teams is a real answer and still stamps complete", async () => {
     wireFirstSyncPipeline();
     const { client, calls } = makeFakeClient({ cacheRow: null });
 
@@ -1147,6 +1171,8 @@ describe("pulseLeagueCore: roster change detection", () => {
   // Redraft and chopped leagues hold no picks (LPI-T02), so the pick checks
   // below need a dynasty league.
   const DYNASTY = { league: { settings: { leg: 3, type: 2 } } };
+  // Stored in the same format Sleeper returns, so only the rosters can differ.
+  const STORED_LEAGUE = { ...STALE_ROW, metadata: fakeSleeperLeague(DYNASTY.league) };
 
   function storedMatching(overrides: Record<string, unknown> = {}) {
     // The fixture league season (2026), dynasty below, so its picks are planted.
@@ -1172,7 +1198,7 @@ describe("pulseLeagueCore: roster change detection", () => {
     wireFirstSyncPipeline(DYNASTY);
     vi.mocked(getSleeperRostersOrNull).mockResolvedValue([sleeperRoster] as never);
     const { client, leagueUpdates } = makeFakeClient({
-      cacheRow: null,
+      cacheRow: STORED_LEAGUE,
       storedRosterRows: [storedMatching()],
     });
 
@@ -1188,7 +1214,7 @@ describe("pulseLeagueCore: roster change detection", () => {
     wireFirstSyncPipeline(DYNASTY);
     vi.mocked(getSleeperRostersOrNull).mockResolvedValue([sleeperRoster] as never);
     const { client, leagueUpdates, calls } = makeFakeClient({
-      cacheRow: null,
+      cacheRow: STORED_LEAGUE,
       storedRosterRows: [storedMatching({ player_ids: ["p1", "p3"] })],
     });
 
@@ -1210,13 +1236,36 @@ describe("pulseLeagueCore: roster change detection", () => {
       { season: String(year + 1), round: 1, roster_id: 1, previous_owner_id: 1, owner_id: 2 },
     ]);
     const { client, leagueUpdates } = makeFakeClient({
-      cacheRow: null,
+      cacheRow: STORED_LEAGUE,
       storedRosterRows: [storedMatching()],
     });
 
     await pulseLeagueCore(client, SLEEPER_LEAGUE_ID);
 
     expect(leagueUpdates.some((u) => "rosters_changed_at" in u)).toBe(true);
+  });
+
+  it.each([
+    ["the rosters landed changed", { player_ids: ["p1", "p3"] }, { userUpsertError: "boom" }, true],
+    ["the rosters landed unchanged", {}, { userUpsertError: "boom" }, false],
+    ["the roster save itself failed", {}, { rosterUpsertError: "boom" }, true],
+  ])("after a failed save, when %s, stamps the change: %#", async (_name, stored, errors, stamped) => {
+    wireFirstSyncPipeline(DYNASTY);
+    vi.mocked(getSleeperRostersOrNull).mockResolvedValue([sleeperRoster] as never);
+    vi.mocked(getSleeperLeagueUsersOrNull).mockResolvedValue([
+      { user_id: "u1", display_name: "A", avatar: null, is_owner: true, metadata: {} },
+    ] as never);
+    const { client, leagueUpdates } = makeFakeClient({
+      cacheRow: STORED_LEAGUE,
+      storedRosterRows: [storedMatching(stored)],
+      ...errors,
+    });
+
+    const result = await pulseLeagueCore(client, SLEEPER_LEAGUE_ID);
+
+    expect(result.ok && result.syncFailed).toMatch(/boom/);
+    expect(leagueUpdates.some((u) => "rosters_changed_at" in u)).toBe(stamped);
+    expect(leagueUpdates.at(-1)?.pulse_status).toBe("error");
   });
 });
 

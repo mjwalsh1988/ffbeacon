@@ -7,6 +7,7 @@ const m = vi.hoisted(() => ({
   state: vi.fn(),
   leagues: vi.fn(),
   clear: vi.fn(),
+  slot: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -30,6 +31,7 @@ vi.mock("@/lib/league-bulk-sync", () => ({
   enqueueBulkLeagueSync: m.enqueue,
   loadBulkSyncState: m.state,
 }));
+vi.mock("@/lib/rate-limit-claim", () => ({ claimRateLimitSlot: m.slot }));
 vi.mock("@/lib/league-sync-wake", () => ({ wakeLeagueSyncWorker: vi.fn() }));
 
 import { GET, POST } from "./route";
@@ -43,6 +45,7 @@ const post = async () => {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  m.slot.mockResolvedValue(true);
   m.fails = false;
   m.saved = null;
 });
@@ -95,6 +98,31 @@ describe("Sync all and the league list", () => {
     m.leagues.mockResolvedValue([]);
     expect(await post()).toEqual({ status: 400, error: "No active leagues found for 2026." });
     expect(m.enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("Sync all pressed over and over", () => {
+  beforeEach(() => {
+    m.saved = { username: "beacon", sleeperUserId: "777" };
+    m.state.mockResolvedValue({ canStart: true });
+  });
+
+  it("stops before Sleeper is asked", async () => {
+    m.slot.mockResolvedValue(false);
+    expect(await post()).toEqual({
+      status: 429,
+      error: "Too many tries in a row. Wait a minute, then press Sync all again.",
+    });
+    expect(m.leagues).not.toHaveBeenCalled();
+  });
+
+  it("does not blame the member when the limit cannot be read", async () => {
+    m.slot.mockImplementation(async (p: { onFailure: () => void }) => {
+      p.onFailure();
+      return false;
+    });
+    expect((await post()).status).toBe(503);
+    expect(m.leagues).not.toHaveBeenCalled();
   });
 });
 

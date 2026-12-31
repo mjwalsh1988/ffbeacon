@@ -42,6 +42,7 @@ import { SeasonContextPanel } from "@/components/league-lineups/season-context";
 import { SeasonCharts } from "@/components/league-lineups/season-charts";
 import { loadLineupSeason } from "@/lib/league-lineups/season-data";
 import { refreshManagerLedger } from "@/lib/league-manager-ledger";
+import { newestMovesAreStored } from "@/lib/manager-ledger/derived-pass";
 import { projectionSourceDisplay } from "@/lib/projections/source-constants";
 import { resolvePlayoffWeekStart } from "@/lib/power-pulse/playoff-defaults";
 import { refuseLeagueView } from "@/components/league-view-refused";
@@ -737,7 +738,11 @@ async function SeasonBody({
   // THE COMPUTE AND THE READ, both inside this boundary. The skeleton above is
   // what a reader looks at while this runs, rather than the empty page they
   // were looking at when it ran in front of the board.
-  await refreshManagerLedger(createAdminClient(), leagueRowId);
+  // Skipped when the last capture did not get the league's moves: a ledger graded
+  // without them would be stored and shown on the Decisions page too.
+  const adminClient = createAdminClient();
+  const movesStored = await newestMovesAreStored(adminClient, leagueRowId);
+  if (movesStored) await refreshManagerLedger(adminClient, leagueRowId);
 
   const seasonView = await loadLineupSeason({
     leagueRowId,
@@ -752,6 +757,7 @@ async function SeasonBody({
     <div className="space-y-6">
       <SeasonContextPanel
         ledger={seasonView.ledger}
+        movesStored={movesStored}
         teamName={teamName}
         decisionsHref={decisionsHref}
         chopped={chopped}

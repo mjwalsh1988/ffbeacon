@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Info, RefreshCw } from "lucide-react";
 import { formatEastern } from "@/lib/datetime";
-import type { BulkSyncState } from "@/lib/league-bulk-sync-types";
+import { BULK_SYNC_MAX_LEAGUES, type BulkSyncState } from "@/lib/league-bulk-sync-types";
 import { ProgressBar } from "@/components/manager-pulse/progress-bar";
 import { ElapsedClock } from "@/components/manager-pulse/elapsed-clock";
 
@@ -75,8 +75,11 @@ export function LeagueSyncAll({
   const router = useRouter();
   const [state, setState] = useState<BulkSyncState>(initialState);
   const [submitting, setSubmitting] = useState(false);
+  // Leagues past the most one press queues. Worked out from the list on the page,
+  // so it survives a reload; the server's own count is used right after a press.
+  const leftOut = Math.max(0, leagueCount - BULK_SYNC_MAX_LEAGUES);
   const [notice, setNotice] = useState<Notice | null>(() =>
-    initialState.active ? inProgressNotice(initialState) : null,
+    initialState.active ? inProgressNotice(initialState, leftOut) : null,
   );
   const [announcement, setAnnouncement] = useState("");
   const noticeId = useId();
@@ -110,11 +113,11 @@ export function LeagueSyncAll({
           // Finished. Pull the render that has the new standings in it.
           lastRefreshRef.current = Date.now();
           router.refresh();
-          setNotice(completedNotice(next));
-          setAnnouncement(completedAnnouncement(next));
+          setNotice(completedNotice(next, leftOut));
+          setAnnouncement(completedAnnouncement(next, leftOut));
           return;
         }
-        setNotice(inProgressNotice(next));
+        setNotice(inProgressNotice(next, leftOut));
         if (Date.now() - lastRefreshRef.current >= REFRESH_FLOOR_MS) {
           lastRefreshRef.current = Date.now();
           router.refresh();
@@ -130,7 +133,7 @@ export function LeagueSyncAll({
       canceled = true;
       clearInterval(id);
     };
-  }, [state.active, publish, router, pollIntervalMs]);
+  }, [state.active, publish, router, pollIntervalMs, leftOut]);
 
   const start = async () => {
     if (submitting || state.active || !state.canStart) return;
@@ -144,6 +147,7 @@ export function LeagueSyncAll({
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         queued?: number;
+        leftOut?: number;
         state?: BulkSyncState;
       };
 
@@ -183,9 +187,10 @@ export function LeagueSyncAll({
       }
 
       const queued = body.queued ?? leagueCount;
-      setNotice(inProgressNotice(body.state ?? state, queued));
+      const notQueued = body.leftOut ?? leftOut;
+      setNotice(inProgressNotice(body.state ?? state, notQueued, queued));
       setAnnouncement(
-        `${queued} ${queued === 1 ? "league is" : "leagues are"} queued. They sync a few at a time and you do not need to stay on this page.`,
+        `${queued} ${queued === 1 ? "league is" : "leagues are"} queued. They sync a few at a time and you do not need to stay on this page.${leftOutNote(notQueued)}`,
       );
       // The rows still say "Not yet synced" until the server render catches up,
       // so ask for one now rather than waiting out the first poll.
@@ -219,7 +224,9 @@ export function LeagueSyncAll({
       : null;
 
   const ariaLabel = canPress
-    ? `Sync all ${leagueCount} of your leagues. Runs once every 12 hours.`
+    ? leftOut > 0
+      ? `Sync all leagues. Queues ${BULK_SYNC_MAX_LEAGUES} of your ${leagueCount}. Runs once every 12 hours.`
+      : `Sync all leagues. ${leagueCount === 1 ? "Queues your 1 league" : `Queues all ${leagueCount}`}. Runs once every 12 hours.`
     : submitting
       ? "Starting your sync."
       : (reason ?? "Sync all leagues. Currently unavailable.");
@@ -245,7 +252,9 @@ export function LeagueSyncAll({
               {state.active
                 ? `${state.done + state.failed} of ${state.total} done.`
                 : (cooldownLine ??
-                  `Queues all ${leagueCount} ${leagueCount === 1 ? "league" : "leagues"} at once. Once every 12 hours.`)}
+                  (leftOut > 0
+                    ? `Queues ${BULK_SYNC_MAX_LEAGUES} of your ${leagueCount} leagues at once. Once every 12 hours.`
+                    : `Queues all ${leagueCount} ${leagueCount === 1 ? "league" : "leagues"} at once. Once every 12 hours.`))}
             </p>
           </div>
         </div>
@@ -369,40 +378,55 @@ function NoticeBox({
 
 /* ---------- Copy ---------- */
 
+/** Said wherever a batch is described, when the list was longer than one press takes. */
+function leftOutNote(leftOut: number): string {
+  if (leftOut <= 0) return "";
+  return ` One press queues at most ${BULK_SYNC_MAX_LEAGUES} leagues, so ${leftOut} ${leftOut === 1 ? "was" : "were"} left out. Open a league and press Refresh from Sleeper to sync it by itself.`;
+}
+
 /**
  * The worker takes four or five leagues a minute (see MAX_JOBS_PER_RUN in
  * lib/league-bulk-sync.ts). Rather than quote a number that pretends to a
  * precision we do not have, say "a minute or two" for a normal list and "a few
  * minutes" once the list is long enough that a minute or two would be a lie.
  */
-function inProgressNotice(state: BulkSyncState, queuedOverride?: number): Notice {
+function inProgressNotice(
+  state: BulkSyncState,
+  leftOut: number,
+  queuedOverride?: number,
+): Notice {
   const n = queuedOverride ?? state.total;
   const howLong =
     n > 8 ? "expect a few minutes" : "most lists finish in a minute or two";
   return {
     tone: "info",
     title: "Syncing is under way",
-    body: `${n} ${n === 1 ? "league is" : "leagues are"} in the queue. They sync a few at a time so we do not flood Sleeper, so ${howLong}. You can leave this page: the queue keeps running without you, and your standings will be here when you come back.`,
+    body: `${n} ${n === 1 ? "league is" : "leagues are"} in the queue. They sync a few at a time so we do not flood Sleeper, so ${howLong}. You can leave this page: the queue keeps running without you, and your standings will be here when you come back.${leftOutNote(leftOut)}`,
   };
 }
 
-function completedNotice(state: BulkSyncState): Notice {
+function completedNotice(state: BulkSyncState, leftOut: number): Notice {
   if (state.failed > 0) {
     return {
       tone: "warning",
       title: "Synced, with some left over",
-      body: `${state.done} of ${state.total} finished. ${state.failed} did not, usually because Sleeper was slow to answer. Press Sync on those rows to try them again.`,
+      body: `${state.done} of ${state.total} finished. ${state.failed} did not, usually because Sleeper was slow to answer. Press Sync on those rows to try them again.${leftOutNote(leftOut)}`,
     };
   }
   return {
     tone: "success",
-    title: "Your leagues are synced",
-    body: `All ${state.total} finished. Your leagues are up to date.`,
+    title: leftOut > 0 ? "The queued leagues are synced" : "Your leagues are synced",
+    body:
+      leftOut > 0
+        ? `All ${state.total} in the queue finished.${leftOutNote(leftOut)}`
+        : `All ${state.total} finished. Your leagues are up to date.`,
   };
 }
 
-function completedAnnouncement(state: BulkSyncState): string {
-  return state.failed > 0
-    ? `Syncing finished. ${state.done} of ${state.total} leagues synced, ${state.failed} did not. Use the Sync button on those rows to try again.`
-    : `Syncing finished. All ${state.total} leagues are up to date. The list has been refreshed.`;
+function completedAnnouncement(state: BulkSyncState, leftOut: number): string {
+  const result =
+    state.failed > 0
+      ? `Syncing finished. ${state.done} of ${state.total} leagues synced, ${state.failed} did not. Use the Sync button on those rows to try again.`
+      : `Syncing finished. All ${state.total} ${leftOut > 0 ? "queued leagues" : "leagues"} are up to date. The list has been refreshed.`;
+  return result + leftOutNote(leftOut);
 }

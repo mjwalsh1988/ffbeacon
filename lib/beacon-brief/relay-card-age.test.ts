@@ -391,7 +391,7 @@ describe("the worker about to send a card", () => {
   beforeEach(() => {
     send.mockClear();
     vi.stubGlobal("fetch", send);
-    table("discord_webhooks").push({ id: "w", url: "https://example.invalid/hook", is_active: true });
+    table("discord_webhooks").push({ id: "w", url: "https://discord.com/api/webhooks/1/x", is_active: true });
   });
   afterEach(() => vi.unstubAllGlobals());
 

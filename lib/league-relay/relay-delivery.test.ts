@@ -567,3 +567,35 @@ describe("recaps cover only the week just played", () => {
     expect(result.failedSteps).toHaveLength(1);
   });
 });
+
+describe("a player who is not on file", () => {
+  const withoutFirstArrival = async () => {
+    const { loadWaiverPlayers } = await import("./load");
+    const real = vi.mocked(loadWaiverPlayers).getMockImplementation()!;
+    vi.mocked(loadWaiverPlayers).mockImplementationOnce(async (...args) => {
+      const players = await real(...args);
+      players.delete("a1");
+      return players;
+    });
+  };
+
+  it("skips a single review and keeps the reason, never calling it a cut", async () => {
+    await withoutFirstArrival();
+    const db = database(moves(1));
+    await relay(db);
+    expect(sends()).toHaveLength(0);
+    expect(db.row(single(1))).toMatchObject({
+      status: "skipped",
+      error: "A player in this move is not on file, so no review was written.",
+    });
+  });
+
+  it("names the gap in a digest", async () => {
+    await withoutFirstArrival();
+    const db = database(moves(4));
+    await relay(db);
+    const text = (db.row(digest(1))?.payload as { text: string }).text;
+    expect(text).toContain("get a player we do not have on file");
+    expect(text).not.toMatch(/drop Player With A Fairly Long Name d1/);
+  });
+});
