@@ -20,6 +20,7 @@
  */
 
 import { currentEasternGameDate, isConsecutiveDay } from "@/lib/game-date";
+import { displayedStreak } from "@/lib/long-shot/streaks";
 
 // Moved to lib/game-date.ts (shared with Long Shot); re-exported so the
 // existing importers do not change.
@@ -33,6 +34,21 @@ export interface StreakState {
   currentDailyStreak: number;
   bestDailyStreak: number;
   lastPlayedDate: string | null;
+}
+
+/**
+ * The Daily Scout Streak to show a reader. The stored number only changes when
+ * a round completes, so it reads 0 once the last played day is older than
+ * yesterday (Eastern). Display only: round math uses the stored value.
+ */
+export function displayedDailyStreak(
+  row: { current_daily_streak: number; last_played_date: string | null },
+  today: string = currentEasternGameDate(),
+): number {
+  return displayedStreak(
+    { last_completed_date: row.last_played_date, current_streak: row.current_daily_streak },
+    today,
+  );
 }
 
 export interface ApplyRoundOutcomeInput {

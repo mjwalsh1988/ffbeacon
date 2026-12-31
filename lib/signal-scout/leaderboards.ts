@@ -35,6 +35,7 @@ import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
+import { sharedRanks } from "@/lib/leaderboard-ranks";
 import { currentEasternGameDate } from "./streaks";
 import {
   resolveUserIdentities,
@@ -145,7 +146,8 @@ export async function queryBoardRows(
       .eq("game_date", etDate)
       .order("points", { ascending: false })
       .order("rounds", { ascending: true })
-      .order("first_play_at", { ascending: true });
+      .order("first_play_at", { ascending: true })
+      .order("user_id", { ascending: true });
     const { data, error } = await applyExclusion(base, exclusionIds).range(from, to);
     if (error) throw error;
     return (data ?? []) as RawDaily[];
@@ -157,7 +159,8 @@ export async function queryBoardRows(
       .select("user_id, total_points, rounds_won, rounds_played, best_signal_streak")
       .order("total_points", { ascending: false })
       .order("rounds_won", { ascending: false })
-      .order("first_played_at", { ascending: true });
+      .order("first_played_at", { ascending: true })
+      .order("user_id", { ascending: true });
     const { data, error } = await applyExclusion(base, exclusionIds).range(from, to);
     if (error) throw error;
     return (data ?? []) as RawAllTime[];
@@ -167,10 +170,59 @@ export async function queryBoardRows(
     .from("signal_scout_user_stats")
     .select("user_id, best_signal_streak, current_signal_streak, total_points")
     .order("best_signal_streak", { ascending: false })
-    .order("total_points", { ascending: false });
+    .order("total_points", { ascending: false })
+    .order("user_id", { ascending: true });
   const { data, error } = await applyExclusion(base, exclusionIds).range(from, to);
   if (error) throw error;
   return (data ?? []) as RawStreak[];
+}
+
+/** The figure a board ranks on. Rows with the same one share a rank. */
+function headlineFigures(board: Board, rawRows: RawDaily[] | RawAllTime[] | RawStreak[]): number[] {
+  if (board === "daily") return (rawRows as RawDaily[]).map((row) => row.points);
+  if (board === "all_time") return (rawRows as RawAllTime[]).map((row) => row.total_points);
+  return (rawRows as RawStreak[]).map((row) => row.best_signal_streak);
+}
+
+/** 1 + the count of visible rows with a strictly better headline figure. */
+async function rankOfFigure(
+  admin: Client,
+  board: Board,
+  figure: number,
+  exclusionIds: string[],
+  etDate: string,
+): Promise<number> {
+  const better =
+    board === "daily"
+      ? admin
+          .from("signal_scout_daily_scores")
+          .select("*", { count: "exact", head: true })
+          .eq("game_date", etDate)
+          .gt("points", figure)
+      : admin
+          .from("signal_scout_user_stats")
+          .select("*", { count: "exact", head: true })
+          .gt(board === "all_time" ? "total_points" : "best_signal_streak", figure);
+  const { count, error } = await applyExclusion(better, exclusionIds);
+  if (error) throw error;
+  return 1 + (count ?? 0);
+}
+
+/**
+ * One board page and the rank of its first row, read together so they are
+ * cached together: a cached page paired with a fresh count could disagree.
+ */
+export async function queryBoardPage(
+  admin: Client,
+  board: Board,
+  page: number,
+  exclusionIds: string[],
+  etDate: string,
+): Promise<{ rawRows: RawDaily[] | RawAllTime[] | RawStreak[]; firstRank: number }> {
+  const rawRows = await queryBoardRows(admin, board, page, exclusionIds, etDate);
+  if (page === 1 || rawRows.length === 0) return { rawRows, firstRank: 1 };
+  const [first] = headlineFigures(board, rawRows);
+  return { rawRows, firstRank: await rankOfFigure(admin, board, first, exclusionIds, etDate) };
 }
 
 /**
@@ -274,21 +326,25 @@ export interface StreakBoardRow extends BoardRowBase {
 
 export type LeaderboardRow = DailyBoardRow | AllTimeBoardRow | StreakBoardRow;
 
-/** Map raw rows to public DTOs, assigning page-aware ranks and dropping raw user ids. */
+/**
+ * Map raw rows to public DTOs, assigning page-aware ranks and dropping raw user
+ * ids. Tied rows share a rank, as the personal strip does (lib/leaderboard-ranks.ts).
+ */
 export function mapRows(
   board: Board,
   rawRows: RawDaily[] | RawAllTime[] | RawStreak[],
   page: number,
   meId: string | null,
   identities: Map<string, ResolvedUserIdentity>,
+  firstRank: number = (page - 1) * PAGE_SIZE + 1,
 ): LeaderboardRow[] {
-  const offset = (page - 1) * PAGE_SIZE;
+  const ranks = sharedRanks(headlineFigures(board, rawRows), (page - 1) * PAGE_SIZE, firstRank);
 
   if (board === "daily") {
     return (rawRows as RawDaily[]).map((row, index): DailyBoardRow => {
       const identity = identityFor(identities, row.user_id);
       return {
-        rank: offset + index + 1,
+        rank: ranks[index],
         scout: identity.displayName,
         avatarUrl: identity.avatarUrl,
         isYou: meId !== null && row.user_id === meId,
@@ -303,7 +359,7 @@ export function mapRows(
     return (rawRows as RawAllTime[]).map((row, index): AllTimeBoardRow => {
       const identity = identityFor(identities, row.user_id);
       return {
-        rank: offset + index + 1,
+        rank: ranks[index],
         scout: identity.displayName,
         avatarUrl: identity.avatarUrl,
         isYou: meId !== null && row.user_id === meId,
@@ -319,7 +375,7 @@ export function mapRows(
   return (rawRows as RawStreak[]).map((row, index): StreakBoardRow => {
     const identity = identityFor(identities, row.user_id);
     return {
-      rank: offset + index + 1,
+      rank: ranks[index],
       scout: identity.displayName,
       avatarUrl: identity.avatarUrl,
       isYou: meId !== null && row.user_id === meId,
@@ -356,16 +412,8 @@ export async function computeYourRank(
     if (error) throw error;
     if (!own) return null;
 
-    const countQuery = admin
-      .from("signal_scout_daily_scores")
-      .select("*", { count: "exact", head: true })
-      .eq("game_date", etDate)
-      .gt("points", own.points);
-    const { count, error: countError } = await applyExclusion(countQuery, exclusionIds);
-    if (countError) throw countError;
-
     const row: DailyBoardRow = {
-      rank: 1 + (count ?? 0),
+      rank: await rankOfFigure(admin, board, own.points, exclusionIds, etDate),
       scout: myIdentity.displayName,
       avatarUrl: myIdentity.avatarUrl,
       isYou: true,
@@ -385,15 +433,8 @@ export async function computeYourRank(
     if (error) throw error;
     if (!own) return null;
 
-    const countQuery = admin
-      .from("signal_scout_user_stats")
-      .select("*", { count: "exact", head: true })
-      .gt("total_points", own.total_points);
-    const { count, error: countError } = await applyExclusion(countQuery, exclusionIds);
-    if (countError) throw countError;
-
     const row: AllTimeBoardRow = {
-      rank: 1 + (count ?? 0),
+      rank: await rankOfFigure(admin, board, own.total_points, exclusionIds, etDate),
       scout: myIdentity.displayName,
       avatarUrl: myIdentity.avatarUrl,
       isYou: true,
@@ -413,15 +454,8 @@ export async function computeYourRank(
   if (error) throw error;
   if (!own) return null;
 
-  const countQuery = admin
-    .from("signal_scout_user_stats")
-    .select("*", { count: "exact", head: true })
-    .gt("best_signal_streak", own.best_signal_streak);
-  const { count, error: countError } = await applyExclusion(countQuery, exclusionIds);
-  if (countError) throw countError;
-
   const row: StreakBoardRow = {
-    rank: 1 + (count ?? 0),
+    rank: await rankOfFigure(admin, board, own.best_signal_streak, exclusionIds, etDate),
     scout: myIdentity.displayName,
     avatarUrl: myIdentity.avatarUrl,
     isYou: true,
@@ -461,11 +495,11 @@ export async function loadLeaderboardView(
   // strip, not the total-pages count), keyed by (board, page, ET date) for
   // CACHE_TTL_SECONDS.
   const cachedBoard = unstable_cache(
-    (b: Board, p: number) => queryBoardRows(admin, b, p, exclusionIds, etDate),
-    ["signal-scout-leaderboard", etDate],
+    (b: Board, p: number) => queryBoardPage(admin, b, p, exclusionIds, etDate),
+    ["signal-scout-leaderboard-v2", etDate],
     { revalidate: CACHE_TTL_SECONDS },
   );
-  const rawRows = await cachedBoard(board, page);
+  const { rawRows, firstRank } = await cachedBoard(board, page);
 
   // Resolve display names/avatars via the shared 60-second identity cache
   // (cachedResolveIdentities above): identities are public display data, the
@@ -475,7 +509,7 @@ export async function loadLeaderboardView(
   if (meId) identityIds.add(meId);
   const identities = await cachedResolveIdentities(admin, [...identityIds]);
 
-  const rows = mapRows(board, rawRows, page, meId, identities);
+  const rows = mapRows(board, rawRows, page, meId, identities, firstRank);
 
   const yourRank = meId
     ? await computeYourRank(admin, board, meId, exclusionIds, etDate, identities)

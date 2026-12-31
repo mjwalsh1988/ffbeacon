@@ -27,6 +27,8 @@ export interface HintControlsProps {
   purchasesRemaining: Record<SignalTierKey, number>;
   tierCosts: Record<SignalTierKey, number>;
   pendingTier: SignalTierKey | null;
+  /** Every tier is off, for a reason that belongs to no one tier. */
+  disabled?: boolean;
   onBuy: (tier: SignalTierKey) => void;
 }
 
@@ -51,6 +53,7 @@ export function HintControls({
   purchasesRemaining,
   tierCosts,
   pendingTier,
+  disabled: allDisabled = false,
   onBuy,
 }: HintControlsProps) {
   return (
@@ -97,9 +100,9 @@ export function HintControls({
               : limitReached
                 ? "Limit reached"
                 : null;
-          const disabled = Boolean(disabledReason) || isPending || otherPending;
+          const disabled = Boolean(disabledReason) || isPending || otherPending || allDisabled;
           const isBurnWarning =
-            !disabledReason && !isPending && !otherPending && score > 0 && cost >= score;
+            !disabledReason && !isPending && !otherPending && !allDisabled && score > 0 && cost >= score;
 
           const statusLine = isPending
             ? "Revealing..."

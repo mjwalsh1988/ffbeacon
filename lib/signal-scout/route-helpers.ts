@@ -22,6 +22,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { checkSession } from "@/lib/auth/session-check";
 import { getTrustedClientIp } from "@/lib/client-ip";
 import { claimRateLimitSlot } from "@/lib/rate-limit-claim";
 import { currentEasternGameDate } from "./streaks";
@@ -141,20 +142,21 @@ export const confirmBurnSchema = z.boolean();
 // ---------------------------------------------------------------------------
 
 /**
- * Logged-in check first via the SSR client's auth.getUser(); otherwise read
+ * Logged-in check first via the login service (lib/auth/session-check.ts). When
+ * that check fails, identity is null and the route answers with
+ * sessionUncheckedResponse: a signed-in player must never be played as a guest
+ * because of a hiccup. Otherwise read
  * the guest cookie off the request, or mint a fresh uuid when it is absent
  * or malformed. mintedGuestId is non-null only when a new id was minted, so
  * the calling route knows to set the cookie on ITS response.
  */
 export async function resolveRoundIdentity(
   req: Request,
-): Promise<{ identity: RoundIdentity; mintedGuestId: string | null }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (user) {
-    return { identity: { kind: "user", userId: user.id }, mintedGuestId: null };
+): Promise<{ identity: RoundIdentity; mintedGuestId: string | null } | { identity: null; mintedGuestId: null }> {
+  const session = await checkSession(await createClient());
+  if (session.state === "unchecked") return { identity: null, mintedGuestId: null };
+  if (session.state === "user") {
+    return { identity: { kind: "user", userId: session.userId }, mintedGuestId: null };
   }
 
   const ipHash = hashGuestIp(clientIp(req));
@@ -165,6 +167,11 @@ export async function resolveRoundIdentity(
 
   const mintedGuestId = randomUUID();
   return { identity: { kind: "guest", guestId: mintedGuestId, ipHash }, mintedGuestId };
+}
+
+/** The answer when resolveRoundIdentity could not tell who is asking. */
+export function sessionUncheckedResponse(): NextResponse {
+  return privateJson({ error: "session_unchecked" }, 503);
 }
 
 /** Namespaced abuse-guard key: "user:<uuid>" or "guest:<uuid>". */

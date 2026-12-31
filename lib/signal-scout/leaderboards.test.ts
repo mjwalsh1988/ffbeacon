@@ -5,6 +5,7 @@ import {
   identityFor,
   mapRows,
   loadLeaderboardPreview,
+  queryBoardPage,
   cachedResolveIdentities,
   PREVIEW_SIZE,
   type Client,
@@ -114,6 +115,52 @@ describe("mapRows", () => {
       currentStreak: 3,
       totalPoints: 4200,
     });
+  });
+});
+
+describe("tied rows", () => {
+  const daily = (user_id: string, points: number) => ({
+    user_id,
+    points,
+    rounds: 1,
+    wins: 1,
+    first_play_at: "2026-07-09T10:00:00.000Z",
+  });
+
+  it("share a rank in the table", () => {
+    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 500), daily("u3", 500), daily("u4", 100)], 1, null, new Map());
+    expect(rows.map((r) => r.rank)).toEqual([1, 1, 1, 4]);
+  });
+
+  it("keep the rank of a tie that started on the page before", () => {
+    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 100)], 2, null, new Map(), 20);
+    expect(rows.map((r) => r.rank)).toEqual([20, 27]);
+  });
+
+  it("counts the better rows for a later page, and ends every ordering on user_id", async () => {
+    for (const board of ["daily", "all_time", "streak"] as const) {
+      const orders: string[] = [];
+      const better: unknown[] = [];
+      const admin = {
+        from: () => {
+          const api: Record<string, unknown> = {
+            then: (resolve: (v: unknown) => unknown) => Promise.resolve({ count: 19, error: null }).then(resolve),
+            range: async () => ({
+              data: [{ ...daily("u1", 500), total_points: 500, best_signal_streak: 500 }],
+              error: null,
+            }),
+          };
+          for (const op of ["select", "eq", "not"]) api[op] = () => api;
+          api.order = (col: string) => (orders.push(col), api);
+          api.gt = (col: string, val: unknown) => (better.push(col, val), api);
+          return api;
+        },
+      } as unknown as Client;
+      expect((await queryBoardPage(admin, board, 2, ["x"], "2026-07-09")).firstRank).toBe(20);
+      expect(orders.at(-1)).toBe("user_id");
+      const column = { daily: "points", all_time: "total_points", streak: "best_signal_streak" }[board];
+      expect(better).toEqual([column, 500]);
+    }
   });
 });
 

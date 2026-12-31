@@ -7,6 +7,7 @@ import {
   requireFfBeaconHeader,
   privateJson,
   resolveRoundIdentity,
+  sessionUncheckedResponse,
   identityKeyFor,
   claimAction,
   claimGuestAddressSlot,
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
   }
 
   const { identity, mintedGuestId } = await resolveRoundIdentity(req);
+  if (!identity) return sessionUncheckedResponse();
 
   function respond(body: unknown, status: number): NextResponse {
     const res = privateJson(body, status);

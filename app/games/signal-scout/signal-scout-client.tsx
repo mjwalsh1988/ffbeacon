@@ -33,8 +33,10 @@ import {
   purchaseHint as requestPurchaseHint,
   submitGuess as requestSubmitGuess,
   skipRound as requestSkipRound,
+  type ApiErrorCode,
   type SearchPlayerResult,
 } from "@/lib/signal-scout/client";
+import { needsResync, readActiveResync, RESYNC_FAILED, type RoundAction } from "@/lib/signal-scout/resync";
 import { applyRoundOutcomeToStreaks, currentEasternGameDate } from "@/lib/signal-scout/streaks";
 import { useStepScroll } from "@/lib/use-step-scroll";
 import { trackEvent } from "@/lib/analytics";
@@ -51,6 +53,7 @@ import { SkipConfirmDialog } from "./skip-confirm-dialog";
 import { ScoreMeter } from "./score-meter";
 import { BurnedBanner } from "./burned-banner";
 import { ResultCard } from "./result-card";
+import { RoundError } from "./round-error";
 
 type GamePhase = "idle" | "active" | "completed" | "guest_limit" | "offline";
 
@@ -60,6 +63,13 @@ type GamePhase = "idle" | "active" | "completed" | "guest_limit" | "offline";
  * reader left there hears nothing about the round that just started.
  */
 const STAGE_ID = "signal-scout-stage";
+
+/** ClueGrid's heading: where focus goes when a refresh takes its own button away. */
+const CLUES_HEADING_ID = "clue-grid-heading";
+
+function badReadSentence(name: string, round: ActiveRoundDto): string {
+  return `Bad Read. ${name} ruled out. ${round.wrongGuesses} of ${round.maxWrongGuesses} bad reads used. Score ${round.score}.`;
+}
 
 const EMPTY_STREAKS: SignalScoutStreaks = {
   currentSignalStreak: 0,
@@ -175,11 +185,22 @@ export function SignalScoutClient({
   // Skipping is irreversible (no score, streak reset) and the server does not
   // ask twice, so the button opens this confirmation rather than skipping.
   const [skipDialogOpen, setSkipDialogOpen] = useState(false);
+  // Which error offers to read the round again, or null.
+  const [refreshFor, setRefreshFor] = useState<"hint" | "guess" | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // The round on screen now, for a refetch that started under an older one.
+  const roundRef = useRef(round);
+  useEffect(() => {
+    roundRef.current = round;
+  }, [round]);
 
   const handleStartRound = useCallback(async () => {
     setStartLoading(true);
     setStartError(null);
     setHintError(null);
+    setGuessError(null);
+    setRefreshFor(null);
 
     const result = await requestStartRound();
     if (result.ok) {
@@ -272,114 +293,6 @@ export function SignalScoutClient({
       0)
     : guestStreaks.currentDailyStreak;
 
-  const handlePurchaseHint = useCallback(
-    async (tier: SignalTierKey, confirmBurn: boolean) => {
-      if (!activeRound) return;
-      // Defense in depth: HintControls already disables every tier button
-      // while one purchase is pending, but guard here too in case a stale
-      // click event slips through.
-      if (hintPendingTier) return;
-
-      setHintPendingTier(tier);
-      setHintError(null);
-
-      const result = await requestPurchaseHint(activeRound.roundId, tier, confirmBurn);
-
-      if (result.ok) {
-        const { clue, scoreAvailable, burned, tierPurchasesRemaining, lockedCounts } = result.data;
-        setRound((prev) => {
-          if (!prev || isCompletedRound(prev)) return prev;
-          return {
-            ...prev,
-            revealedClues: [...prev.revealedClues, clue],
-            score: scoreAvailable,
-            burned,
-            lockedCounts,
-            purchasesRemaining: tierPurchasesRemaining,
-          };
-        });
-        setNewestClueKey(clue.clueKey);
-        // The clue content is announced by the focus move to the cell below,
-        // and the burned case is announced by BurnedBanner's role="alert", so
-        // the polite region only ever carries the score (or nothing when
-        // burned) to avoid double speech.
-        if (!burned) {
-          announce(`Score ${scoreAvailable} of ${startingScore}.`);
-        }
-        setBurnDialogTier(null);
-        setHintPendingTier(null);
-
-        // Deferred so this runs after SlideUpDialog's own focus-restore
-        // effect: closing the dialog (setBurnDialogTier(null) above) flips
-        // its `open` prop false, and SlideUpDialog returns focus to the
-        // element that was focused before it opened as part of that same
-        // update. A short timeout lets that restore land first before we
-        // move focus again; harmless when the dialog was never open.
-        window.setTimeout(() => {
-          document.getElementById(`clue-cell-${clue.clueKey}`)?.focus();
-        }, 120);
-        return;
-      }
-
-      setHintPendingTier(null);
-
-      if (result.code === "burn_confirmation_required") {
-        // The server caught a stale client (score changed between render and
-        // click). Not an error: open the same confirmation dialog the
-        // client-side check would have opened.
-        setBurnDialogTier(tier);
-        return;
-      }
-
-      // Every other failure closes the burn dialog if it was open: leaving it
-      // up with a stale (or, post-completion, zeroed) cost/score pairing over
-      // an error banner or the result card is worse than closing it.
-      setBurnDialogTier(null);
-
-      if (
-        result.code === "signal_burned" ||
-        result.code === "tier_limit_reached" ||
-        result.code === "tier_exhausted" ||
-        result.code === "tier_disabled" ||
-        result.code === "rate_limited"
-      ) {
-        setHintError(result.message);
-        return;
-      }
-
-      if (result.code === "round_not_active" || result.code === "not_found") {
-        const resynced = await fetchRound(activeRound.roundId);
-        if (resynced.ok && isCompletedRound(resynced.data.round)) {
-          setRound(resynced.data.round);
-          setPhase("completed");
-        } else {
-          setHintError(resynced.ok ? result.message : resynced.message);
-        }
-        return;
-      }
-
-      setHintError(result.message);
-    },
-    [activeRound, hintPendingTier, announce, startingScore],
-  );
-
-  const handleBuyClick = useCallback(
-    (tier: SignalTierKey) => {
-      if (!activeRound) return;
-      if (activeRound.tierCosts[tier] >= activeRound.score) {
-        setBurnDialogTier(tier);
-        return;
-      }
-      void handlePurchaseHint(tier, false);
-    },
-    [activeRound, handlePurchaseHint],
-  );
-
-  const handleConfirmBurn = useCallback(() => {
-    if (!burnDialogTier) return;
-    void handlePurchaseHint(burnDialogTier, true);
-  }, [burnDialogTier, handlePurchaseHint]);
-
   // Guest streaks never touch the DB (plan section 6); apply the same pure
   // math the server uses (lib/signal-scout/streaks.ts) to the session-scoped
   // guest state whenever a guest round completes. CompletedStatus and
@@ -410,12 +323,243 @@ export function SignalScoutClient({
     [guestStreaks, guestLastPlayedDate],
   );
 
+  const focusClue = useCallback((clueKey: string) => {
+    // Deferred so this runs after SlideUpDialog's own focus-restore
+    // effect: closing the dialog flips its `open` prop false, and
+    // SlideUpDialog returns focus to the element that was focused before it
+    // opened as part of that same update. A short timeout lets that restore
+    // land first before we move focus again; harmless when the dialog was
+    // never open.
+    setTimeout(() => {
+      document.getElementById(`clue-cell-${clueKey}`)?.focus();
+    }, 120);
+  }, []);
+
+  /**
+   * Reads the round again and shows whatever the server has, finished or not.
+   * Returns the newest copy when it is still being played. Null means there
+   * is nothing more to say: the round is over, or the screen has already moved
+   * on from it.
+   */
+  const refetchRound = useCallback(
+    async (before: ActiveRoundDto) => {
+      const refetched = await fetchRound(before.roundId);
+      const current = roundRef.current;
+      if (!current || current.roundId !== before.roundId || isCompletedRound(current)) return null;
+      if (!refetched.ok) return { ok: false as const, code: refetched.code, message: refetched.message };
+
+      const next = refetched.data.round;
+      if (isCompletedRound(next)) {
+        setRound(next);
+        setHintError(null);
+        setGuessError(null);
+        setRefreshFor(null);
+        setPhase("completed");
+        if (!isAuthenticated) applyGuestStreakOutcome(next.status);
+        return null;
+      }
+      // A score only falls and clues and strikes only add up, so a copy that says
+      // otherwise was read before something the screen already shows.
+      const older =
+        next.score > current.score ||
+        next.wrongGuesses < current.wrongGuesses ||
+        next.revealedClues.length < current.revealedClues.length;
+      if (!older) setRound(next);
+      return { ok: true as const, after: older ? current : next };
+    },
+    [isAuthenticated, applyGuestStreakOutcome],
+  );
+
+  /** After a hint, guess or skip that failed in a way the server may know more about. */
+  const resyncAfterFailure = useCallback(
+    async (
+      action: RoundAction,
+      failure: { code: ApiErrorCode; message: string },
+      before: ActiveRoundDto,
+      guessedPlayer?: SearchPlayerResult,
+    ) => {
+      const slot = action === "hint" ? "hint" : "guess";
+      const showError = slot === "hint" ? setHintError : setGuessError;
+      const refetched = await refetchRound(before);
+      if (!refetched) return;
+      if (!refetched.ok) {
+        const missing = refetched.code === "not_found";
+        showError(missing ? refetched.message : RESYNC_FAILED[action]);
+        setRefreshFor(missing ? null : slot);
+        return;
+      }
+
+      const { after } = refetched;
+      const reading = readActiveResync({
+        action,
+        ...failure,
+        before,
+        after,
+        guessedPlayerId: guessedPlayer?.id,
+      });
+      if (reading.newClueKey) setNewestClueKey(reading.newClueKey);
+      if (reading.message) {
+        showError(reading.message);
+        setRefreshFor(reading.offerRefresh ? slot : null);
+      }
+      if (action === "guess" && guessedPlayer && !reading.message) {
+        announce(badReadSentence(guessedPlayer.name, after));
+      } else if (after.score !== before.score && !after.burned) {
+        // As on an ordinary purchase, the banner speaks for a burned signal.
+        announce(`Score ${after.score} of ${startingScore}.`);
+      }
+      if (action === "hint" && reading.newClueKey) focusClue(reading.newClueKey);
+    },
+    [refetchRound, announce, focusClue, startingScore],
+  );
+
+  const focusCluesHeading = useCallback(() => {
+    const heading = document.getElementById(CLUES_HEADING_ID);
+    heading?.setAttribute("tabindex", "-1");
+    heading?.focus();
+  }, []);
+
+  const handleRefreshRound = useCallback(async () => {
+    if (!activeRound || refreshing || hintPendingTier || guessPending || skipPending) return;
+    setRefreshing(true);
+    const showError = refreshFor === "hint" ? setHintError : setGuessError;
+    // Emptied so that the same failure twice is spoken twice. The button stays.
+    showError("");
+    // Emptied so that the same score twice is spoken twice.
+    announce("");
+    const refetched = await refetchRound(activeRound);
+    setRefreshing(false);
+    if (!refetched) return;
+    if (!refetched.ok) {
+      // The alert speaks this, so it is not announced a second time.
+      showError(refetched.message);
+      if (refetched.code === "not_found") {
+        setRefreshFor(null);
+        // The button that was pressed is gone.
+        focusCluesHeading();
+      }
+      return;
+    }
+
+    const { after } = refetched;
+    setHintError(null);
+    setGuessError(null);
+    setRefreshFor(null);
+    announce(
+      `Round refreshed. Score ${after.score} of ${startingScore}. ${after.wrongGuesses} of ${after.maxWrongGuesses} bad reads used.`,
+    );
+    // The button that was pressed is gone, so focus goes to the clue that
+    // opened, or to the clue heading.
+    const known = new Set(activeRound.revealedClues.map((clue) => clue.clueKey));
+    const opened = after.revealedClues.find((clue) => !known.has(clue.clueKey));
+    if (opened) {
+      setNewestClueKey(opened.clueKey);
+      focusClue(opened.clueKey);
+    } else {
+      focusCluesHeading();
+    }
+  }, [
+    activeRound,
+    refreshFor,
+    refreshing,
+    hintPendingTier,
+    guessPending,
+    skipPending,
+    refetchRound,
+    announce,
+    startingScore,
+    focusClue,
+    focusCluesHeading,
+  ]);
+
+  const handlePurchaseHint = useCallback(
+    async (tier: SignalTierKey, confirmBurn: boolean) => {
+      if (!activeRound) return;
+      // Defense in depth: HintControls already disables every tier button
+      // while one purchase is pending, but guard here too in case a stale
+      // click event slips through.
+      if (hintPendingTier || refreshing) return;
+
+      setHintPendingTier(tier);
+      setHintError(null);
+      setRefreshFor(null);
+
+      const result = await requestPurchaseHint(activeRound.roundId, tier, confirmBurn);
+
+      if (result.ok) {
+        const { clue, scoreAvailable, burned, tierPurchasesRemaining, lockedCounts } = result.data;
+        setRound((prev) => {
+          if (!prev || isCompletedRound(prev)) return prev;
+          return {
+            ...prev,
+            revealedClues: [...prev.revealedClues, clue],
+            score: scoreAvailable,
+            burned,
+            lockedCounts,
+            purchasesRemaining: tierPurchasesRemaining,
+          };
+        });
+        setNewestClueKey(clue.clueKey);
+        // The clue content is announced by the focus move to the cell below,
+        // and the burned case is announced by BurnedBanner's role="alert", so
+        // the polite region only ever carries the score (or nothing when
+        // burned) to avoid double speech.
+        if (!burned) {
+          announce(`Score ${scoreAvailable} of ${startingScore}.`);
+        }
+        setBurnDialogTier(null);
+        setHintPendingTier(null);
+        focusClue(clue.clueKey);
+        return;
+      }
+
+      if (result.code === "burn_confirmation_required") {
+        setHintPendingTier(null);
+        // The server caught a stale client (score changed between render and
+        // click). Not an error: open the same confirmation dialog the
+        // client-side check would have opened.
+        setBurnDialogTier(tier);
+        return;
+      }
+
+      // Every other failure closes the burn dialog if it was open: leaving it
+      // up with a stale (or, post-completion, zeroed) cost/score pairing over
+      // an error banner or the result card is worse than closing it.
+      setBurnDialogTier(null);
+
+      // The buttons stay off until the round has been read again, so a second
+      // clue cannot be bought on top of one the player has not seen.
+      if (needsResync(result.code)) await resyncAfterFailure("hint", result, activeRound);
+      else setHintError(result.message);
+      setHintPendingTier(null);
+    },
+    [activeRound, hintPendingTier, refreshing, announce, startingScore, focusClue, resyncAfterFailure],
+  );
+
+  const handleBuyClick = useCallback(
+    (tier: SignalTierKey) => {
+      if (!activeRound) return;
+      if (activeRound.tierCosts[tier] >= activeRound.score) {
+        setBurnDialogTier(tier);
+        return;
+      }
+      void handlePurchaseHint(tier, false);
+    },
+    [activeRound, handlePurchaseHint],
+  );
+
+  const handleConfirmBurn = useCallback(() => {
+    if (!burnDialogTier) return;
+    void handlePurchaseHint(burnDialogTier, true);
+  }, [burnDialogTier, handlePurchaseHint]);
+
   const handleSubmitGuess = useCallback(
     async (player: SearchPlayerResult) => {
-      if (!activeRound || guessPending || skipPending) return;
+      if (!activeRound || guessPending || skipPending || refreshing) return;
 
       setGuessPending(true);
       setGuessError(null);
+      setRefreshFor(null);
 
       const result = await requestSubmitGuess(activeRound.roundId, player.id);
 
@@ -432,45 +576,33 @@ export function SignalScoutClient({
           // result states on the assertive channel), and announcing here too
           // would double-read it.
         } else {
-          announce(
-            `Bad Read. ${player.name} ruled out. ${nextRound.wrongGuesses} of ${nextRound.maxWrongGuesses} bad reads used. Score ${nextRound.score}.`,
-          );
+          announce(badReadSentence(player.name, nextRound));
         }
         return;
       }
 
+      if (needsResync(result.code)) await resyncAfterFailure("guess", result, activeRound, player);
+      else setGuessError(result.message);
       setGuessPending(false);
-
-      if (
-        result.code === "guess_duplicate" ||
-        result.code === "guess_out_of_pool" ||
-        result.code === "rate_limited"
-      ) {
-        setGuessError(result.message);
-        return;
-      }
-
-      if (result.code === "round_not_active" || result.code === "not_found") {
-        const resynced = await fetchRound(activeRound.roundId);
-        if (resynced.ok && isCompletedRound(resynced.data.round)) {
-          setRound(resynced.data.round);
-          setPhase("completed");
-        } else {
-          setGuessError(resynced.ok ? result.message : resynced.message);
-        }
-        return;
-      }
-
-      setGuessError(result.message);
     },
-    [activeRound, guessPending, skipPending, isAuthenticated, applyGuestStreakOutcome, announce],
+    [
+      activeRound,
+      guessPending,
+      skipPending,
+      refreshing,
+      isAuthenticated,
+      applyGuestStreakOutcome,
+      announce,
+      resyncAfterFailure,
+    ],
   );
 
   const handleSkipRound = useCallback(async () => {
-    if (!activeRound || guessPending || skipPending) return;
+    if (!activeRound || guessPending || skipPending || refreshing) return;
 
     setSkipPending(true);
     setGuessError(null);
+    setRefreshFor(null);
 
     const result = await requestSkipRound(activeRound.roundId);
 
@@ -491,21 +623,18 @@ export function SignalScoutClient({
       return;
     }
 
+    if (needsResync(result.code)) await resyncAfterFailure("skip", result, activeRound);
+    else setGuessError(result.message);
     setSkipPending(false);
-
-    if (result.code === "round_not_active" || result.code === "not_found") {
-      const resynced = await fetchRound(activeRound.roundId);
-      if (resynced.ok && isCompletedRound(resynced.data.round)) {
-        setRound(resynced.data.round);
-        setPhase("completed");
-      } else {
-        setGuessError(resynced.ok ? result.message : resynced.message);
-      }
-      return;
-    }
-
-    setGuessError(result.message);
-  }, [activeRound, guessPending, skipPending, isAuthenticated, applyGuestStreakOutcome]);
+  }, [
+    activeRound,
+    guessPending,
+    skipPending,
+    refreshing,
+    isAuthenticated,
+    applyGuestStreakOutcome,
+    resyncAfterFailure,
+  ]);
 
   // Before a round, and when there is no round to be had. Once one is live the
   // masthead steps aside, and it stays aside through the reveal so the result
@@ -615,14 +744,12 @@ export function SignalScoutClient({
 
           <ClueGrid clues={activeRound.revealedClues} newestClueKey={newestClueKey} highlight />
 
-          {hintError && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-2 border border-signal-danger px-4 py-3 text-sm text-signal-danger"
-            >
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{hintError}</span>
-            </div>
+          {hintError !== null && (
+            <RoundError
+              message={hintError}
+              onRefresh={refreshFor === "hint" ? () => void handleRefreshRound() : undefined}
+              refreshing={refreshing}
+            />
           )}
 
           <HintControls
@@ -632,6 +759,7 @@ export function SignalScoutClient({
             purchasesRemaining={activeRound.purchasesRemaining}
             tierCosts={activeRound.tierCosts}
             pendingTier={hintPendingTier}
+            disabled={refreshing}
             onBuy={handleBuyClick}
           />
 
@@ -657,19 +785,17 @@ export function SignalScoutClient({
               tone="purple"
             />
 
-            {guessError && (
-              <div
-                role="alert"
-                className="mt-3 flex items-start gap-2 border border-signal-danger px-4 py-3 text-sm text-signal-danger"
-              >
-                <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{guessError}</span>
-              </div>
+            {guessError !== null && (
+              <RoundError
+                message={guessError}
+                onRefresh={refreshFor === "guess" ? () => void handleRefreshRound() : undefined}
+                refreshing={refreshing}
+              />
             )}
 
             <div className="mt-3">
               <GuessCombobox
-                disabled={guessPending || skipPending}
+                disabled={guessPending || skipPending || refreshing}
                 ruledOutIds={activeRound.badReads.map((b) => b.playerId)}
                 wrongGuessPenalty={wrongGuessPenalty}
                 onSelect={(player) => void handleSubmitGuess(player)}
@@ -693,7 +819,7 @@ export function SignalScoutClient({
             <button
               type="button"
               onClick={() => setSkipDialogOpen(true)}
-              disabled={guessPending || skipPending}
+              disabled={guessPending || skipPending || refreshing}
               aria-busy={skipPending}
               aria-haspopup="dialog"
               aria-expanded={skipDialogOpen}

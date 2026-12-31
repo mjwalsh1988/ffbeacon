@@ -112,8 +112,9 @@ export function LeaderboardPanel({
           {showPodium && <Podium rows={rows} />}
           {listRows.length > 0 && (
             <ol className={showPodium ? "mt-4" : ""} aria-label={`${meta.label} board, ranks`}>
-              {listRows.map((row) => (
-                <BoardRowItem key={row.rank} row={row} figureUnit={meta.unit} secondaryLabel={meta.secondary} />
+              {listRows.map((row, index) => (
+                // Tied rows share a rank, so the place in the list is the key.
+                <BoardRowItem key={index} row={row} figureUnit={meta.unit} secondaryLabel={meta.secondary} />
               ))}
             </ol>
           )}

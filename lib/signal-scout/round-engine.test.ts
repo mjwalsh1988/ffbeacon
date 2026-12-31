@@ -63,8 +63,8 @@ function makeMockSupabase(responses: Record<string, MockResult[]>) {
         record("update", a);
         return builder;
       },
-      upsert: (...a: unknown[]) => {
-        record("upsert", a);
+      delete: (...a: unknown[]) => {
+        record("delete", a);
         return builder;
       },
       eq: (...a: unknown[]) => {
@@ -100,8 +100,13 @@ function makeMockSupabase(responses: Record<string, MockResult[]>) {
   }
 
   const from = (table: string) => makeBuilder(table);
+  // An RPC answers from the queue under its own name, like a table.
+  const rpc = (name: string, args: unknown) => {
+    callLog.push({ table: name, method: "rpc", args: [args] });
+    return makeBuilder(name);
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { supabase: { from } as any, callCounts, callLog };
+  return { supabase: { from, rpc } as any, callCounts, callLog };
 }
 
 function insertArgsFor(callLog: LoggedCall[], table: string, occurrence = 0): unknown {
@@ -109,9 +114,18 @@ function insertArgsFor(callLog: LoggedCall[], table: string, occurrence = 0): un
   return inserts[occurrence]?.args[0];
 }
 
-function upsertArgsFor(callLog: LoggedCall[], table: string, occurrence = 0): unknown {
-  const upserts = callLog.filter((c) => c.table === table && c.method === "upsert");
-  return upserts[occurrence]?.args[0];
+const COMPLETE = "complete_signal_scout_round";
+
+/** What the engine asked the one-transaction round ending (migration 0447) to save. */
+function completionArgs(callLog: LoggedCall[]) {
+  const calls = callLog.filter((c) => c.method === "rpc" && c.table === COMPLETE);
+  expect(calls).toHaveLength(1);
+  return calls[0].args[0] as Record<string, unknown>;
+}
+
+/** Every write to these tables goes through the RPC when a round ends. */
+function expectNoSeparateWrites(callLog: LoggedCall[]) {
+  expect(callLog.filter((c) => ["insert", "update", "upsert", "delete"].includes(c.method))).toEqual([]);
 }
 
 // ---------------------------------------------------------------------------
@@ -356,7 +370,8 @@ describe("startRound", () => {
     expect(result).toEqual({ ok: false, code: "pool_empty" });
   });
 
-  it("rerolls past a coverage-failing candidate and inserts starter (cost 0, revealed) and paid (snapshot cost, locked) clue rows", async () => {
+  /** Player A fails coverage and is rerolled; player B starts the round. */
+  function rerollResponses(clueInsert: MockResult): Record<string, MockResult[]> {
     const poolPlayers = [
       { id: "player-a", position: "WR", birth_date: "1999-01-01", years_experience: 3, height_inches: 72, weight_lbs: 200 },
       { id: "player-b", position: "WR", birth_date: "1998-01-01", years_experience: 5, height_inches: 74, weight_lbs: 210 },
@@ -366,7 +381,7 @@ describe("startRound", () => {
     // Player B: team set, adp + 30d movement present -> passes every tier.
     const fullB = { id: "player-b", position: "WR", first_name: "Bob", last_name: "Baker", full_name: null, birth_date: "1998-01-01", years_experience: 5, height_inches: 74, weight_lbs: 210, college: "Tech", team: "DAL", metadata: {}, external_ids: { sleeper: "1002" } };
 
-    const { supabase, callLog } = makeMockSupabase({
+    return {
       signal_scout_settings: [{ data: { settings: settingsSnapshot() }, error: null }],
       signal_scout_rounds: [
         { data: null, error: null }, // findActiveRound
@@ -403,8 +418,22 @@ describe("startRound", () => {
         { data: null, error: null }, // A
         { data: { adp: { dynasty_2qb: 15 } }, error: null }, // B
       ],
-      signal_scout_round_clues: [{ data: null, error: null }],
-    });
+      signal_scout_round_clues: [clueInsert],
+    };
+  }
+
+  it("takes the round back when its clues cannot be saved", async () => {
+    const { supabase, callLog } = makeMockSupabase(
+      rerollResponses({ data: null, error: new Error("clue save failed") }),
+    );
+    await expect(startRound(supabase, userIdentity, { rng: () => 0.1 })).rejects.toThrow("clue save failed");
+    const deletes = callLog.findIndex((c) => c.table === "signal_scout_rounds" && c.method === "delete");
+    expect(deletes).toBeGreaterThan(-1);
+    expect(callLog[deletes + 1]).toEqual({ table: "signal_scout_rounds", method: "eq", args: ["id", "new-round"] });
+  });
+
+  it("rerolls past a coverage-failing candidate and inserts starter (cost 0, revealed) and paid (snapshot cost, locked) clue rows", async () => {
+    const { supabase, callLog } = makeMockSupabase(rerollResponses({ data: null, error: null }));
 
     const result = await startRound(supabase, userIdentity, { rng: () => 0.1 });
     expect(result.ok).toBe(true);
@@ -650,14 +679,11 @@ describe("submitGuess", () => {
     });
     const completedRound = { ...round, status: "failed", score_awarded: 0, score_available: 100, wrong_guess_count: 3, completed_at: "2026-07-09T13:00:00.000Z" };
 
-    const { supabase, callCounts } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null }, // fetchOwnedRound
-        { data: completedRound, error: null }, // completeRoundTransition
-      ],
+    const { supabase, callCounts, callLog } = makeMockSupabase({
+      signal_scout_rounds: [{ data: round, error: null }], // fetchOwnedRound
+      [COMPLETE]: [{ data: completedRound, error: null }],
       signal_scout_guesses: [
         { data: [], error: null }, // dup check
-        { data: null, error: null }, // insertGuess
         { data: [{ guessed_player_id: "p-2", guess_number: 3 }], error: null }, // loadBadReads
       ],
       players: [
@@ -679,6 +705,43 @@ describe("submitGuess", () => {
     expect(dto.streaks).toBeUndefined();
     expect(callCounts.signal_scout_user_stats ?? 0).toBe(0);
     expect(callCounts.signal_scout_daily_scores ?? 0).toBe(0);
+    expect(completionArgs(callLog)).toMatchObject({
+      p_status: "failed",
+      p_score_awarded: 0,
+      p_score_available: 100,
+      p_expected_score: 200,
+      p_expected_wrong_guesses: 2,
+      p_expected_hints: 1,
+      p_wrong_guess_count: 3,
+      p_guessed_player_id: "p-2",
+      p_guess_number: 1,
+    });
+    expectNoSeparateWrites(callLog);
+  });
+
+  it("a round that could not be saved throws and writes nothing on its own", async () => {
+    const { supabase, callLog } = makeMockSupabase({
+      signal_scout_rounds: [{ data: makeRoundRow({ score_available: 500 }), error: null }],
+      [COMPLETE]: [{ data: null, error: new Error("totals write failed") }],
+      signal_scout_guesses: [{ data: [], error: null }],
+      players: [{ data: [makePlayerReveal({ id: "target-1", position: "WR" })], error: null }],
+      rankings: [{ data: { player_id: "target-1" }, error: null }],
+    });
+    await expect(submitGuess(supabase, userIdentity, "round-1", "target-1")).rejects.toThrow("totals write failed");
+    expectNoSeparateWrites(callLog);
+  });
+
+  it("returns round_not_active when the finishing guess lost a race", async () => {
+    const { supabase, callLog } = makeMockSupabase({
+      signal_scout_rounds: [{ data: makeRoundRow({ score_available: 500 }), error: null }],
+      [COMPLETE]: [{ data: null, error: null }],
+      signal_scout_guesses: [{ data: [], error: null }],
+      players: [{ data: [makePlayerReveal({ id: "target-1", position: "WR" })], error: null }],
+      rankings: [{ data: { player_id: "target-1" }, error: null }],
+    });
+    const result = await submitGuess(supabase, userIdentity, "round-1", "target-1");
+    expect(result).toEqual({ ok: false, code: "round_not_active" });
+    expectNoSeparateWrites(callLog);
   });
 
   it("a correct guess with score remaining wins, awards the score, and updates stats/streaks for a logged-in user", async () => {
@@ -686,13 +749,10 @@ describe("submitGuess", () => {
     const completedRound = { ...round, status: "won", score_awarded: 500, completed_at: "2026-07-09T13:00:00.000Z" };
 
     const { supabase, callLog } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null }, // fetchOwnedRound
-        { data: completedRound, error: null }, // completeRoundTransition
-      ],
+      signal_scout_rounds: [{ data: round, error: null }], // fetchOwnedRound
+      [COMPLETE]: [{ data: completedRound, error: null }],
       signal_scout_guesses: [
         { data: [], error: null }, // dup check
-        { data: null, error: null }, // insertGuess
         { data: [], error: null }, // loadBadReads (empty, returns early)
       ],
       players: [
@@ -701,16 +761,10 @@ describe("submitGuess", () => {
       ],
       rankings: [{ data: { player_id: "target-1" }, error: null }],
       signal_scout_user_stats: [
-        { data: null, error: null }, // no existing stats
-        { data: null, error: null }, // upsert result (unused)
         {
-          data: { current_signal_streak: 1, best_signal_streak: 1, current_daily_streak: 1, best_daily_streak: 1 },
+          data: { current_signal_streak: 1, best_signal_streak: 1, current_daily_streak: 1, best_daily_streak: 1, last_played_date: currentEasternGameDate() },
           error: null,
         }, // streaks read in buildCompletedDto
-      ],
-      signal_scout_daily_scores: [
-        { data: null, error: null }, // no existing daily row
-        { data: null, error: null }, // upsert result (unused)
       ],
       signal_scout_round_clues: [{ data: [], error: null }],
     });
@@ -724,21 +778,21 @@ describe("submitGuess", () => {
     expect(dto.target).toEqual({ playerId: "target-1", name: "Target Player", position: "WR", team: "DAL", sleeperId: "1234" });
     expect(dto.streaks).toEqual({ currentSignalStreak: 1, bestSignalStreak: 1, currentDailyStreak: 1, bestDailyStreak: 1 });
 
-    const statsPayload = upsertArgsFor(callLog, "signal_scout_user_stats", 0) as {
-      rounds_played: number;
-      rounds_won: number;
-      total_hints: number;
-      total_points: number;
-      first_played_at: string;
-    };
-    expect(statsPayload.rounds_played).toBe(1);
-    expect(statsPayload.rounds_won).toBe(1);
-    expect(statsPayload.total_hints).toBe(2);
-    expect(statsPayload.total_points).toBe(500);
-    expect(statsPayload.first_played_at).toBeTruthy();
-
-    const dailyPayload = upsertArgsFor(callLog, "signal_scout_daily_scores", 0) as { points: number; rounds: number; wins: number };
-    expect(dailyPayload).toEqual(expect.objectContaining({ points: 500, rounds: 1, wins: 1 }));
+    expect(completionArgs(callLog)).toEqual({
+      p_round_id: "round-1",
+      p_expected_score: 500,
+      p_expected_wrong_guesses: 0,
+      p_expected_hints: 2,
+      p_status: "won",
+      p_score_awarded: 500,
+      p_score_available: 500,
+      p_wrong_guess_count: 0,
+      p_burned_out_at: null,
+      p_guessed_player_id: "target-1",
+      p_guess_number: 1,
+      p_game_date: currentEasternGameDate(),
+    });
+    expectNoSeparateWrites(callLog);
   });
 
   it("a correct guess at score 0 completes as solved_late, awards 0, and resets the signal streak", async () => {
@@ -746,13 +800,10 @@ describe("submitGuess", () => {
     const completedRound = { ...round, status: "solved_late", score_awarded: 0, completed_at: "2026-07-09T13:00:00.000Z" };
 
     const { supabase, callLog } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null }, // fetchOwnedRound
-        { data: completedRound, error: null }, // completeRoundTransition
-      ],
+      signal_scout_rounds: [{ data: round, error: null }], // fetchOwnedRound
+      [COMPLETE]: [{ data: completedRound, error: null }],
       signal_scout_guesses: [
         { data: [], error: null }, // dup check
-        { data: null, error: null }, // insertGuess
         { data: [], error: null }, // loadBadReads (empty, returns early)
       ],
       players: [
@@ -761,14 +812,7 @@ describe("submitGuess", () => {
       ],
       rankings: [{ data: { player_id: "target-1" }, error: null }],
       signal_scout_user_stats: [
-        // A prior 5-round signal streak exists; solved_late must reset it to 0.
-        { data: { current_signal_streak: 5, best_signal_streak: 5, current_daily_streak: 2, best_daily_streak: 2, last_played_date: null, first_played_at: "2026-01-01T00:00:00.000Z" }, error: null },
-        { data: null, error: null }, // upsert result (unused)
-        { data: { current_signal_streak: 0, best_signal_streak: 5, current_daily_streak: 2, best_daily_streak: 2 }, error: null }, // post-update streaks read
-      ],
-      signal_scout_daily_scores: [
-        { data: null, error: null },
-        { data: null, error: null },
+        { data: { current_signal_streak: 0, best_signal_streak: 5, current_daily_streak: 2, best_daily_streak: 2, last_played_date: currentEasternGameDate() }, error: null }, // post-update streaks read
       ],
       signal_scout_round_clues: [{ data: [], error: null }],
     });
@@ -781,26 +825,21 @@ describe("submitGuess", () => {
     expect(dto.scoreAwarded).toBe(0);
     expect(dto.streaks).toEqual({ currentSignalStreak: 0, bestSignalStreak: 5, currentDailyStreak: 2, bestDailyStreak: 2 });
 
-    const statsPayload = upsertArgsFor(callLog, "signal_scout_user_stats", 0) as { current_signal_streak: number; rounds_solved_late: number };
-    expect(statsPayload.current_signal_streak).toBe(0);
-    expect(statsPayload.rounds_solved_late).toBe(1);
+    expect(completionArgs(callLog)).toMatchObject({ p_status: "solved_late", p_score_awarded: 0 });
   });
 
   it("credits daily score and streak to the ET day of COMPLETION, not the round's frozen start-day game_date", async () => {
     // round.game_date is deliberately stale (the round "started" long ago); the
-    // daily-scores upsert must key off today's ET date, not this value.
+    // saved streak and daily score must use today's ET date, not this value.
     const staleStartDate = "2020-01-01";
     const round = makeRoundRow({ score_available: 300, wrong_guess_count: 0, hints_used: 0, target_player_id: "target-1", game_date: staleStartDate });
     const completedRound = { ...round, status: "won", score_awarded: 300, completed_at: "2026-07-09T13:00:00.000Z" };
 
     const { supabase, callLog } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null },
-        { data: completedRound, error: null },
-      ],
+      signal_scout_rounds: [{ data: round, error: null }],
+      [COMPLETE]: [{ data: completedRound, error: null }],
       signal_scout_guesses: [
         { data: [], error: null },
-        { data: null, error: null },
         { data: [], error: null },
       ],
       players: [
@@ -808,15 +847,7 @@ describe("submitGuess", () => {
         { data: makePlayerReveal({ id: "target-1", position: "WR" }), error: null },
       ],
       rankings: [{ data: { player_id: "target-1" }, error: null }],
-      signal_scout_user_stats: [
-        { data: null, error: null },
-        { data: null, error: null },
-        { data: null, error: null },
-      ],
-      signal_scout_daily_scores: [
-        { data: null, error: null },
-        { data: null, error: null },
-      ],
+      signal_scout_user_stats: [{ data: null, error: null }],
       signal_scout_round_clues: [{ data: [], error: null }],
     });
 
@@ -826,15 +857,7 @@ describe("submitGuess", () => {
     const expectedCompletionDate = currentEasternGameDate();
     expect(expectedCompletionDate).not.toBe(staleStartDate);
 
-    const dailyPayload = upsertArgsFor(callLog, "signal_scout_daily_scores", 0) as { game_date: string };
-    expect(dailyPayload.game_date).toBe(expectedCompletionDate);
-    expect(dailyPayload.game_date).not.toBe(staleStartDate);
-
-    const statsPayload = upsertArgsFor(callLog, "signal_scout_user_stats", 0) as { last_played_date: string };
-    expect(statsPayload.last_played_date).toBe(expectedCompletionDate);
-
-    const dailySelectEq = callLog.filter((c) => c.table === "signal_scout_daily_scores" && c.method === "eq");
-    expect(dailySelectEq.some((c) => c.args[0] === "game_date" && c.args[1] === expectedCompletionDate)).toBe(true);
+    expect(completionArgs(callLog).p_game_date).toBe(expectedCompletionDate);
   });
 });
 
@@ -843,23 +866,15 @@ describe("submitGuess", () => {
 // ---------------------------------------------------------------------------
 
 describe("skipRound", () => {
-  it("completes the round as skipped, awards 0, and creates fresh stats/daily rows on a player's first round", async () => {
+  it("completes the round as skipped, awards 0, and saves no guess", async () => {
     const round = makeRoundRow({ score_available: 700, wrong_guess_count: 1, hints_used: 1 });
     const completedRound = { ...round, status: "skipped", score_awarded: 0, completed_at: "2026-07-09T13:00:00.000Z" };
 
     const { supabase, callLog } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null },
-        { data: completedRound, error: null },
-      ],
+      signal_scout_rounds: [{ data: round, error: null }],
+      [COMPLETE]: [{ data: completedRound, error: null }],
       signal_scout_user_stats: [
-        { data: null, error: null }, // no existing row
-        { data: null, error: null }, // upsert result
         { data: { current_signal_streak: 0, best_signal_streak: 0, current_daily_streak: 1, best_daily_streak: 1 }, error: null },
-      ],
-      signal_scout_daily_scores: [
-        { data: null, error: null },
-        { data: null, error: null },
       ],
       signal_scout_round_clues: [{ data: [], error: null }],
       players: [{ data: makePlayerReveal({ id: "target-1" }), error: null }],
@@ -872,84 +887,15 @@ describe("skipRound", () => {
     expect(result.round.status).toBe("skipped");
     expect(result.round.scoreAwarded).toBe(0);
 
-    const statsPayload = upsertArgsFor(callLog, "signal_scout_user_stats", 0) as {
-      rounds_played: number;
-      rounds_skipped: number;
-      current_signal_streak: number;
-      first_played_at: string;
-    };
-    expect(statsPayload.rounds_played).toBe(1);
-    expect(statsPayload.rounds_skipped).toBe(1);
-    expect(statsPayload.current_signal_streak).toBe(0);
-    expect(statsPayload.first_played_at).toBeTruthy();
-  });
-
-  it("preserves the original first_played_at/first_play_at and resets an existing streak on skip", async () => {
-    const round = makeRoundRow({ score_available: 700, wrong_guess_count: 0, hints_used: 0 });
-    const completedRound = { ...round, status: "skipped", score_awarded: 0, completed_at: "2026-07-09T13:00:00.000Z" };
-    const existingFirstPlayedAt = "2026-01-01T00:00:00.000Z";
-    const existingFirstPlayAt = "2026-07-09T09:00:00.000Z";
-
-    const { supabase, callLog } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: round, error: null },
-        { data: completedRound, error: null },
-      ],
-      signal_scout_user_stats: [
-        {
-          data: {
-            user_id: "user-1",
-            rounds_played: 5,
-            rounds_won: 3,
-            rounds_solved_late: 0,
-            rounds_failed: 1,
-            rounds_skipped: 1,
-            rounds_burned: 0,
-            total_hints: 4,
-            total_wrong_guesses: 2,
-            total_points: 3000,
-            current_signal_streak: 3,
-            best_signal_streak: 3,
-            current_daily_streak: 2,
-            best_daily_streak: 2,
-            last_played_date: "2026-07-08",
-            first_played_at: existingFirstPlayedAt,
-            hidden_from_leaderboards: false,
-            hidden_reason: null,
-            hidden_at: null,
-            hidden_by: null,
-            updated_at: "2026-07-08T00:00:00.000Z",
-          },
-          error: null,
-        },
-        { data: null, error: null },
-        { data: { current_signal_streak: 0, best_signal_streak: 3, current_daily_streak: 3, best_daily_streak: 3 }, error: null },
-      ],
-      signal_scout_daily_scores: [
-        { data: { user_id: "user-1", game_date: "2026-07-09", points: 200, rounds: 2, wins: 1, first_play_at: existingFirstPlayAt }, error: null },
-        { data: null, error: null },
-      ],
-      signal_scout_round_clues: [{ data: [], error: null }],
-      players: [{ data: makePlayerReveal({ id: "target-1" }), error: null }],
-      signal_scout_guesses: [{ data: [], error: null }],
+    expect(completionArgs(callLog)).toMatchObject({
+      p_status: "skipped",
+      p_score_awarded: 0,
+      p_score_available: 700,
+      p_wrong_guess_count: 1,
+      p_guessed_player_id: null,
+      p_guess_number: null,
     });
-
-    const result = await skipRound(supabase, userIdentity, "round-1");
-    expect(result.ok).toBe(true);
-
-    const statsPayload = upsertArgsFor(callLog, "signal_scout_user_stats", 0) as {
-      rounds_played: number;
-      current_signal_streak: number;
-      first_played_at: string;
-    };
-    expect(statsPayload.rounds_played).toBe(6);
-    // Skipping resets the signal streak even though one existed.
-    expect(statsPayload.current_signal_streak).toBe(0);
-    expect(statsPayload.first_played_at).toBe(existingFirstPlayedAt);
-
-    const dailyPayload = upsertArgsFor(callLog, "signal_scout_daily_scores", 0) as { rounds: number; first_play_at: string };
-    expect(dailyPayload.rounds).toBe(3);
-    expect(dailyPayload.first_play_at).toBe(existingFirstPlayAt);
+    expectNoSeparateWrites(callLog);
   });
 
   it("returns not_found for an ownership mismatch", async () => {
@@ -970,10 +916,8 @@ describe("skipRound", () => {
 
   it("returns round_not_active when the guarded completion update misses (lost race)", async () => {
     const { supabase } = makeMockSupabase({
-      signal_scout_rounds: [
-        { data: makeRoundRow({ status: "active" }), error: null }, // fetchOwnedRound sees it as active
-        { data: null, error: null }, // completeRoundTransition guard misses (status changed underneath us)
-      ],
+      signal_scout_rounds: [{ data: makeRoundRow({ status: "active" }), error: null }], // fetchOwnedRound sees it as active
+      [COMPLETE]: [{ data: null, error: null }], // the guard misses (status changed underneath us)
     });
     const result = await skipRound(supabase, userIdentity, "round-1");
     expect(result).toEqual({ ok: false, code: "round_not_active" });
@@ -1047,7 +991,7 @@ describe("getRound", () => {
       signal_scout_round_clues: [{ data: clueRows, error: null }],
       signal_scout_guesses: [{ data: [], error: null }],
       signal_scout_user_stats: [
-        { data: { current_signal_streak: 4, best_signal_streak: 7, current_daily_streak: 2, best_daily_streak: 3 }, error: null },
+        { data: { current_signal_streak: 4, best_signal_streak: 7, current_daily_streak: 2, best_daily_streak: 3, last_played_date: currentEasternGameDate() }, error: null },
       ],
     });
     const userResult = await getRound(userSupabase, userIdentity, "round-1");
@@ -1089,7 +1033,7 @@ describe("getRound", () => {
       signal_scout_rounds: [{ data: round, error: null }],
       signal_scout_round_clues: [{ data: clueRows, error: null }],
       players: [{ data: makePlayerReveal({ id: "target-1", first_name: "Target", last_name: "Player" }), error: null }],
-      signal_scout_user_stats: [{ data: { current_signal_streak: 2, best_signal_streak: 4, current_daily_streak: 1, best_daily_streak: 2 }, error: null }],
+      signal_scout_user_stats: [{ data: { current_signal_streak: 2, best_signal_streak: 4, current_daily_streak: 1, best_daily_streak: 2, last_played_date: currentEasternGameDate() }, error: null }],
       signal_scout_guesses: [{ data: [], error: null }],
     });
 

@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
 import { fetchNextRound, submitVote } from "@/lib/would-you-rather/client";
+import { SESSION_UNCHECKED_MESSAGE } from "@/lib/auth/session-check";
 import { trackEvent } from "@/lib/analytics";
 import type {
   WyrErrorCode,
@@ -119,6 +120,7 @@ export function WouldYouRatherClient({
   // The sentence for a request that failed, or null.
   const [failure, setFailure] = useState<string | null>(() => {
     if (initialPhase(initialRound, initialError) !== "failed") return null;
+    if (initialError === "session_unchecked") return SESSION_UNCHECKED_MESSAGE;
     return initialError === "rate_limited" ? TOO_QUICK_TEXT : NEXT_FAILED_TEXT;
   });
   // A vote whose reply never came back may still have been saved.
@@ -195,9 +197,11 @@ export function WouldYouRatherClient({
           ? TRADE_GONE_TEXT
           : code === "rate_limited"
             ? TOO_QUICK_TEXT
-            : during === "vote"
-              ? VOTE_UNCONFIRMED_TEXT
-              : NEXT_FAILED_TEXT;
+            : code === "session_unchecked"
+              ? SESSION_UNCHECKED_MESSAGE
+              : during === "vote"
+                ? VOTE_UNCONFIRMED_TEXT
+                : NEXT_FAILED_TEXT;
         setFailure(sentence);
         // A result already on screen stays; the error shows beside Next trade.
         setPhase((p) => (p === "revealed" ? p : "failed"));
@@ -626,6 +630,15 @@ function FailureNote({ message, onRetry, retrying }: { message: string; onRetry:
         )}
         Try another trade
       </button>
+      {message === SESSION_UNCHECKED_MESSAGE && (
+        <Link
+          href="/login?next=%2Fgames%2Fwould-you-rather"
+          prefetch={false}
+          className="ss-btn ss-btn-outline ml-3 mt-3"
+        >
+          Sign in again
+        </Link>
+      )}
     </div>
   );
 }

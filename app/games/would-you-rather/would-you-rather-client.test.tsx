@@ -3,7 +3,7 @@ import "@/app/tools/trade-calculator/characterization-dom";
 import { byRole, click, liveTexts, mount, pageText, unmount } from "@/app/tools/trade-calculator/characterization-harness";
 import { act, createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { WyrReview, WyrRound } from "@/lib/would-you-rather/types";
+import type { WyrErrorCode, WyrReview, WyrRound } from "@/lib/would-you-rather/types";
 
 const h = vi.hoisted(() => ({ vote: vi.fn(), next: vi.fn() }));
 vi.mock("@/lib/would-you-rather/client", () => ({ submitVote: h.vote, fetchNextRound: h.next }));
@@ -19,6 +19,10 @@ vi.mock("./trade-board", async () => {
 vi.mock("./vote-results", () => ({ VoteResults: () => "crowd split" }));
 vi.mock("./verdict-panel", () => ({ VerdictPanel: () => null }));
 vi.mock("./deep-read", () => ({ DeepRead: () => null }));
+vi.mock("next/link", async () => {
+  const { createElement: el } = await import("react");
+  return { default: ({ href, children }: { href: string; children: unknown }) => el("a", { href }, children as string) };
+});
 vi.mock("./sign-in-gate", () => ({ SignInGate: () => null }));
 
 import { WouldYouRatherClient } from "./would-you-rather-client";
@@ -31,11 +35,11 @@ const review = {
   verdict: null,
 } as unknown as WyrReview;
 
-const start = () =>
+const start = (initialError: WyrErrorCode | null = null) =>
   mount(
     createElement(WouldYouRatherClient, {
-      initialRound: round,
-      initialError: null,
+      initialRound: initialError ? null : round,
+      initialError,
       initialGuestVotesRemaining: null,
       guestVotesUsed: 0,
       isAuthenticated: true,
@@ -89,6 +93,20 @@ describe("Would You Rather failures", () => {
     expect(liveTexts()).toEqual([]);
     await act(async () => answer({ ok: false, error: "server_error" }));
     expect(liveTexts()).toEqual(["The next trade did not load. Try again."]);
+  });
+
+  it("offers a button that loads a trade when the page was over its limit", async () => {
+    h.next.mockResolvedValue({ ok: true, round, guestVotesRemaining: null });
+    await start("rate_limited");
+    expect(pageText()).toContain("That was too quick. Wait a moment and try again.");
+    await click(byRole("button", "Try another trade"));
+    expect(byRole("button", "Vote A")).toBeTruthy();
+  });
+
+  it("offers to sign in again when the sign-in could not be checked", async () => {
+    await start("session_unchecked");
+    expect(pageText()).toContain("We could not check your sign-in.");
+    expect(pageText()).toContain("Sign in again");
   });
 
   it("says a trade that has gone is gone", async () => {

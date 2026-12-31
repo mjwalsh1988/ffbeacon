@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const { createAdminClientMock, getUserMock, maybeSingleMock } = vi.hoisted(() => ({
   createAdminClientMock: vi.fn(),
@@ -51,7 +51,14 @@ const FULL_ROW = {
   hidden_at: null,
 };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  // The day after FULL_ROW's last played date, so the streak is still live.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-07-10T16:00:00.000Z"));
   vi.clearAllMocks();
   createAdminClientMock.mockReturnValue(adminClient());
   getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } } });
@@ -106,6 +113,14 @@ describe("GET /api/games/signal-scout/me/stats", () => {
         hiddenFromLeaderboards: false,
       },
     });
+  });
+
+  it("shows a daily streak of 0 once a day was missed", async () => {
+    vi.setSystemTime(new Date("2026-07-11T16:00:00.000Z"));
+    const res = await GET(req());
+    const body = await res.json();
+    expect(body.stats.currentDailyStreak).toBe(0);
+    expect(body.stats.bestDailyStreak).toBe(9);
   });
 
   it("never leaks a raw user id in the response", async () => {

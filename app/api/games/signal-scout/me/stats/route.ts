@@ -1,6 +1,7 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { requireFfBeaconHeader, privateJson } from "@/lib/signal-scout/route-helpers";
 import { readerAccess } from "@/lib/account-tracking/reader-access";
+import { displayedDailyStreak } from "@/lib/signal-scout/streaks";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
           totalWrongGuesses: data.total_wrong_guesses,
           currentSignalStreak: data.current_signal_streak,
           bestSignalStreak: data.best_signal_streak,
-          currentDailyStreak: data.current_daily_streak,
+          currentDailyStreak: displayedDailyStreak(data),
           bestDailyStreak: data.best_daily_streak,
           lastPlayedDate: data.last_played_date,
           firstPlayedAt: data.first_played_at,

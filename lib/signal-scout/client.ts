@@ -19,6 +19,7 @@ import type {
 } from "@/lib/signal-scout/round-engine";
 import type { Board, LeaderboardRow } from "@/lib/signal-scout/leaderboards";
 import type { SignalTierKey } from "@/lib/signal-scout/scoring";
+import { SESSION_UNCHECKED_MESSAGE } from "@/lib/auth/session-check";
 import type { SearchPlayerResult } from "@/components/player-guess-combobox";
 
 /** Header that every Signal Scout route requires (CSRF-lite / bot filter). */
@@ -53,6 +54,7 @@ export type ApiErrorCode =
   | "leaderboards_disabled"
   | "login_required"
   | "suspended"
+  | "session_unchecked"
   | "server_error"
   | "network";
 
@@ -84,6 +86,7 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   login_required: "Sign in to see the leaderboards.",
   suspended:
     "This account is suspended, so that is not available. Contact support if you think this is a mistake.",
+  session_unchecked: SESSION_UNCHECKED_MESSAGE,
   server_error: "Something went wrong. Try again shortly.",
   network: "Network error. Check your connection and try again.",
 };

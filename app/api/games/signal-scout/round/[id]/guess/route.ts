@@ -4,6 +4,7 @@ import {
   requireFfBeaconHeader,
   privateJson,
   resolveRoundIdentity,
+  sessionUncheckedResponse,
   identityKeyFor,
   claimAction,
   claimGuestAddressSlot,
@@ -75,6 +76,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   try {
     const admin = createAdminClient();
     const { identity } = await resolveRoundIdentity(req);
+    if (!identity) return sessionUncheckedResponse();
 
     const refused = await claimGuestAddressSlot(identity, "guess");
     if (refused) {

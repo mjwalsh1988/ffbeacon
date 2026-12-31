@@ -53,6 +53,7 @@ const ERROR_STATUS: Record<WyrErrorCode, number> = {
   // game show them its own sign-in state.
   guest_limit_reached: 403,
   rate_limited: 429,
+  session_unchecked: 503,
   not_found: 404,
   bad_request: 400,
   pool_empty: 503,
@@ -73,6 +74,9 @@ export function errorStatus(code: WyrErrorCode): number {
  */
 export const WYR_NEXT_BUCKET = "would-you-rather-next";
 export const WYR_NEXT_MAX = 60;
+/** Page loads count apart from the button, so opening the page never uses up a player's rounds. */
+export const WYR_PAGE_BUCKET = "would-you-rather-page";
+export const WYR_PAGE_MAX = 60;
 export const WYR_VOTE_BUCKET = "would-you-rather-vote";
 export const WYR_VOTE_MAX = 30;
 export const WYR_WINDOW_SECONDS = 60;
@@ -82,6 +86,16 @@ export function claimNextSlot(): Promise<boolean> {
     bucket: WYR_NEXT_BUCKET,
     max: WYR_NEXT_MAX,
     windowSeconds: WYR_WINDOW_SECONDS,
+  });
+}
+
+/** `onFailure` tells a limiter that could not answer apart from a full limit. */
+export function claimPageSlot(onFailure?: () => void): Promise<boolean> {
+  return claimRateLimitSlot({
+    bucket: WYR_PAGE_BUCKET,
+    max: WYR_PAGE_MAX,
+    windowSeconds: WYR_WINDOW_SECONDS,
+    onFailure,
   });
 }
 

@@ -315,9 +315,10 @@ export function LeaderboardPanel({
               </p>
             ) : (
               <ol>
-                {(view?.rows ?? []).map((row) => (
+                {(view?.rows ?? []).map((row, index) => (
                   <li
-                    key={row.rank}
+                    // Tied rows share a rank, so the place on the page is the key.
+                    key={index}
                     className={`flex items-start gap-3 border-b border-line-soft px-2 py-2 ${
                       row.isYou ? "ss-row-mine" : ""
                     }`}

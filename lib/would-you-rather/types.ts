@@ -203,6 +203,8 @@ export type WyrErrorCode =
   | "guest_limit_reached"
   | "suspended"
   | "rate_limited"
+  /** The login service could not say who is asking, so nobody is played as a guest. */
+  | "session_unchecked"
   | "not_found"
   | "bad_request"
   | "pool_empty"

@@ -4,6 +4,7 @@ import { verifyCronRequest } from "@/lib/cron-auth";
 import { recordCronRun } from "@/lib/cron-runs";
 import { loadWouldYouRatherSettings } from "@/lib/would-you-rather/settings";
 import { ingestClosedPolls, postScheduledPoll } from "@/lib/would-you-rather/discord";
+import { scheduledTopUp } from "@/lib/would-you-rather/pool";
 import { describeSchedule, easternSlot } from "@/lib/would-you-rather/schedule";
 import { describeRouting } from "@/lib/would-you-rather/routing";
 
@@ -16,9 +17,8 @@ export const maxDuration = 120;
  *
  * The Would You Rather Discord poll, both halves of it.
  *
- * THE JOB TICKS HOURLY. THE ADMIN PANEL DECIDES WHAT HAPPENS.
- *   Twenty three or so ticks a day do nothing but read one settings row and
- *   return. Whether a tick actually posts is decided by the hours an admin
+ * THE JOB TICKS HOURLY. THE ADMIN PANEL DECIDES WHAT POSTS.
+ *   Most ticks a day do little but read one settings row and return. Whether a tick actually posts is decided by the hours an admin
  *   chose at /admin/would-you-rather, in America/New_York, so "three times a
  *   day at 8am, 3pm and 8pm" is a default rather than a hard-coded schedule and
  *   "once a day at 6pm" is a setting rather than a redeploy.
@@ -33,6 +33,11 @@ export const maxDuration = 120;
  *   the site's tally and has to keep working while it does, or a Discord outage
  *   during one morning would strand every poll that closed that week. So the
  *   post outcome is recorded and ingestion runs regardless.
+ *
+ * THE POOL TOP-UP COMES LAST.
+ *   A few ticks a day also add trades to the game's pool. It runs after posting
+ *   and ingesting, and starts no pass once the job has used its time, so it
+ *   cannot delay either of them.
  *
  * ONE POST PER SCHEDULED HOUR, ROUTED BY THE TRADE.
  *   Each league type can be pointed at its own webhook. The tick picks ONE
@@ -53,11 +58,13 @@ export async function GET(req: Request) {
   try {
     const result = await recordCronRun(admin, "would-you-rather-discord", async () => {
       const now = new Date();
+      const startedAt = now.getTime();
       const settings = await loadWouldYouRatherSettings(admin);
       const slot = easternSlot(now);
 
       const post = await postScheduledPoll(admin, settings, now);
       const ingest = await ingestClosedPolls(admin, settings, now);
+      const pool = await scheduledTopUp(admin, settings, now, startedAt);
 
       return {
         easternHour: slot.key,
@@ -66,16 +73,18 @@ export async function GET(req: Request) {
         discordEnabled: settings.discord.enabled,
         post,
         ingest,
+        pool,
         // What the job recorder emails about.
         failedSteps: [
           ...(post.status === "error" ? [`post: ${post.reason}`] : []),
           ...(post.status === "posted" && post.warning ? [`post: ${post.warning}`] : []),
           ...ingest.failures.map((f) => `ingest: ${f}`),
+          ...(pool?.failed ? [`pool: ${pool.note || "top-up failed"}`] : []),
         ],
-        // A tick that neither posted nor ingested is the normal case, and
+        // A tick that did not post, ingest or add to the pool is the normal case, and
         // saying so plainly is what stops the admin panel's run log from
         // reading like a string of failures.
-        quiet: post.status === "skipped" && ingest.ingested === 0,
+        quiet: post.status === "skipped" && ingest.ingested === 0 && !pool?.inserted,
       };
     });
     return NextResponse.json(result);

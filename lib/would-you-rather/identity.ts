@@ -40,6 +40,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
+import { checkSession } from "@/lib/auth/session-check";
 import { resolveRateLimitActorKey } from "@/lib/rate-limit-actor";
 
 type Client = SupabaseClient<Database>;
@@ -58,7 +59,17 @@ export const WYR_GUEST_COOKIE_OPTIONS = {
 const uuidSchema = z.string().uuid();
 
 export type WyrVoter =
-  | { kind: "user"; userId: string; guestId: null }
+  | {
+      kind: "user";
+      userId: string;
+      guestId: null;
+      /**
+       * The guest id this browser still carries, if any. Read only to leave the
+       * trades it was used to vote on out of the draw. It is not proof of who
+       * cast those votes, so they are never shown as this reader's own.
+       */
+      cookieGuestId?: string | null;
+    }
   | { kind: "guest"; userId: null; guestId: string };
 
 export interface ResolvedVoter {
@@ -88,18 +99,31 @@ function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-/** Session first, then the guest cookie, then a freshly minted guest id. */
-export async function resolveVoter(req: Request): Promise<ResolvedVoter> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (user) {
-    return { voter: { kind: "user", userId: user.id, guestId: null }, mintedGuestId: null };
+/** A guest id off the cookie, or null when it is absent or not one of ours. */
+function validGuestId(raw: string | null): string | null {
+  return raw && uuidSchema.safeParse(raw).success ? raw : null;
+}
+
+/**
+ * Session first, then the guest cookie, then a freshly minted guest id. The
+ * voter is null when the login service could not answer: a signed-in reader's
+ * vote must never be saved to a guest id because of a hiccup.
+ */
+export async function resolveVoter(
+  req: Request,
+): Promise<ResolvedVoter | { voter: null; mintedGuestId: null }> {
+  const session = await checkSession(await createClient());
+  if (session.state === "unchecked") return { voter: null, mintedGuestId: null };
+
+  const existing = validGuestId(readCookie(req, WYR_GUEST_COOKIE));
+  if (session.state === "user") {
+    return {
+      voter: { kind: "user", userId: session.userId, guestId: null, cookieGuestId: existing },
+      mintedGuestId: null,
+    };
   }
 
-  const existing = readCookie(req, WYR_GUEST_COOKIE);
-  if (existing && uuidSchema.safeParse(existing).success) {
+  if (existing) {
     return { voter: { kind: "guest", userId: null, guestId: existing }, mintedGuestId: null };
   }
 
@@ -116,20 +140,26 @@ export async function resolveVoter(req: Request): Promise<ResolvedVoter> {
  * than the page thought it was rendering for. A visitor with no cookie yet is
  * simply a guest with no votes on record; the first vote route call mints and
  * sets the cookie.
+ *
+ * "unchecked" means the login service could not answer, as in resolveVoter.
  */
-export async function readVoter(): Promise<WyrVoter | null> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (user) return { kind: "user", userId: user.id, guestId: null };
+export async function readVoter(): Promise<WyrVoter | "unchecked" | null> {
+  const session = await checkSession(await createClient());
+  if (session.state === "unchecked") return "unchecked";
 
-  const store = await cookies();
-  const existing = store.get(WYR_GUEST_COOKIE)?.value ?? null;
-  if (existing && uuidSchema.safeParse(existing).success) {
-    return { kind: "guest", userId: null, guestId: existing };
+  const existing = validGuestId((await cookies()).get(WYR_GUEST_COOKIE)?.value ?? null);
+  if (session.state === "user") {
+    return { kind: "user", userId: session.userId, guestId: null, cookieGuestId: existing };
   }
-  return null;
+  return existing ? { kind: "guest", userId: null, guestId: existing } : null;
+}
+
+/** Every id whose votes keep a trade out of this voter's draw. */
+export function votedTradeKeys(voter: WyrVoter | null): { userId: string | null; guestId: string | null } {
+  if (!voter) return { userId: null, guestId: null };
+  return voter.kind === "user"
+    ? { userId: voter.userId, guestId: voter.cookieGuestId ?? null }
+    : { userId: null, guestId: voter.guestId };
 }
 
 /**

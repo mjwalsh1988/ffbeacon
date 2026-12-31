@@ -156,22 +156,29 @@ function pickRandom<T>(items: T[]): T | null {
  * not a correctness boundary. The unique indexes on the votes table are what
  * actually stop a second vote, so a voter past the cap can at worst be offered a
  * trade they have already seen, and the vote route then tells them so.
+ *
+ * A signed-in reader whose browser still carries a guest id passes both, so a
+ * trade voted on before signing in is not drawn again.
  */
 export async function loadVotedTradeIds(
   admin: Client,
   voter: { userId: string | null; guestId: string | null },
 ): Promise<Set<string>> {
-  if (!voter.userId && !voter.guestId) return new Set();
-  let query = admin
-    .from("would_you_rather_votes")
-    .select("trade_id")
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  query = voter.userId
-    ? query.eq("user_id", voter.userId)
-    : query.eq("guest_id", voter.guestId as string);
-  const { data } = await query;
-  return new Set((data ?? []).map((r) => r.trade_id));
+  const votedAs = async (column: "user_id" | "guest_id", id: string | null): Promise<string[]> => {
+    if (!id) return [];
+    const { data } = await admin
+      .from("would_you_rather_votes")
+      .select("trade_id")
+      .eq(column, id)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    return (data ?? []).map((r) => r.trade_id);
+  };
+  const [asUser, asGuest] = await Promise.all([
+    votedAs("user_id", voter.userId),
+    votedAs("guest_id", voter.guestId),
+  ]);
+  return new Set([...asUser, ...asGuest]);
 }
 
 /**

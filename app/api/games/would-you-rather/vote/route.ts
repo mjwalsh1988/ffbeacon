@@ -75,6 +75,12 @@ export async function POST(req: Request) {
   }
 
   const { voter, mintedGuestId } = await resolveVoter(req);
+  if (!voter) {
+    return privateJson(
+      { ok: false, error: "session_unchecked", guestVotesRemaining: null },
+      errorStatus("session_unchecked"),
+    );
+  }
 
   const respond = (body: unknown, status: number) => {
     const res = privateJson(body, status);

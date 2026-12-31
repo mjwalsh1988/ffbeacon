@@ -11,7 +11,8 @@
  *
  * Cache keys: the daily board keys on the REQUESTED date, so yesterday's
  * request never serves today's rows; all_time and streak key on today so
- * they roll at midnight. The exclusion set is read outside the cache and
+ * they roll at midnight. Tied rows on all_time and streak share a rank, as the
+ * your-rank strip does; daily is ranked on finish time too, so it has no ties. The exclusion set is read outside the cache and
  * passed as an argument, which puts it in the key and makes a hide take
  * effect within the TTL. Raw user ids never leave this module.
  */
@@ -21,6 +22,7 @@ import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { resolveUserIdentities, scoutFallbackLabel, type ResolvedUserIdentity } from "@/lib/user-identity";
+import { sharedRanks } from "@/lib/leaderboard-ranks";
 import { dailyRank, inList, loadExclusionSet } from "./rank";
 import type { LongShotSettings } from "./types";
 
@@ -67,7 +69,7 @@ export interface RawBoardRow {
 
 /** Pure: the cache key parts for a board request. */
 export function boardCacheKey(board: Board, requestedDate: string, today: string): string[] {
-  return ["long-shot-leaderboard", board, board === "daily" ? requestedDate : today];
+  return ["long-shot-leaderboard-v2", board, board === "daily" ? requestedDate : today];
 }
 
 interface Excludable {
@@ -129,6 +131,43 @@ export async function queryBoardRows(
   );
 }
 
+/** 1 + the count of visible rows with a strictly better headline figure. Not for daily. */
+async function rankOfFigure(
+  admin: Client,
+  board: "all_time" | "streak",
+  figure: number,
+  excluded: readonly string[],
+): Promise<number> {
+  const { count, error } = await applyExclusion(
+    admin
+      .from("long_shot_user_stats")
+      .select("user_id", { count: "exact", head: true })
+      .eq("hidden_from_leaderboards", false)
+      .gt(board === "all_time" ? "total_points" : "current_streak", figure),
+    excluded,
+  );
+  if (error) throw new Error(`rank count failed: ${error.message}`);
+  return (count ?? 0) + 1;
+}
+
+/**
+ * One board page with its ranks, read together so they are cached together: a
+ * cached page paired with a fresh count could disagree.
+ */
+export async function queryBoardPage(
+  admin: Client,
+  board: Board,
+  page: number,
+  date: string,
+  excluded: readonly string[],
+): Promise<{ raw: RawBoardRow[]; ranks: number[] }> {
+  const raw = await queryBoardRows(admin, board, page, date, excluded);
+  const offset = (page - 1) * PAGE_SIZE;
+  if (board === "daily" || raw.length === 0) return { raw, ranks: raw.map((_, i) => offset + i + 1) };
+  const firstRank = page === 1 ? 1 : await rankOfFigure(admin, board, raw[0].figure, excluded);
+  return { raw, ranks: sharedRanks(raw.map((r) => r.figure), offset, firstRank) };
+}
+
 async function countBoardRows(admin: Client, board: Board, date: string, excluded: readonly string[]): Promise<number> {
   const base =
     board === "daily"
@@ -161,15 +200,14 @@ export async function cachedResolveIdentities(admin: Client, ids: string[]): Pro
 /** Pure: raw rows to public rows. Raw user ids never appear in the output. */
 export function mapRows(
   raw: readonly RawBoardRow[],
-  page: number,
+  ranks: readonly number[],
   meId: string | null,
   identities: ReadonlyMap<string, ResolvedUserIdentity>,
 ): BoardRow[] {
-  const offset = (page - 1) * PAGE_SIZE;
   return raw.map((r, i) => {
     const identity = identities.get(r.user_id) ?? { displayName: scoutFallbackLabel(r.user_id), avatarUrl: null };
     return {
-      rank: offset + i + 1,
+      rank: ranks[i],
       name: identity.displayName,
       avatarUrl: identity.avatarUrl,
       isYou: meId !== null && r.user_id === meId,
@@ -209,21 +247,11 @@ async function yourRow(
   if (!data) return null;
   const figure = board === "all_time" ? data.total_points : data.current_streak;
   if (figure <= 0 && board === "streak") return null;
-  const col = board === "all_time" ? "total_points" : "current_streak";
-  const { count, error: cErr } = await applyExclusion(
-    admin
-      .from("long_shot_user_stats")
-      .select("user_id", { count: "exact", head: true })
-      .eq("hidden_from_leaderboards", false)
-      .gt(col, figure),
-    excluded,
-  );
-  if (cErr) throw new Error(`your rank count failed: ${cErr.message}`);
   return {
     user_id: meId,
     figure,
     secondary: board === "all_time" ? data.days_played : data.best_streak,
-    rank: (count ?? 0) + 1,
+    rank: await rankOfFigure(admin, board, figure, excluded),
   };
 }
 
@@ -238,11 +266,11 @@ export async function loadLeaderboardView(
 ): Promise<LeaderboardView> {
   const excluded = await loadExclusionSet(admin, settings);
   const cachedBoard = unstable_cache(
-    (p: number, ex: string[]) => queryBoardRows(admin, board, p, requestedDate, ex),
+    (p: number, ex: string[]) => queryBoardPage(admin, board, p, requestedDate, ex),
     boardCacheKey(board, requestedDate, today),
     { revalidate: CACHE_TTL_SECONDS },
   );
-  const raw = await cachedBoard(page, excluded);
+  const { raw, ranks } = await cachedBoard(page, excluded);
   const ids = raw.map((r) => r.user_id);
   if (meId) ids.push(meId);
   const [identities, mine, total] = await Promise.all([
@@ -250,8 +278,8 @@ export async function loadLeaderboardView(
     meId ? yourRow(admin, board, requestedDate, meId, excluded) : Promise.resolve(null),
     countBoardRows(admin, board, requestedDate, excluded),
   ]);
-  const rows = mapRows(raw, page, meId, identities);
-  const yourRank = mine ? { ...mapRows([mine], 1, meId, identities)[0], rank: mine.rank } : null;
+  const rows = mapRows(raw, ranks, meId, identities);
+  const yourRank = mine ? mapRows([mine], [mine.rank], meId, identities)[0] : null;
   return {
     board,
     page,

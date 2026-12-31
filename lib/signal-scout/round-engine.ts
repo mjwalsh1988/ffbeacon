@@ -6,18 +6,15 @@
  * to touch signal_scout_rounds / signal_scout_round_clues /
  * signal_scout_guesses / signal_scout_user_stats / signal_scout_daily_scores.
  *
- * CONSISTENCY MODEL: supabase-js has no multi-statement transactions, and
- * Phase 1 deliberately shipped no completion RPC (see signal-scout-plan.md
- * part 3 section 19), so this engine uses status-guarded writes as its
+ * CONSISTENCY MODEL: supabase-js has no multi-statement transactions, so a
+ * hint purchase and a wrong guess use status-guarded writes as their
  * idempotency anchor, matching the existing codebase pattern of sequential
- * service-role writes (lib/league-pulse.ts). Every round mutation is a
- * single UPDATE on signal_scout_rounds guarded by
+ * service-role writes (lib/league-pulse.ts). Each is a single UPDATE on signal_scout_rounds guarded by
  * .eq("id", round.id).eq("status", "active").eq("score_available", priorScore)
  * with .select().maybeSingle() to detect whether the guard matched:
  *
  *   - The round-row update is written FIRST, before any secondary write
- *     (a clue reveal, a signal_scout_guesses insert, or a stats/streak
- *     upsert). If the guard misses (status changed or score changed under
+ *     (a clue reveal or a signal_scout_guesses insert). If the guard misses (status changed or score changed under
  *     us), the function returns "round_not_active" immediately and performs
  *     no secondary write. This is a deliberate simplification of the plan's
  *     "return round_not_active (or re-reading and retrying once)" allowance:
@@ -28,18 +25,16 @@
  *     both read the same priorScore, but only the first UPDATE's
  *     score_available=priorScore guard can match; the second necessarily
  *     misses (the first already advanced score_available) and is rejected
- *     as round_not_active before it ever inserts a guess row or touches
- *     stats. This is also why hint reveals and guess inserts happen AFTER
+ *     as round_not_active before it ever inserts a guess row. This is also why hint reveals and guess inserts happen AFTER
  *     the round-row update succeeds, not before.
- *   - A crash between the round-row update and its secondary write is an
- *     accepted, narrow inconsistency: the round's score/status is always
- *     left correct (never double-awarded, never double-completed, never
- *     resurrected), but a hint purchase could leave a paid-for clue
- *     unrevealed, or a completed round could be missing its
- *     signal_scout_guesses row, or stats/daily-score aggregates could sit
- *     one round behind. This mirrors the plan's own "stats one round
- *     behind" tolerance and is judged an acceptable trade against the cost
- *     of building real transactions on top of supabase-js.
+ *   - ENDING a round is one database call, complete_signal_scout_round
+ *     (migration 0447): the round, its last guess, the player's totals and
+ *     streaks and the day's score are saved together or not at all, so a
+ *     finished round can never be missing its points.
+ *   - A crash between the two writes of a hint purchase or of a wrong guess
+ *     that does not end the round is still an accepted, narrow inconsistency:
+ *     the round's score and status are always left correct, but a paid-for
+ *     clue could stay closed or a Bad Read could be missing from the list.
  *
  * GUEST DAILY CAP BOUNDARY: startRound does NOT claim the guest daily round
  * cap. The atomic try_start_signal_scout_guest_round RPC claim is the
@@ -78,10 +73,9 @@ import {
   type SignalTierKey,
 } from "./scoring";
 import {
-  applyRoundOutcomeToStreaks,
   currentEasternGameDate,
+  displayedDailyStreak,
   type RoundOutcome,
-  type StreakState,
 } from "./streaks";
 import { loadSignalScoutSettings, validateSignalScoutSettings } from "./settings";
 import { DEFAULT_SIGNAL_SCOUT_SETTINGS } from "./default-settings";
@@ -209,38 +203,48 @@ async function guardedActiveUpdate(supabase: Client, round: RoundRow, patch: Rou
   return data ?? null;
 }
 
-/** The guarded anchor write for a round completion (won/solved_late/failed/skipped). */
-async function completeRoundTransition(
+/**
+ * Ends a round (won/solved_late/failed/skipped) in one transaction: the round
+ * row, the last guess, and for a signed-in player the totals, streaks and day's
+ * score. Guarded on the same fields as guardedActiveUpdate; returns null when
+ * the guard misses, with nothing written. Throws when any write fails, also
+ * with nothing written, so the player can try again.
+ *
+ * The day credited is the ET day the round ENDED on. round.game_date is the day
+ * it STARTED on and only keys the guest daily cap.
+ */
+async function completeRound(
   supabase: Client,
   round: RoundRow,
   patch: {
-    status: "won" | "solved_late" | "failed" | "skipped";
+    status: RoundOutcome;
     scoreAwarded: number;
     scoreAvailable: number;
     wrongGuessCount: number;
     burnedOutAt: string | null;
+    /** Null for a skip. */
+    guess: { playerId: string; number: number } | null;
   },
 ): Promise<RoundRow | null> {
-  const { data, error } = await supabase
-    .from("signal_scout_rounds")
-    .update({
-      status: patch.status,
-      score_awarded: patch.scoreAwarded,
-      score_available: patch.scoreAvailable,
-      wrong_guess_count: patch.wrongGuessCount,
-      burned_out_at: patch.burnedOutAt,
-      completed_at: nowIso(),
+  // Untyped: the function arrives with migration 0447, ahead of regenerated types.
+  const { data, error } = await (supabase as unknown as SupabaseClient)
+    .rpc("complete_signal_scout_round", {
+      p_round_id: round.id,
+      p_expected_score: round.score_available,
+      p_expected_wrong_guesses: round.wrong_guess_count,
+      p_expected_hints: round.hints_used,
+      p_status: patch.status,
+      p_score_awarded: patch.scoreAwarded,
+      p_score_available: patch.scoreAvailable,
+      p_wrong_guess_count: patch.wrongGuessCount,
+      p_burned_out_at: patch.burnedOutAt,
+      p_guessed_player_id: patch.guess?.playerId ?? null,
+      p_guess_number: patch.guess?.number ?? null,
+      p_game_date: currentEasternGameDate(),
     })
-    .eq("id", round.id)
-    .eq("status", "active")
-    .eq("score_available", round.score_available)
-    // Same counter guard as guardedActiveUpdate, for the same reason.
-    .eq("wrong_guess_count", round.wrong_guess_count)
-    .eq("hints_used", round.hints_used)
-    .select()
     .maybeSingle();
   if (error) throw error;
-  return data ?? null;
+  return (data as RoundRow | null) ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -646,7 +650,7 @@ async function loadBadReads(supabase: Client, roundId: string): Promise<BadRead[
  * streaks, plan section 6) and for a logged-in user with no
  * signal_scout_user_stats row yet (their first round). Shared by both DTO
  * builders so the query and shaping logic live in exactly one place:
- * buildCompletedDto always runs AFTER applyStatsAndStreaks in every call
+ * buildCompletedDto always runs AFTER completeRound in every call
  * path (submitGuess, skipRound), so the values read here are the freshly
  * updated post-completion streaks; for a still-active round they are simply
  * the current pre-round values, which is the correct thing to show as
@@ -656,7 +660,7 @@ async function loadStreaksForRound(supabase: Client, round: RoundRow): Promise<S
   if (!round.user_id) return undefined;
   const { data: statsRow, error } = await supabase
     .from("signal_scout_user_stats")
-    .select("current_signal_streak, best_signal_streak, current_daily_streak, best_daily_streak")
+    .select("current_signal_streak, best_signal_streak, current_daily_streak, best_daily_streak, last_played_date")
     .eq("user_id", round.user_id)
     .maybeSingle();
   if (error) throw error;
@@ -664,7 +668,7 @@ async function loadStreaksForRound(supabase: Client, round: RoundRow): Promise<S
   return {
     currentSignalStreak: statsRow.current_signal_streak,
     bestSignalStreak: statsRow.best_signal_streak,
-    currentDailyStreak: statsRow.current_daily_streak,
+    currentDailyStreak: displayedDailyStreak(statsRow),
     bestDailyStreak: statsRow.best_daily_streak,
   };
 }
@@ -719,105 +723,6 @@ async function buildCompletedDto(supabase: Client, round: RoundRow, clueRows: Cl
 }
 
 // ---------------------------------------------------------------------------
-// Stats and streaks persistence
-// ---------------------------------------------------------------------------
-
-/**
- * Applies a completed round's outcome to signal_scout_user_stats and
- * signal_scout_daily_scores. Guests skip entirely: no persisted streaks or
- * stats. `round` must be the POST-transition row (the value returned from
- * completeRoundTransition), since hints_used/wrong_guess_count/burned_out_at
- * are read from it for the counter increments.
- *
- * DATE NOTE: round.game_date is the ET calendar day the round STARTED on; it
- * is frozen at startRound and correctly keys the guest daily-round-cap
- * lookup and is left untouched here. Streaks and daily-score credit, by
- * contrast, must reflect the day the round was COMPLETED (a round started
- * at 11:58 PM ET and finished at 12:02 AM ET the next day should credit the
- * new day, not the old one), so this function computes its own
- * completionDate rather than reusing round.game_date.
- */
-async function applyStatsAndStreaks(
-  supabase: Client,
-  identity: RoundIdentity,
-  round: RoundRow,
-  outcome: RoundOutcome,
-  scoreAwarded: number,
-): Promise<void> {
-  if (identity.kind !== "user") return;
-  const userId = identity.userId;
-  const now = nowIso();
-  const completionDate = currentEasternGameDate();
-
-  const { data: existingStats, error: statsError } = await supabase
-    .from("signal_scout_user_stats")
-    .select("*")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (statsError) throw statsError;
-
-  const currentStreakState: StreakState = existingStats
-    ? {
-        currentSignalStreak: existingStats.current_signal_streak,
-        bestSignalStreak: existingStats.best_signal_streak,
-        currentDailyStreak: existingStats.current_daily_streak,
-        bestDailyStreak: existingStats.best_daily_streak,
-        lastPlayedDate: existingStats.last_played_date,
-      }
-    : { currentSignalStreak: 0, bestSignalStreak: 0, currentDailyStreak: 0, bestDailyStreak: 0, lastPlayedDate: null };
-
-  const nextStreaks = applyRoundOutcomeToStreaks({ outcome, gameDate: completionDate, current: currentStreakState });
-  const wasBurned = round.burned_out_at !== null;
-
-  const statsPayload: Database["public"]["Tables"]["signal_scout_user_stats"]["Insert"] = {
-    user_id: userId,
-    rounds_played: (existingStats?.rounds_played ?? 0) + 1,
-    rounds_won: (existingStats?.rounds_won ?? 0) + (outcome === "won" ? 1 : 0),
-    rounds_solved_late: (existingStats?.rounds_solved_late ?? 0) + (outcome === "solved_late" ? 1 : 0),
-    rounds_failed: (existingStats?.rounds_failed ?? 0) + (outcome === "failed" ? 1 : 0),
-    rounds_skipped: (existingStats?.rounds_skipped ?? 0) + (outcome === "skipped" ? 1 : 0),
-    rounds_burned: (existingStats?.rounds_burned ?? 0) + (wasBurned ? 1 : 0),
-    total_hints: (existingStats?.total_hints ?? 0) + round.hints_used,
-    total_wrong_guesses: (existingStats?.total_wrong_guesses ?? 0) + round.wrong_guess_count,
-    total_points: (existingStats?.total_points ?? 0) + scoreAwarded,
-    current_signal_streak: nextStreaks.currentSignalStreak,
-    best_signal_streak: nextStreaks.bestSignalStreak,
-    current_daily_streak: nextStreaks.currentDailyStreak,
-    best_daily_streak: nextStreaks.bestDailyStreak,
-    last_played_date: nextStreaks.lastPlayedDate,
-    // Set only on first insert; an existing row keeps its original value.
-    first_played_at: existingStats?.first_played_at ?? now,
-    updated_at: now,
-  };
-  const { error: upsertStatsError } = await supabase
-    .from("signal_scout_user_stats")
-    .upsert(statsPayload, { onConflict: "user_id" });
-  if (upsertStatsError) throw upsertStatsError;
-
-  const { data: existingDaily, error: dailyError } = await supabase
-    .from("signal_scout_daily_scores")
-    .select("*")
-    .eq("user_id", userId)
-    .eq("game_date", completionDate)
-    .maybeSingle();
-  if (dailyError) throw dailyError;
-
-  const dailyPayload: Database["public"]["Tables"]["signal_scout_daily_scores"]["Insert"] = {
-    user_id: userId,
-    game_date: completionDate,
-    points: (existingDaily?.points ?? 0) + scoreAwarded,
-    rounds: (existingDaily?.rounds ?? 0) + 1,
-    wins: (existingDaily?.wins ?? 0) + (outcome === "won" ? 1 : 0),
-    // Set only on the first round of the day; an existing row keeps its original value.
-    first_play_at: existingDaily?.first_play_at ?? now,
-  };
-  const { error: upsertDailyError } = await supabase
-    .from("signal_scout_daily_scores")
-    .upsert(dailyPayload, { onConflict: "user_id,game_date" });
-  if (upsertDailyError) throw upsertDailyError;
-}
-
-// ---------------------------------------------------------------------------
 // startRound
 // ---------------------------------------------------------------------------
 
@@ -825,6 +730,15 @@ export type StartRoundResult =
   | { ok: true; round: ActiveRoundDto }
   | { ok: false; code: "game_disabled" | "pool_empty" }
   | { ok: false; code: "active_round_exists"; existingRoundId: string };
+
+/**
+ * Takes back a round whose clues could not be saved, so the player is not left
+ * in a round with nothing to read. Its clue rows, if any landed, go with it.
+ */
+async function deleteUnstartedRound(supabase: Client, roundId: string): Promise<void> {
+  const { error } = await supabase.from("signal_scout_rounds").delete().eq("id", roundId);
+  if (error) console.error("[signal-scout] could not delete a round with no clues", roundId, error);
+}
 
 export async function startRound(
   supabase: Client,
@@ -904,7 +818,10 @@ export async function startRound(
 
   if (clueRowsToInsert.length > 0) {
     const { error: clueInsertError } = await supabase.from("signal_scout_round_clues").insert(clueRowsToInsert);
-    if (clueInsertError) throw clueInsertError;
+    if (clueInsertError) {
+      await deleteUnstartedRound(supabase, insertedRound.id);
+      throw clueInsertError;
+    }
   }
 
   const dto = await buildActiveDto(supabase, insertedRound, clueRowsToInsert as unknown as ClueRow[], []);
@@ -1105,16 +1022,15 @@ export async function submitGuess(
     const burnedOutAt = wrongResult.burned && !round.burned_out_at ? nowIso() : round.burned_out_at;
 
     if (wrongResult.failed) {
-      const updated = await completeRoundTransition(supabase, round, {
+      const updated = await completeRound(supabase, round, {
         status: "failed",
         scoreAwarded: 0,
         scoreAvailable: wrongResult.newScore,
         wrongGuessCount: wrongResult.newWrongGuessCount,
         burnedOutAt,
+        guess: { playerId: guessedPlayerId, number: guessNumber },
       });
       if (!updated) return { ok: false, code: "round_not_active" };
-      await insertGuess(supabase, roundId, guessedPlayerId, false, guessNumber);
-      await applyStatsAndStreaks(supabase, identity, updated, "failed", 0);
       const clueRows = await fetchRoundClues(supabase, roundId);
       return { ok: true, round: await buildCompletedDto(supabase, updated, clueRows) };
     }
@@ -1131,16 +1047,15 @@ export async function submitGuess(
   }
 
   const correctResult = resolveCorrectGuess(round.score_available);
-  const updated = await completeRoundTransition(supabase, round, {
+  const updated = await completeRound(supabase, round, {
     status: correctResult.outcome,
     scoreAwarded: correctResult.scoreAwarded,
     scoreAvailable: round.score_available,
     wrongGuessCount: round.wrong_guess_count,
     burnedOutAt: round.burned_out_at,
+    guess: { playerId: guessedPlayerId, number: guessNumber },
   });
   if (!updated) return { ok: false, code: "round_not_active" };
-  await insertGuess(supabase, roundId, guessedPlayerId, true, guessNumber);
-  await applyStatsAndStreaks(supabase, identity, updated, correctResult.outcome, correctResult.scoreAwarded);
   const clueRows = await fetchRoundClues(supabase, roundId);
   return { ok: true, round: await buildCompletedDto(supabase, updated, clueRows) };
 }
@@ -1156,16 +1071,16 @@ export async function skipRound(supabase: Client, identity: RoundIdentity, round
   if (!round) return { ok: false, code: "not_found" };
   if (round.status !== "active") return { ok: false, code: "round_not_active" };
 
-  const updated = await completeRoundTransition(supabase, round, {
+  const updated = await completeRound(supabase, round, {
     status: "skipped",
     scoreAwarded: 0,
     scoreAvailable: round.score_available,
     wrongGuessCount: round.wrong_guess_count,
     burnedOutAt: round.burned_out_at,
+    guess: null,
   });
   if (!updated) return { ok: false, code: "round_not_active" };
 
-  await applyStatsAndStreaks(supabase, identity, updated, "skipped", 0);
   const clueRows = await fetchRoundClues(supabase, roundId);
   return { ok: true, round: await buildCompletedDto(supabase, updated, clueRows) };
 }

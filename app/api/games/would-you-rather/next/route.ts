@@ -12,6 +12,7 @@ import {
   guestVotesUsed,
   resolveActorKey,
   resolveVoter,
+  votedTradeKeys,
   WYR_GUEST_COOKIE,
   WYR_GUEST_COOKIE_OPTIONS,
 } from "@/lib/would-you-rather/identity";
@@ -64,6 +65,12 @@ export async function GET(req: Request) {
   }
 
   const { voter, mintedGuestId } = await resolveVoter(req);
+  if (!voter) {
+    return privateJson(
+      { ok: false, error: "session_unchecked", guestVotesRemaining: null },
+      errorStatus("session_unchecked"),
+    );
+  }
 
   const respond = (body: unknown, status: number) => {
     const res = privateJson(body, status);
@@ -102,10 +109,7 @@ export async function GET(req: Request) {
       await growPool(admin, settings, { respectCooldown: true });
     }
 
-    const voted = await loadVotedTradeIds(admin, {
-      userId: voter.kind === "user" ? voter.userId : null,
-      guestId: voter.kind === "guest" ? voter.guestId : null,
-    });
+    const voted = await loadVotedTradeIds(admin, votedTradeKeys(voter));
 
     for (let attempt = 0; attempt < BUILD_ATTEMPTS; attempt += 1) {
       const tradeId = await selectTradeId(admin, voted);

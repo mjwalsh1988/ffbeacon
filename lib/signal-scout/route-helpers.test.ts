@@ -17,6 +17,7 @@ import {
   clientIp,
   hashGuestIp,
   resolveRoundIdentity,
+  sessionUncheckedResponse,
   identityKeyFor,
   engineErrorStatus,
   claimAction,
@@ -117,6 +118,19 @@ describe("hashGuestIp", () => {
 });
 
 describe("resolveRoundIdentity", () => {
+  it("never falls back to a guest when the login service does not answer", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    getUserMock.mockResolvedValue({
+      data: { user: null },
+      error: { name: "AuthRetryableFetchError", status: 503, message: "down" },
+    });
+    expect(await resolveRoundIdentity(req({ cookie: `${SCOUT_GUEST_COOKIE}=${VALID_GUEST_ID}` }))).toEqual({
+      identity: null,
+      mintedGuestId: null,
+    });
+    expect(sessionUncheckedResponse().status).toBe(503);
+  });
+
   it("resolves a logged-in user first, ignoring any guest cookie", async () => {
     getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } } });
     const { identity, mintedGuestId } = await resolveRoundIdentity(
@@ -131,7 +145,7 @@ describe("resolveRoundIdentity", () => {
       req({ cookie: `${SCOUT_GUEST_COOKIE}=${VALID_GUEST_ID}` }),
     );
     expect(identity).toMatchObject({ kind: "guest", guestId: VALID_GUEST_ID });
-    if (identity.kind === "guest") {
+    if (identity?.kind === "guest") {
       expect(identity.ipHash).toBeTruthy();
     }
     expect(mintedGuestId).toBeNull();

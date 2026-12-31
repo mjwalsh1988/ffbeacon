@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { userAgent } from "next/server";
+import { after, userAgent } from "next/server";
 import {
   BarChart3,
   Newspaper,
@@ -23,6 +23,7 @@ import {
   guestVotesRemaining,
   guestVotesUsed,
   readVoter,
+  votedTradeKeys,
 } from "@/lib/would-you-rather/identity";
 import {
   loadRound,
@@ -31,6 +32,7 @@ import {
   selectTradeId,
 } from "@/lib/would-you-rather/round";
 import { countActivePool, growPool, POOL_LOW_WATER_MARK } from "@/lib/would-you-rather/pool";
+import { claimPageSlot } from "@/lib/would-you-rather/route-helpers";
 import { loadVoteTotal } from "@/lib/would-you-rather/vote-total";
 import type { WyrErrorCode, WyrRound } from "@/lib/would-you-rather/types";
 import { WouldYouRatherClient } from "./would-you-rather-client";
@@ -82,14 +84,19 @@ export default async function WouldYouRatherPage() {
   const admin = createAdminClient();
   const settings = await loadWouldYouRatherSettings(admin);
 
-  const voter = await readVoter();
-  const isAuthenticated = voter?.kind === "user";
+  const read = await readVoter();
+  const unchecked = read === "unchecked";
+  const voter = read === "unchecked" ? null : read;
+  // An unchecked reader has a session the login service could not confirm, so
+  // they are not offered guest play or a guest's allowance.
+  const isAuthenticated = unchecked || voter?.kind === "user";
 
   let initialRound: WyrRound | null = null;
   let initialError: WyrErrorCode | null = null;
   let used = 0;
   let remaining: number | null = null;
   let poolSize = 0;
+  let limiterFailed = false;
   // Started now so it runs beside the round load.
   const voteTotal = loadVoteTotal(admin);
 
@@ -98,6 +105,8 @@ export default async function WouldYouRatherPage() {
   } else if ((await readerAccess()).state === "suspended") {
     // No round is built or served, and no guest stands in for the account.
     initialError = "suspended";
+  } else if (unchecked) {
+    initialError = "session_unchecked";
   } else if (!isAuthenticated && !settings.guest_play_enabled) {
     initialError = "guest_play_disabled";
   } else {
@@ -111,22 +120,32 @@ export default async function WouldYouRatherPage() {
 
     if (remaining === 0) {
       initialError = "guest_limit_reached";
+    } else if (
+      !(await claimPageSlot(() => {
+        limiterFailed = true;
+      }))
+    ) {
+      // The work below is what the next button is limited for. The client shows
+      // a button that loads the trade. A limiter that failed is not a reader who
+      // was too quick.
+      initialError = limiterFailed ? "server_error" : "rate_limited";
     } else {
-      // Top the pool up inline when it has run thin. One pass is bounded work
-      // (one sample window, one league's grading) and it means the game is
-      // playable on a fresh install without a separate job having run first.
+      // respectCooldown: a render must never be the thing that repeatedly pays
+      // for a pool that has nothing left to find.
+      const topUp = () => growPool(admin, settings, { respectCooldown: true });
       poolSize = await countActivePool(admin);
-      if (poolSize < POOL_LOW_WATER_MARK) {
-        // respectCooldown: a render must never be the thing that repeatedly pays
-        // for a pool that has nothing left to find.
-        await growPool(admin, settings, { respectCooldown: true });
+      if (poolSize === 0) {
+        // Inline only when there is nothing at all to show, so the game is
+        // playable on a fresh install without a separate job having run first.
+        await topUp();
         poolSize = await countActivePool(admin);
+      } else if (poolSize < POOL_LOW_WATER_MARK) {
+        after(async () => {
+          await topUp();
+        });
       }
 
-      const voted = await loadVotedTradeIds(admin, {
-        userId: voter?.kind === "user" ? voter.userId : null,
-        guestId: voter?.kind === "guest" ? voter.guestId : null,
-      });
+      const voted = await loadVotedTradeIds(admin, votedTradeKeys(voter));
 
       for (let attempt = 0; attempt < BUILD_ATTEMPTS && !initialRound; attempt += 1) {
         const tradeId = await selectTradeId(admin, voted);

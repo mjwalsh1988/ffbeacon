@@ -6,6 +6,7 @@ import {
   requireFfBeaconHeader,
   privateJson,
   resolveRoundIdentity,
+  sessionUncheckedResponse,
   identityKeyFor,
   claimAction,
   claimGuestAddressSlot,
@@ -83,6 +84,7 @@ export async function GET(req: Request) {
     // hash instead. Guests that already carry a cookie (mintedGuestId === null)
     // keep their per-cookie key, so two guests behind one NAT do not collide.
     const { identity, mintedGuestId } = await resolveRoundIdentity(req);
+    if (!identity) return sessionUncheckedResponse();
     const claimKey =
       identity.kind === "guest" && mintedGuestId !== null
         ? `ip:${identity.ipHash}`

@@ -1,6 +1,7 @@
 import { readerAccess } from "@/lib/account-tracking/reader-access";
 import type { Metadata } from "next";
 import { pageShareMetadata } from "@/lib/page-og";
+import { checkSession } from "@/lib/auth/session-check";
 import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
 import { cookies, headers } from "next/headers";
 import { Radar, Zap, Target, type LucideIcon } from "lucide-react";
@@ -26,7 +27,8 @@ import {
   hashGuestIp,
   clientIp,
 } from "@/lib/signal-scout/route-helpers";
-import { currentEasternGameDate } from "@/lib/signal-scout/streaks";
+import { currentEasternGameDate, displayedDailyStreak } from "@/lib/signal-scout/streaks";
+import { SessionUncheckedPanel } from "./session-unchecked-panel";
 import { SignalScoutClient, type MyScoutStats } from "./signal-scout-client";
 import { HowItWorks } from "./how-it-works";
 import { WrittenSections } from "./written-sections";
@@ -37,7 +39,7 @@ import { SuspendedGamePanel } from "@/components/suspended-game-panel";
 
 const META_TITLE = "Signal Scout: Guess the Hidden NFL Player";
 const META_DESCRIPTION =
-  "A new hidden player every day. Clues cost points, and buying too many burns your signal out. How few clues do you need? Free, with streaks.";
+  "A new hidden player every round. Clues cost points, and buying too many burns your signal out. How few clues do you need? Free, with streaks.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/games/signal-scout" },
@@ -75,14 +77,14 @@ export default async function SignalScoutPage() {
   const admin = createAdminClient();
   const settings = await loadSignalScoutSettings(admin);
 
-  const supabase = await createClient();
-  const {
-    data: { user: sessionUser },
-  } = await supabase.auth.getUser();
+  const session = await checkSession(await createClient());
+  // The login service could not answer. No round is shown: a signed-in player
+  // would be playing as a guest.
+  const unchecked = session.state === "unchecked";
   // A suspended account is read as signed out: no account data. It gets no
   // round either, not even one an old guest cookie names.
   const suspended = (await readerAccess()).state === "suspended";
-  const user = suspended ? null : sessionUser;
+  const user = !suspended && session.state === "user" ? { id: session.userId } : null;
   const isAuthenticated = Boolean(user);
 
   // Guest identity resolution mirrors resolveRoundIdentity in
@@ -96,7 +98,7 @@ export default async function SignalScoutPage() {
 
   if (user) {
     identity = { kind: "user", userId: user.id };
-  } else if (!suspended) {
+  } else if (!suspended && !unchecked) {
     const cookieStore = await cookies();
     const cookieGuestId = cookieStore.get(SCOUT_GUEST_COOKIE)?.value ?? null;
     ipHash = hashGuestIp(
@@ -128,7 +130,7 @@ export default async function SignalScoutPage() {
     const { data: statsRow } = await admin
       .from("signal_scout_user_stats")
       .select(
-        "current_signal_streak, best_signal_streak, current_daily_streak, best_daily_streak, total_points, rounds_played, rounds_won, rounds_solved_late, rounds_failed, rounds_skipped",
+        "current_signal_streak, best_signal_streak, current_daily_streak, best_daily_streak, last_played_date, total_points, rounds_played, rounds_won, rounds_solved_late, rounds_failed, rounds_skipped",
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -136,7 +138,7 @@ export default async function SignalScoutPage() {
       initialStreaks = {
         currentSignalStreak: statsRow.current_signal_streak,
         bestSignalStreak: statsRow.best_signal_streak,
-        currentDailyStreak: statsRow.current_daily_streak,
+        currentDailyStreak: displayedDailyStreak(statsRow),
         bestDailyStreak: statsRow.best_daily_streak,
       };
       myStats = {
@@ -153,7 +155,7 @@ export default async function SignalScoutPage() {
   }
 
   let guestRoundsRemaining: number | null = null;
-  if (!user && !suspended) {
+  if (!user && !suspended && !unchecked) {
     const gameDate = currentEasternGameDate();
     const keys: string[] = [];
     if (guestId) keys.push(`guest:${guestId}`);
@@ -236,6 +238,11 @@ export default async function SignalScoutPage() {
         <>
           <Masthead />
           <SuspendedGamePanel />
+        </>
+      ) : unchecked && settings.game_enabled ? (
+        <>
+          <Masthead />
+          <SessionUncheckedPanel />
         </>
       ) : settings.game_enabled ? (
         <SignalScoutClient

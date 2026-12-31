@@ -4,6 +4,7 @@ import {
   requireFfBeaconHeader,
   privateJson,
   resolveRoundIdentity,
+  sessionUncheckedResponse,
   engineErrorStatus,
   uuidSchema,
 } from "@/lib/signal-scout/route-helpers";
@@ -51,6 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   try {
     const { identity } = await resolveRoundIdentity(req);
+    if (!identity) return sessionUncheckedResponse();
     const admin = createAdminClient();
     const result = await skipRound(admin, identity, parsedId.data);
     if (!result.ok) {
