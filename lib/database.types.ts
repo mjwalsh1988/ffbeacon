@@ -179,6 +179,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      account_suspension_log: {
+        Row: {
+          action: string;
+          admin_user_id: string | null;
+          created_at: string;
+          id: string;
+          reason: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          admin_user_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason?: string | null;
+          user_id: string;
+        };
+        Update: {
+          action?: string;
+          admin_user_id?: string | null;
+          created_at?: string;
+          id?: string;
+          reason?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       article_players: {
         Row: {
           article_id: string;
@@ -1110,6 +1138,7 @@ export type Database = {
           id: string;
           period_end: string;
           period_start: string;
+          pre_backfill_payload: Json | null;
           relay_count: number;
           relay_ids: string[];
           research_log: NonNullable<Json>;
@@ -1134,6 +1163,7 @@ export type Database = {
           id?: string;
           period_end: string;
           period_start: string;
+          pre_backfill_payload?: Json | null;
           relay_count?: number;
           relay_ids?: string[];
           research_log?: NonNullable<Json>;
@@ -1157,6 +1187,7 @@ export type Database = {
           id?: string;
           period_end?: string;
           period_start?: string;
+          pre_backfill_payload?: Json | null;
           relay_count?: number;
           relay_ids?: string[];
           research_log?: NonNullable<Json>;
@@ -10259,6 +10290,46 @@ export type Database = {
         };
         Returns: undefined;
       };
+      complete_signal_scout_round: {
+        Args: {
+          p_burned_out_at: string;
+          p_expected_hints: number;
+          p_expected_score: number;
+          p_expected_wrong_guesses: number;
+          p_game_date: string;
+          p_guess_number: number;
+          p_guessed_player_id: string;
+          p_round_id: string;
+          p_score_available: number;
+          p_score_awarded: number;
+          p_status: string;
+          p_wrong_guess_count: number;
+        };
+        Returns: {
+          burned_out_at: string | null;
+          completed_at: string | null;
+          game_date: string;
+          guest_id: string | null;
+          hints_used: number;
+          id: string;
+          ip_hash: string | null;
+          score_available: number;
+          score_awarded: number;
+          settings_snapshot: NonNullable<Json>;
+          started_at: string;
+          status: string;
+          target_player_id: string;
+          tier_purchases: NonNullable<Json>;
+          user_id: string | null;
+          wrong_guess_count: number;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "signal_scout_rounds";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_ranking_board: {
         Args: {
           p_format_config_id: string;
@@ -10486,6 +10557,10 @@ export type Database = {
           sleeper_player_id: string;
         }[];
       };
+      move_source: {
+        Args: { move_up: boolean; target_slug: string };
+        Returns: undefined;
+      };
       order_customer_identities: {
         Args: { p_user_ids: string[] };
         Returns: {
@@ -10535,6 +10610,10 @@ export type Database = {
         Args: { p_actor_key: string };
         Returns: undefined;
       };
+      release_league_sync_claim: {
+        Args: { p_actor_key: string; p_claimed_at: string };
+        Returns: undefined;
+      };
       release_league_sync_lease: {
         Args: { p_holder: string };
         Returns: undefined;
@@ -10579,6 +10658,15 @@ export type Database = {
           email: string;
           user_id: string;
         }[];
+      };
+      set_account_suspension: {
+        Args: {
+          p_admin_id: string;
+          p_reason: string;
+          p_suspend: boolean;
+          p_user_id: string;
+        };
+        Returns: boolean;
       };
       set_default_source: { Args: { target_slug: string }; Returns: undefined };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
@@ -10753,12 +10841,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10780,12 +10868,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10804,12 +10893,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10828,12 +10918,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10846,11 +10937,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

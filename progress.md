@@ -21822,3 +21822,18 @@ AUDIT-L1-BROWSER | completed | Low wave 1 browser check and its fixes (2026-12-3
      | verified: gate rerun after the fixes: typecheck, lint, 1,444 test files
      | and 18,456 tests, build, all pass. The fixes were not rechecked in a
      | browser and have no Opus review. Committed, not pushed.
+AUDIT-L1-MIGRATIONS | completed | Low wave 1 migrations applied to the live database (2026-12-30)
+     | Applied before the code push, in this order: 0447, 0442, 0443, 0449,
+     | 0450, 0439, 0446, 0451, 0452, 0453. None skipped, none failed. 0449
+     | moved 3 kept drafts from articles to brief_editions (3 before, 0 after).
+     | 0439 had no duplicate open orders. 0452 indexes built concurrently
+     | between 02:00 and 05:00 UTC, both valid. 0453 dropped three indexes.
+     | files: lib/database.types.ts (regenerated), audit/HANDOFF.md
+     | verified: function and column grants, policies in pg_policies, a
+     | rolled-back role test on account_suspension_log, index validity, tsc
+     | clean, no new security advisor finding. The full gate was not rerun.
+     | Not committed when written, not pushed.
+AUDIT-L1-PUSH | completed | Low wave 1 pushed to main (2026-12-30)
+     | All ten wave 1 migrations applied first (AUDIT-L1-MIGRATIONS), types
+     | regenerated, tsc clean, then main pushed. Dashboard steps and the live
+     | check follow the deploy and are recorded in audit/HANDOFF.md.

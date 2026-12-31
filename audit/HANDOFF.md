@@ -2352,8 +2352,8 @@ LOW WAVE 1 DONE, 2026-12-30. NEWEST. START HERE.
 All 29 wave 1 batches (136 issues) are built, each reviewed by an Opus reviewer, the
 approved findings fixed by a fresh builder (two units had a second review: L-WF02-1 and
 L1-DATA-04-05). Gate on the final tree: typecheck pass, lint pass, 1,443 test files and
-18,454 tests passed with 1 todo, build pass. Committed by area on main, NOT PUSHED. No
-migration applied, no dashboard changed. Reports: audit/fix/reports/build-*, review-* and
+18,454 tests passed with 1 todo, build pass. Committed by area on main. UPDATE: all ten
+migrations were applied and main was pushed on 2026-12-30 (see the sections at the end). Reports: audit/fix/reports/build-*, review-* and
 review2-* for each unit id listed in the wave plan above, and browser-L1.md. One entry per
 unit in progress.md (AUDIT-L1-*). STOPPED for the owner to review before wave 2.
 
@@ -2420,3 +2420,34 @@ audit/fix/reports/browser-L1.md. 10 of 12 items passed; the 2 fails and 3 access
 notes were fixed in one more commit and the gate rerun (1,444 files, 18,456 tests, build).
 Those five fixes were not rechecked in a browser and have no Opus review: recheck the home
 headline on a first visit, a player page at 360 px, and the donate dialog on a phone.
+
+WAVE 1 MIGRATIONS APPLIED, 2026-12-30
+
+- 0449 count taken BEFORE applying: 3 articles carry metadata.pre_backfill_payload, and all 3
+  have a brief_editions row to receive the copy.
+- Applied to the live project 02:55 to 02:57 UTC on 2026-12-31 (evening of 2026-12-30
+  Eastern), BEFORE the code push. All 10 applied, none skipped, none failed. The names in
+  the live migration list have no number prefix.
+- 0447 applied. complete_signal_scout_round: execute for service_role only.
+- 0442 applied. RLS on, one service_role policy. In a rolled-back test anon and
+  authenticated were refused on read and delete; service_role worked. Backfill added 0 rows.
+  set_account_suspension: execute for service_role only.
+- 0443 applied. try_claim_league_sync and release_league_sync_claim: execute for
+  service_role only. The old release_league_sync stays until a later migration drops it.
+- 0449 applied. After: 0 articles carry the key, 3 editions hold a copy with a draft. 3 moved.
+- 0450 applied. move_source: execute for service_role only. Not called yet: press the source
+  up and down buttons once each after the deploy.
+- 0439 applied. The duplicate query returned no rows first. Both unique indexes valid.
+- 0446 applied. anon, authenticated and public hold no table grant; authenticated reads 18
+  columns and not hidden_reason, hidden_at or hidden_by; service_role keeps all.
+- 0451 applied. Index valid.
+- 0452 applied. Both indexes built CONCURRENTLY by hand first, indisvalid true for both,
+  then the file.
+- 0453 applied at the first attempt, no lock timeout. The three indexes are gone.
+- lib/database.types.ts regenerated, npx tsc --noEmit clean. Not committed when written.
+- Security advisor: nothing about the new objects.
+
+WAVE 1 PUSHED, 2026-12-30 (evening, Eastern). All ten migrations applied first, types
+regenerated, main pushed. Still to do after the deploy: the Stripe, Supabase Auth and Google
+Analytics dashboard steps and the live check listed under RELEASE STEPS FOR WAVE 1 above.
+Results are appended below when done.
