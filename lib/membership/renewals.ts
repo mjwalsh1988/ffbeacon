@@ -10,10 +10,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/database.types";
 import {
   createOrderResult,
-  emailCustomer,
   markPaidIfWon,
-  recordRefund,
 } from "@/lib/commerce/orders";
+import { recordEarlierRefund } from "@/lib/commerce/earlier-refund";
 import { loadAllProducts, snapshotProduct } from "@/lib/commerce/products";
 import { manualMethodWords } from "@/lib/commerce/manual-methods";
 import { loadCommerceSettings, type CommerceSettings } from "@/lib/commerce/settings";
@@ -618,62 +617,6 @@ async function stillRuns(stripeId: string): Promise<boolean> {
   return !read.ok || statusOf(read.data.status) !== "canceled";
 }
 
-/** What Stripe has already given back of a payment, and when it last did. */
-async function refundedAtStripe(
-  paymentIntentId: string,
-): Promise<{ cents: number; atIso: string } | null> {
-  const list = await stripeRequest<{
-    data?: Array<{ amount?: number; status?: string | null; created?: number }>;
-  }>(`/refunds?payment_intent=${encodeURIComponent(paymentIntentId)}&limit=100`, {
-    method: "GET",
-  });
-  if (!list.ok) throw new Error("Stripe could not list the refunds of a renewal.");
-  const refunds = (list.data.data ?? []).filter(
-    (r) => r.status !== "failed" && r.status !== "canceled",
-  );
-  const cents = refunds.reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  if (cents <= 0) return null;
-  const last = Math.max(...refunds.map((r) => r.created ?? 0));
-  return { cents, atIso: last > 0 ? iso(last) : new Date().toISOString() };
-}
-
-/**
- * Record a refund made before the renewal was recorded. Its own event found no
- * order and is not sent again. Read after the payment is recorded: a refund made
- * from then on finds the order. Null when there is nothing new.
- */
-async function recordEarlierRefund(
-  admin: Client,
-  invoiceId: string,
-): Promise<{ full: boolean; email: () => Promise<void> } | null> {
-  const order = await orderForInvoice(admin, invoiceId);
-  if (!order?.stripe_payment_intent_id || order.payment_status !== "paid") return null;
-  const refunded = await refundedAtStripe(order.stripe_payment_intent_id);
-  if (!refunded) return null;
-  const result = await recordRefund(admin, order, {
-    deltaCents: Math.min(refunded.cents, order.amount_cents) - order.refunded_cents,
-    note: null,
-    refundedAtIso: refunded.atIso,
-    actor: "system",
-    visibleToCustomer: true,
-  });
-  if (!result.applied) {
-    if (result.error) throw new Error(result.error);
-    return null;
-  }
-  return {
-    full: result.full,
-    email: async () => {
-      const fresh = (await orderForInvoice(admin, invoiceId)) ?? order;
-      await emailCustomer(admin, fresh, "E8", {
-        refundDeltaCents: result.deltaCents,
-        refundTotalCents: result.totalCents,
-        refundedAtIso: refunded.atIso,
-      });
-    },
-  };
-}
-
 async function handleInvoicePaid(
   admin: Client,
   event: RenewalEvent,
@@ -717,7 +660,8 @@ async function handleInvoicePaid(
   // From here the payment is recorded, and only this call has its emails.
   let refundUnread = false;
   try {
-    const refund = await recordEarlierRefund(admin, invoiceId);
+    // Read after the payment is recorded: a refund made from then on finds the order.
+    const refund = await recordEarlierRefund(admin, await orderForInvoice(admin, invoiceId));
     if (refund) {
       const receipt = followUp;
       followUp = async () => {
@@ -951,11 +895,16 @@ async function handleDeleted(
     .eq("id", row.id);
   if (error) throw new Error(error.message);
 
-  // We asked for this end and may not have heard the answer, so an invoice Stripe
-  // had already drafted is still waiting. One with no reason of ours is left alone:
-  // monthly's last short month before a season is still collected.
-  if (row.status !== "canceled" && row.cancel_reason && !(await stopInvoices(sub.id as string))) {
-    await reportOpenInvoice(admin, row, row.cancel_reason as CancelReason);
+  // An invoice Stripe had already drafted can still be waiting. With no reason on the
+  // row it is stopped too: a cancel that got no answer has had its reason taken back
+  // (endSubscription). Only monthly that ran to its season is left alone, because its
+  // last short month is still collected.
+  if (
+    row.status !== "canceled" &&
+    (row.cancel_reason || !reachedSeason) &&
+    !(await stopInvoices(sub.id as string))
+  ) {
+    await reportOpenInvoice(admin, row, reason as CancelReason);
   }
 
   const earlier = await admin

@@ -13,13 +13,14 @@ import "server-only";
  *      whose last fulfillment failed.
  *   3. Bring a renewal whose date has passed in line with Stripe: record a payment
  *      whose event never arrived, or a decline or an ending.
- *   4. End a declined renewal whose grace days have run out. After step 3, so one
- *      that was paid is not ended.
+ *   4. End a declined renewal whose grace days have run out. After step 3, and Stripe
+ *      is asked once more, so one that was paid is not ended.
  *   5. Try again to cancel a renewal Stripe could not cancel.
  *   6. Finish taking back a refunded membership.
  *   7. Set up the renewal of a season pass that waited for monthly to stop.
  *   8. Email an included review code whose own email never went out.
- *   9. Try the declined card and membership ended emails that failed again.
+ *   9. Try the declined card and membership ended emails that failed again, and the
+ *      ones that confirm a change the member made (change-emails.ts).
  *  10. The same for the email that a renewal stopped for a chargeback is back on
  *      (hold-emails.ts).
  *  11. Email the admin again about an alert whose email did not go out
@@ -60,15 +61,23 @@ import {
   UNRECOGNIZED_KIND,
   unrecognizedRenewalNotice,
 } from "./admin-alerts";
+import { resendChangeEmail } from "./change-emails";
 import { accountsWithHolds, settleChargebackHolds } from "./chargeback-hold";
 import { hasOpenChargeback, readCardBlock } from "./open-chargebacks";
 import type { MembershipSettings } from "./default-settings";
-import { insertMembershipEvent } from "./events";
+import {
+  cardRefused,
+  insertMembershipEvent,
+  KEPT_ON_KINDS,
+  keptOnAt,
+  keptOnSince,
+  LOST_CHARGEBACK,
+} from "./events";
 import { resendHoldEmail, unsentHoldEmails } from "./hold-emails";
 import { fulfillMembershipOrder } from "./fulfill";
 import { issuePerkCodeForOrder } from "./perk-codes";
 import { revokePeriodForOrder } from "./grants";
-import { unsentMembershipEmails } from "./notify";
+import { isChangeTemplate, unsentMembershipEmails } from "./notify";
 import { accessOutline, coverageEnd, effectiveEnd } from "./periods";
 import { resendMissedPerkCodeEmails } from "./perk-email";
 import { perkProductSlug } from "./perks";
@@ -139,7 +148,7 @@ export type MembershipMaintenanceResult = {
   fulfilled: number;
   /** Review code emails tried again. */
   codeEmails: number;
-  /** Declined card and membership ended emails tried again. */
+  /** Declined card, membership ended and changed renewal emails tried again. */
   memberEmails: number;
   expiryReminders: number;
   renewalReminders: number;
@@ -976,14 +985,20 @@ const deletedEvent = (stripeId: string): RenewalEvent => ({
   data: { object: { id: stripeId, metadata: OURS } },
 });
 
-/** Send again a declined card or membership ended email that never went out. */
+/** Send again a member's email that never went out, if it is still true. */
 async function retryMemberEmails(run: Run, count: () => void): Promise<void> {
   const { admin, now } = run;
   const cap = MAINTENANCE_CAPS.memberEmails;
   const unsent = await unsentMembershipEmails(admin, now);
-  for (const { key, template, subscriptionId } of rotated(unsent, cap, now).slice(0, cap)) {
+  for (const email of rotated(unsent, cap, now).slice(0, cap)) {
     if (run.outOfTime()) return;
+    const { key, template, subscriptionId } = email;
     await run.attempt(key, async () => {
+      if (isChangeTemplate(template)) {
+        if (await resendChangeEmail(admin, { ...email, template }, now)) count();
+        return;
+      }
+      if (!subscriptionId) return;
       const { data, error } = await admin
         .from("membership_subscriptions")
         .select("*")
@@ -1251,6 +1266,7 @@ async function endGrace(
   run: Run,
   settings: MembershipSettings,
   count: () => void,
+  countPaid: () => void,
 ): Promise<void> {
   const { admin, now } = run;
   const late = await readAll((from, to) =>
@@ -1287,6 +1303,22 @@ async function endGrace(
       );
       if (!end || now < end) return;
       tried += 1;
+      if (row.stripe_subscription_id) {
+        // The card may have been charged since, with its event still to come. A read
+        // that fails throws, and the renewal waits for the next hour.
+        const invoices = await cycleInvoices(row.stripe_subscription_id);
+        const found = await recordPaidInvoices(admin, row, invoices);
+        for (let i = 0; i < found; i += 1) countPaid();
+        if (found > 0) return;
+        // The webhook may have recorded that payment since this list was read.
+        const latest = await admin
+          .from("membership_subscriptions")
+          .select("status")
+          .eq("id", row.id)
+          .maybeSingle();
+        if (latest.error) throw new Error(latest.error.message);
+        if (latest.data?.status !== "past_due") return;
+      }
       if (!(await cancelSubscriptionNow(admin, row, "payment_failed"))) {
         throw new Error("The renewal could not be canceled after its grace days.");
       }
@@ -1305,11 +1337,21 @@ async function endGrace(
 
 interface FailedCancel {
   at: number;
+  /**
+   * When the stop was asked for. The same as `at`, except for a lost chargeback's that
+   * a later run repeated: that is the day of the chargeback.
+   */
+  askedAt: number;
   reason: CancelReason;
+  /**
+   * The member's own stop, or a lost chargeback's. Turning the renewal back on later,
+   * or paying it with a card added later, takes it back. A refund's or an upgrade's is owed whatever came after.
+   */
+  undoable: boolean;
 }
 
-/** The latest failed cancel of each subscription, oldest first. */
-async function failedCancels(admin: Client): Promise<Map<string, FailedCancel>> {
+/** The failed cancels of each subscription, oldest first. */
+async function failedCancels(admin: Client): Promise<Map<string, FailedCancel[]>> {
   const events = await readAll((from, to) =>
     admin
       .from("membership_events")
@@ -1340,21 +1382,31 @@ async function failedCancels(admin: Client): Promise<Map<string, FailedCancel>> 
     for (const s of started.data ?? []) if (s.origin_order_id) byOrder.set(s.origin_order_id, s.id);
   }
 
-  const failed = new Map<string, FailedCancel>();
+  const failed = new Map<string, FailedCancel[]>();
   for (const event of events) {
     const id = event.subscription_id ?? (event.order_id ? byOrder.get(event.order_id) : null);
     if (!id) continue;
-    const stored = (event.data as { reason?: unknown } | null)?.reason;
+    const {
+      reason: stored,
+      cause,
+      chargebackAt,
+    } = (event.data ?? {}) as { reason?: unknown; cause?: unknown; chargebackAt?: unknown };
     // Events from before the reason was stored were all written by a refund.
     const reason = CANCEL_REASONS.find((r) => r === stored) ?? "refund";
-    failed.set(id, { at: Date.parse(event.created_at), reason });
+    const undoable = reason === "customer" || cause === LOST_CHARGEBACK;
+    const at = Date.parse(event.created_at);
+    const lostAt = typeof chargebackAt === "string" ? Date.parse(chargebackAt) : NaN;
+    const askedAt = cause === LOST_CHARGEBACK && Number.isFinite(lostAt) ? lostAt : at;
+    failed.set(id, [...(failed.get(id) ?? []), { at, askedAt, reason, undoable }]);
   }
   return failed;
 }
 
 /**
  * A live renewal with a failed cancel is canceled again. So is a canceled one
- * whose failure came after it: something of it is still running at Stripe.
+ * whose failure came after it: something of it is still running at Stripe. A live one
+ * the member or the admin has kept on since (KEPT_ON_KINDS) is left on, when all that
+ * failed was a stop that doing so takes back.
  */
 async function retryCancels(run: Run, count: () => void): Promise<void> {
   const { admin, now } = run;
@@ -1371,24 +1423,38 @@ async function retryCancels(run: Run, count: () => void): Promise<void> {
       .order("created_at")
       .order("id");
     if (error) throw new Error(error.message);
-    const done = await readAll((a, b) =>
+    const later = await readAll((a, b) =>
       admin
         .from("membership_events")
-        .select("subscription_id, created_at")
-        .eq("kind", "subscription_canceled")
+        .select("subscription_id, kind, created_at, data")
+        .in("kind", ["subscription_canceled", ...KEPT_ON_KINDS])
         .in("subscription_id", page)
         .order("created_at")
         .order("id")
         .range(a, b),
     );
-    const doneAt = new Map(done.map((e) => [e.subscription_id, Date.parse(e.created_at)]));
+    const doneAt = new Map<string | null, number>();
+    const keptAt = new Map<string | null, number>();
+    const paidUp = new Set((data ?? []).filter((r) => r.status === "active").map((r) => r.id));
+    for (const e of later) {
+      if (cardRefused(e) && !paidUp.has(e.subscription_id ?? "")) continue;
+      const done = e.kind === "subscription_canceled";
+      const latest = done ? doneAt : keptAt;
+      const at = done ? Date.parse(e.created_at) : keptOnAt(e);
+      latest.set(e.subscription_id, Math.max(at, latest.get(e.subscription_id) ?? -Infinity));
+    }
 
     // Back in the rotated order, which the read does not keep.
     const rows = ((data ?? []) as SubscriptionRow[])
       .filter(ofThisMode)
       .sort((a, b) => page.indexOf(a.id) - page.indexOf(b.id));
     for (const row of rows) {
-      const { at, reason } = failed.get(row.id) as FailedCancel;
+      const kept = keptAt.get(row.id) ?? -Infinity;
+      const owed = (failed.get(row.id) ?? [])
+        .filter((f) => row.status === "canceled" || !f.undoable || f.askedAt >= kept)
+        .at(-1);
+      if (!owed) continue;
+      const { at, reason } = owed;
       if (row.status === "canceled" && (doneAt.get(row.id) ?? -Infinity) >= at) continue;
       if (tried >= MAINTENANCE_CAPS.cancelRetries || run.outOfTime()) return;
       tried += 1;
@@ -1544,7 +1610,7 @@ async function refundsLeft(
       .eq("is_active", true),
     admin
       .from("membership_subscriptions")
-      .select("origin_order_id")
+      .select("id, origin_order_id")
       .in("origin_order_id", ids)
       .in("status", LIVE),
     admin
@@ -1558,7 +1624,7 @@ async function refundsLeft(
     readAll((from, to) =>
       admin
         .from("membership_events")
-        .select("order_id, kind")
+        .select("order_id, kind, data, created_at")
         .in("order_id", ids)
         .in("kind", ["revoke_failed", REVOKE_COMPLETED, "subscription_cancel_failed"])
         .order("created_at")
@@ -1572,24 +1638,39 @@ async function refundsLeft(
 
   const failed = new Set<string>();
   const cancelFailed = new Set<string>();
-  for (const { order_id, kind } of events) {
+  const refundedAt = new Map(orders.map((o) => [o.id, Date.parse(o.refunded_at ?? "")]));
+  for (const { order_id, kind, data, created_at } of events) {
     if (!order_id) continue;
     if (kind === "revoke_failed") failed.add(order_id);
     else if (kind === REVOKE_COMPLETED) failed.delete(order_id);
-    else cancelFailed.add(order_id);
+    else {
+      const { reason, cause } = (data ?? {}) as { reason?: unknown; cause?: unknown };
+      // The retry drops the member's own stop once they keep the renewal on, and a lost
+      // chargeback's too. One from before this refund is not the refund's own.
+      const earlier =
+        cause === LOST_CHARGEBACK &&
+        Date.parse(created_at) < (refundedAt.get(order_id) ?? -Infinity);
+      if (reason !== "customer" && !earlier) cancelFailed.add(order_id);
+    }
   }
   const given = new Set([
     ...(periods.data ?? []).map((p) => p.order_id),
     ...(codes.data ?? []).map((c) => c.source_order_id),
   ]);
-  const startedLive = new Set((started.data ?? []).map((s) => s.origin_order_id));
+  const startedLive = new Map((started.data ?? []).map((s) => [s.origin_order_id, s.id]));
   const linkedLive = new Set((linked.data ?? []).map((s) => s.id));
   const stillOn = new Set<string>();
-  for (const { id, subscription_id } of orders) {
-    const renews =
-      startedLive.has(id) || (subscription_id !== null && linkedLive.has(subscription_id));
+  for (const { id, subscription_id, refund_note, refunded_at } of orders) {
+    const renewal =
+      startedLive.get(id) ??
+      (subscription_id !== null && linkedLive.has(subscription_id) ? subscription_id : null);
     // The cancel retry already has a renewal whose cancel failed.
-    if (given.has(id) || (renews && !cancelFailed.has(id))) stillOn.add(id);
+    let renews = renewal !== null && !cancelFailed.has(id);
+    // Turned back on after the chargeback was lost, so it is meant to run.
+    if (renews && renewal && refund_note === CHARGEBACK_NOTE && refunded_at) {
+      renews = !(await keptOnSince(admin, renewal, refunded_at));
+    }
+    if (given.has(id) || renews) stillOn.add(id);
   }
   return { stillOn, failed };
 }
@@ -1774,7 +1855,7 @@ export async function runMembershipMaintenance(
     findMissedRenewals(run, await settings(), count("renewalsFound"), count("renewalsCorrected")),
   );
   await step("grace end", async (run) =>
-    endGrace(run, await settings(), count("graceEnded")),
+    endGrace(run, await settings(), count("graceEnded"), count("renewalsFound")),
   );
   await step("cancel retry", (run) => retryCancels(run, count("cancelsRetried")));
   await step("refunds", (run) => finishRefunds(run, count("refundsFinished")));

@@ -795,11 +795,15 @@ describe("a cancel of ours whose answer was lost", () => {
     ).toHaveLength(1);
   });
 
-  it("leaves a draft alone when the end was not ours", async () => {
-    seed();
+  it.each([
+    ["with no reason left on the row", {}, 1],
+    ["before the season it was set to stop for", { metadata: { cancel_at: seconds(NEXT_SEASON) } }, 1],
+    ["at the season it was set to stop for", { metadata: { cancel_at: seconds(PAID_AT) } }, 0],
+  ])("holds or leaves the draft of a renewal that ended %s", async (_when, over, held) => {
+    seed(over);
     const writes = draft(true);
     await deleted();
-    expect(writes).toEqual([]);
+    expect(writes).toHaveLength(held);
   });
 });
 

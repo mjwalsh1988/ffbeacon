@@ -7,7 +7,8 @@
  * occasion can both pass the first read, so each looks again after claiming and
  * the earliest claim sends. A failed attempt gives the occasion back, and so does a
  * claim whose run died before it finished. The hourly run tries the declined card
- * and membership ended emails again (unsentMembershipEmails).
+ * and membership ended emails again, and the ones that confirm a member's own change
+ * (unsentMembershipEmails).
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -22,8 +23,20 @@ import type { BuiltEmail } from "@/lib/email/order-emails";
 type Client = SupabaseClient<Database>;
 type EmailStatus = "sending" | "sent" | "failed" | "skipped";
 
-/** The two the hourly run builds and sends again. */
-type RetriedTemplate = "payment_failed" | "membership_ended";
+/** The emails that confirm a change the member made (change-emails.ts). */
+export const CHANGE_TEMPLATES = [
+  "renewal_canceled",
+  "renewal_resumed",
+  "plan_change",
+  "plan_kept",
+] as const;
+export type ChangeTemplate = (typeof CHANGE_TEMPLATES)[number];
+
+/** The ones the hourly run builds and sends again. */
+type RetriedTemplate = "payment_failed" | "membership_ended" | ChangeTemplate;
+
+export const isChangeTemplate = (template: string | undefined): template is ChangeTemplate =>
+  (CHANGE_TEMPLATES as readonly (string | undefined)[]).includes(template);
 
 export interface MembershipEmailArgs {
   userId: string;
@@ -153,19 +166,23 @@ export async function sendMembershipEmail(
 export interface UnsentEmail {
   key: string;
   template: RetriedTemplate;
-  subscriptionId: string;
+  userId: string;
+  /** Null only for a season pass renewal stopped with no other renewal running. */
+  subscriptionId: string | null;
+  /** ISO instant of the first attempt. */
+  firstAt: string;
 }
 
 /** The emails whose every attempt so far failed or was cut off, oldest first. */
 export async function unsentMembershipEmails(admin: Client, now: Date): Promise<UnsentEmail[]> {
   const ago = (ms: number) => now.getTime() - ms;
-  const found = new Map<string, UnsentEmail & { firstAt: number; settled: boolean }>();
+  const found = new Map<string, UnsentEmail & { settled: boolean }>();
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await admin
       .from("membership_events")
-      .select("id, subscription_id, data, created_at")
+      .select("id, user_id, subscription_id, data, created_at")
       .eq("kind", "email_sent")
-      .in("data->>template", ["payment_failed", "membership_ended"])
+      .in("data->>template", ["payment_failed", "membership_ended", ...CHANGE_TEMPLATES])
       // Twice as far back, so a retry is not taken for the first attempt.
       .gte("created_at", new Date(ago(2 * RETRY_DAYS * DAY_MS)).toISOString())
       .order("created_at")
@@ -174,13 +191,18 @@ export async function unsentMembershipEmails(admin: Client, now: Date): Promise<
     if (error) throw new Error(error.message);
     for (const row of data ?? []) {
       const { key, status, template } = (row.data ?? {}) as Record<string, string | undefined>;
-      if (!key || !row.subscription_id) continue;
+      if (!key) continue;
+      if (isChangeTemplate(template)) {
+        // One written before each change had its own key cannot be told from the next.
+        if (!row.user_id || !key.startsWith(`${template}:`)) continue;
+      } else if (!row.subscription_id) continue;
       const at = Date.parse(row.created_at);
       const email = found.get(key) ?? {
         key,
         template: template as UnsentEmail["template"],
+        userId: row.user_id as string,
         subscriptionId: row.subscription_id,
-        firstAt: at,
+        firstAt: row.created_at,
         settled: false,
       };
       const cutOff = status === "sending" && at < ago(RETRY_CLAIM_AFTER_MS);
@@ -190,8 +212,8 @@ export async function unsentMembershipEmails(admin: Client, now: Date): Promise<
     if ((data?.length ?? 0) < PAGE) break;
   }
   return [...found.values()]
-    .filter((email) => !email.settled && email.firstAt > ago(RETRY_DAYS * DAY_MS))
-    .map(({ key, template, subscriptionId }) => ({ key, template, subscriptionId }));
+    .filter((email) => !email.settled && Date.parse(email.firstAt) > ago(RETRY_DAYS * DAY_MS))
+    .map(({ settled: _settled, ...email }) => email);
 }
 
 /** A renewal the admin has to look at in Stripe. Never throws. True when it was sent. */

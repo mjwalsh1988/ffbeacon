@@ -33,7 +33,13 @@ import {
   type SubscriptionInvoice,
 } from "@/lib/stripe/client";
 import type { MembershipSettings } from "./default-settings";
-import { insertMembershipEvent, recordMembershipEvent } from "./events";
+import {
+  insertMembershipEvent,
+  keptOnSince,
+  LOST_CHARGEBACK,
+  PAID_WITH_NEW_CARD,
+  recordMembershipEvent,
+} from "./events";
 import { firstChargeTooFar } from "./first-charge";
 import {
   readCardBlock,
@@ -338,19 +344,30 @@ type EndResult = "ended" | "refused" | "unconfirmed";
 /** "unknown": unconfirmed, and Stripe could not be read to find out. */
 type DeleteResult = EndResult | "unknown";
 
-/** `livemode` is the row's: a 404 only means "already gone" when the modes match. */
-async function deleteAtStripe(subscriptionId: string, livemode: Livemode): Promise<DeleteResult> {
+/**
+ * `livemode` is the row's: a 404 only means "already gone" when the modes match.
+ * With no answer, Stripe is read to find out, and asked again up to `tries` times
+ * in all while the subscription is still on.
+ */
+async function deleteAtStripe(
+  subscriptionId: string,
+  livemode: Livemode,
+  tries = 1,
+): Promise<DeleteResult> {
   if (stripeMode(livemode) === "other") return "refused";
-  const result = await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
-    method: "DELETE",
-  });
-  if (result.ok || (isMissing(result) && stripeMode(livemode) === "same")) return "ended";
-  if (!isUnanswered(result)) return "refused";
-  // It may have been done all the same, so Stripe is asked how it stands now.
-  const read = await retrieveSubscription(subscriptionId);
-  if (isMissing(read) && stripeMode(livemode) === "same") return "ended";
-  if (!read.ok) return "unknown";
-  return read.data.status === "canceled" ? "ended" : "unconfirmed";
+  for (let left = tries; left > 0; left -= 1) {
+    const result = await stripeRequest(`/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      method: "DELETE",
+    });
+    if (result.ok || (isMissing(result) && stripeMode(livemode) === "same")) return "ended";
+    if (!isUnanswered(result)) return "refused";
+    // It may have been done all the same, so Stripe is asked how it stands now.
+    const read = await retrieveSubscription(subscriptionId);
+    if (isMissing(read) && stripeMode(livemode) === "same") return "ended";
+    if (!read.ok) return "unknown";
+    if (read.data.status === "canceled") return "ended";
+  }
+  return "unconfirmed";
 }
 
 /** The renewal invoices of a subscription, newest first. Throws on a failed read. */
@@ -397,7 +414,11 @@ export async function stopInvoices(subscriptionId: string): Promise<boolean> {
   }
 }
 
-/** Leaves a renewal for the hourly run to cancel, with the reason it should record. */
+/**
+ * Leaves a renewal for the hourly run to cancel, with the reason it should record.
+ * `cause` tells apart failures that share a reason. `chargebackAt` is the day a
+ * lost chargeback asked for the stop, which a later run may repeat and fail.
+ */
 export async function noteCancelFailed(
   admin: Client,
   args: {
@@ -405,14 +426,16 @@ export async function noteCancelFailed(
     subscriptionId: string | null;
     orderId: string | null;
     reason: CancelReason;
+    cause?: string;
+    chargebackAt?: string;
   },
 ): Promise<void> {
-  const { reason, ...ids } = args;
+  const { reason, cause, chargebackAt, ...ids } = args;
   await insertMembershipEvent(admin, {
     ...ids,
     kind: "subscription_cancel_failed",
     title: "A renewal could not be canceled. It is tried again every hour.",
-    data: { reason },
+    data: { reason, ...(cause ? { cause } : {}), ...(chargebackAt ? { chargebackAt } : {}) },
   });
 }
 
@@ -468,6 +491,8 @@ async function endSubscription(
   by: Actor,
 ): Promise<EndResult> {
   const ended = row.status === "canceled";
+  // A person waits for this answer, and no later run tries it again for them.
+  const asked = by.actor !== "system";
   let gone = false;
   const recorded = ended ? ((row.cancel_reason as CancelReason | null) ?? reason) : reason;
   let invoicesStopped = true;
@@ -482,9 +507,21 @@ async function endSubscription(
       // update below, and reads the reason from the row.
       const before = row.cancel_reason ?? null;
       await updateRow(admin, row.id, { cancel_reason: recorded });
-      const answer = await deleteAtStripe(stripeId, row.livemode);
-      // With no answer the reason stays: the deleted event may still be coming.
-      if (answer === "refused") await updateRow(admin, row.id, { cancel_reason: before });
+      const answer = await deleteAtStripe(stripeId, row.livemode, asked ? 2 : 1);
+      // With no answer a system path's reason stays: the deleted event may still be
+      // coming, and the hourly run tries again. A person's does not, once Stripe has
+      // twice shown the renewal still on, or a later end would be put down to them.
+      if (answer === "refused" || (answer === "unconfirmed" && asked)) {
+        // Not on a row its deleted event has ended meanwhile, nor over a reason that
+        // another path has written since.
+        const undone = await admin
+          .from("membership_subscriptions")
+          .update({ cancel_reason: before })
+          .eq("id", row.id)
+          .eq("cancel_reason", recorded)
+          .neq("status", "canceled");
+        if (undone.error) throw new Error(undone.error.message);
+      }
       if (answer === "unknown") {
         // A system path is run again and notes its own failure.
         if (by.actor !== "system") await reportUnknownCancel(admin, row, recorded);
@@ -652,6 +689,26 @@ async function heldMessage(admin: Client, row: SubscriptionRow, by: Actor): Prom
 }
 
 /**
+ * Ask Stripe to stop a renewal at its period end. With no answer Stripe is read to
+ * find out, and asked once more while the renewal is still on.
+ */
+async function askToStop(subscriptionId: string): Promise<{ ok: true } | ChangeFailed> {
+  for (let tries = 0; tries < 2; tries += 1) {
+    const result = await stripeRequest<Subscription>(
+      `/subscriptions/${encodeURIComponent(subscriptionId)}`,
+      { method: "POST", body: { cancel_at_period_end: true } },
+    );
+    if (result.ok) return { ok: true };
+    if (!isUnanswered(result)) return changeFailed(false);
+    const read = await retrieveSubscription(subscriptionId);
+    if (read.ok && read.data.cancel_at_period_end) return { ok: true };
+    // Unreadable, or over altogether, which Stripe's own event records.
+    if (!read.ok || read.data.status === "canceled") return changeFailed(true);
+  }
+  return changeFailed(true);
+}
+
+/**
  * A choice made by the member or the admin ends a hold: from then on the renewal
  * is as they left it, and a reason left by a lost chargeback no longer applies.
  * `hold` is the site's own stop, which chargeback-hold.ts records.
@@ -668,11 +725,17 @@ async function setCancelAtPeriodEnd(
     console.error("[membership] renewal not changed", row.id, OTHER_MODE);
     return { ok: false };
   }
-  const result = await stripeRequest<Subscription>(
-    `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
-    { method: "POST", body: { cancel_at_period_end: cancel } },
-  );
-  if (!result.ok) return changeFailed(isUnanswered(result));
+  if (cancel && !hold) {
+    const stopped = await askToStop(row.stripe_subscription_id);
+    if (!stopped.ok) return stopped;
+  } else {
+    // A hold that got no answer is settled by the hourly run (chargeback-hold.ts).
+    const result = await stripeRequest<Subscription>(
+      `/subscriptions/${encodeURIComponent(row.stripe_subscription_id)}`,
+      { method: "POST", body: { cancel_at_period_end: cancel } },
+    );
+    if (!result.ok) return changeFailed(isUnanswered(result));
+  }
   try {
     await updateRow(admin, row.id, {
       cancel_at_period_end: cancel,
@@ -1316,9 +1379,11 @@ const setCard = (subscriptionId: string, cardId: string) =>
  * to be paid. "held": a chargeback keeps card charges off. "untried": we could
  * not ask, or Stripe refused the request in a way that asking again cannot change.
  * "unconfirmed": we do not know the result, and asking again can tell.
+ * `stopAsked`: not tried, because the renewal was asked to stop after the card was added.
  */
 export type RenewalPayment =
   | { outcome: "paid" | "processing" | "none" | "untried" | "unconfirmed" }
+  | { outcome: "none"; stopAsked: true }
   /** `lost`: a lost chargeback, which does not stop Stripe's own retries. */
   | { outcome: "held"; lost?: true }
   | { outcome: "declined"; payUrl: string | null };
@@ -1400,6 +1465,61 @@ async function payDeclinedRenewal(
 }
 
 /**
+ * Whether the member or the admin asked for this renewal to end after the card was
+ * added, and Stripe could not confirm it. The hourly run is about to end it, so the card
+ * must not be charged first. A member's own stop is taken back by keeping the renewal on
+ * later, as in that run. Throws on a failed read.
+ */
+async function stoppedSinceCard(
+  admin: Client,
+  row: SubscriptionRow,
+  card: Card,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("membership_events")
+    .select("created_at, data")
+    .eq("kind", "subscription_cancel_failed")
+    .eq("subscription_id", row.id)
+    .in("data->>reason", ["customer", "admin"])
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(100);
+  if (error) throw new Error(error.message);
+  const stops = (data ?? []).filter((e) => Date.parse(e.created_at) >= card.created * 1000);
+  if (stops.length === 0) return false;
+  const byAdmin = stops.some((e) => (e.data as { reason?: unknown } | null)?.reason === "admin");
+  return byAdmin || !(await keptOnSince(admin, row.id, stops[0].created_at));
+}
+
+/**
+ * Charge a declined renewal to a card the member added, and write down that it was
+ * tried, so that the hourly retry of a stop the member asked for before adding the card
+ * does not end what they paid for. Nothing is charged after a stop asked for since.
+ */
+async function payWithNewCard(
+  admin: Client,
+  row: SubscriptionRow,
+  card: Card,
+): Promise<RenewalPayment> {
+  if (row.status === "past_due" && (await stoppedSinceCard(admin, row, card))) {
+    return { outcome: "none", stopAsked: true };
+  }
+  const payment = await payDeclinedRenewal(admin, row, card.id);
+  if (["paid", "processing", "unconfirmed", "declined"].includes(payment.outcome)) {
+    await insertMembershipEvent(admin, {
+      userId: row.user_id,
+      kind: PAID_WITH_NEW_CARD,
+      subscriptionId: row.id,
+      title: "The member added a new card and the overdue renewal was sent to it",
+      data: { outcome: payment.outcome, cardAddedAt: new Date(card.created * 1000).toISOString() },
+      actor: "customer",
+      actorUserId: row.user_id,
+    });
+  }
+  return payment;
+}
+
+/**
  * Point the renewal at the card just added, and charge a declined renewal to it.
  * Stripe's page saves it as the customer's default, but the renewal names its own
  * card, which wins. The caller refuses a suspended account.
@@ -1418,7 +1538,7 @@ export async function applyNewCard(
   if (!card?.id || card.created * 1000 < Date.now() - NEW_CARD_WINDOW_MS) return { card: "none" };
   if (!(await setCard(row.stripe_subscription_id, card.id)).ok) return { card: "failed" };
   try {
-    return { card: "applied", payment: await payDeclinedRenewal(admin, row, card.id) };
+    return { card: "applied", payment: await payWithNewCard(admin, row, card) };
   } catch (err) {
     // The card is saved, so this is not the card change failing.
     console.error("[membership] renewal payment failed", row.id, err instanceof Error ? err.message : err);
@@ -1480,7 +1600,7 @@ export async function followCustomerDefaultCard(
     addedSinceDecline &&
     !(await readAccountSuspended(row.user_id))
   ) {
-    const payment = await payDeclinedRenewal(admin, row, card.id);
+    const payment = await payWithNewCard(admin, row, card);
     // Thrown so the event is sent again; the key stops a second charge.
     if (payment.outcome === "unconfirmed") throw new Error("Stripe did not confirm the payment.");
   }
@@ -2090,9 +2210,21 @@ export async function createSubscriptionForOrder(
 
 /**
  * Stop the renewal behind a refunded or charged back order, whether the order
- * started it or was one of its renewals. Never throws.
+ * started it or was one of its renewals. Never throws. A lost chargeback's stop is
+ * taken back by turning the renewal on later, so one that was is left on, now and by
+ * the hourly retry. A refund's is owed whatever came after.
  */
-export async function cancelRenewalForOrder(admin: Client, orderId: string): Promise<void> {
+export async function cancelRenewalForOrder(
+  admin: Client,
+  orderId: string,
+  why: "refund" | "dispute",
+  atIso: string,
+): Promise<void> {
+  const failure = {
+    orderId,
+    reason: "refund" as const,
+    ...(why === "dispute" ? { cause: LOST_CHARGEBACK, chargebackAt: atIso } : {}),
+  };
   try {
     const order = await admin
       .from("orders")
@@ -2111,17 +2243,13 @@ export async function cancelRenewalForOrder(admin: Client, orderId: string): Pro
       row = linked.data;
     }
     if (!row || !LIVE.includes(row.status)) return;
+    if (why === "dispute" && (await keptOnSince(admin, row.id, atIso))) return;
     if (!(await cancelSubscriptionNow(admin, row, "refund"))) {
-      await noteCancelFailed(admin, {
-        userId: row.user_id,
-        subscriptionId: row.id,
-        orderId,
-        reason: "refund",
-      });
+      await noteCancelFailed(admin, { userId: row.user_id, subscriptionId: row.id, ...failure });
     }
   } catch (err) {
     console.error("[membership] cancel failed", orderId, err instanceof Error ? err.message : err);
     // The hourly run finds the renewal from the order.
-    await noteCancelFailed(admin, { userId: null, subscriptionId: null, orderId, reason: "refund" });
+    await noteCancelFailed(admin, { userId: null, subscriptionId: null, ...failure });
   }
 }

@@ -1252,6 +1252,46 @@ describe("grace end", () => {
     expect(h.cancel).toHaveBeenCalledTimes(1);
   });
 
+  const paidLate = { id: "in_1", status: "paid", created: 1, status_transitions: { paid_at: 5 } };
+  /** Past its grace days, and not late by any date step 3 goes by. */
+  const overdue = () =>
+    db({
+      membership_periods: [period("a", { subscription_id: "s", ends_at: at(-8) })],
+      membership_subscriptions: [late(8)],
+    });
+  /** Step 3 sees nothing, as when its cap or its time ran out. */
+  const onlyGraceSees = (invoices: Row[]) =>
+    h.invoices.mockResolvedValueOnce([]).mockResolvedValue(invoices);
+
+  it("records a payment Stripe took and does not end the renewal", async () => {
+    onlyGraceSees([paidLate]);
+    expect(await run(overdue())).toMatchObject({ graceEnded: 0, renewalsFound: 1 });
+    expect(h.cancel).not.toHaveBeenCalled();
+  });
+
+  it("still ends one whose only paid invoices are already on record", async () => {
+    h.invoices.mockResolvedValue([paidLate]);
+    const d = overdue();
+    d.tables.orders.push({ id: "r", stripe_invoice_id: "in_1", payment_status: "paid" });
+    expect((await run(d)).graceEnded).toBe(1);
+  });
+
+  it("leaves one the webhook has just brought back", async () => {
+    const d = overdue();
+    h.invoices.mockResolvedValueOnce([]).mockImplementation(async () => {
+      d.tables.membership_subscriptions[0].status = "active";
+      return [];
+    });
+    expect((await run(d)).graceEnded).toBe(0);
+    expect(h.cancel).not.toHaveBeenCalled();
+  });
+
+  it("waits for the next hour when the invoices cannot be read", async () => {
+    h.invoices.mockResolvedValueOnce([]).mockRejectedValue(new Error("stripe down"));
+    await expect(run(overdue())).rejects.toThrow("grace end s: stripe down");
+    expect(h.cancel).not.toHaveBeenCalled();
+  });
+
   it("counts the grace days from now when the decline was never recorded", async () => {
     const d = db({
       membership_periods: [period("a", { subscription_id: "s", ends_at: at(-150) })],
@@ -1328,6 +1368,114 @@ describe("cancel retry", () => {
     d.tables.membership_events[0].data = { reason: "upgrade" };
     await run(d);
     expect(h.cancel.mock.calls[0][2]).toBe("upgrade");
+  });
+
+  const turnedOn = (days: number): Row => ({
+    id: `on${days}`,
+    kind: "renewal_turned_on",
+    subscription_id: "s0",
+    created_at: at(days),
+  });
+
+  it.each([
+    ["the member's own stop", { reason: "customer" }, 0],
+    ["a lost chargeback's stop", { reason: "refund", cause: "chargeback_lost" }, 0],
+    ["a refund's", { reason: "refund" }, 1],
+    ["an upgrade's", { reason: "upgrade" }, 1],
+  ])("after the renewal is turned back on, %s is retried or not", async (_what, data, retried) => {
+    const d = seed(1);
+    d.tables.membership_events[0].data = data;
+    d.tables.membership_events.push(turnedOn(-0.5));
+    expect((await run(d)).cancelsRetried).toBe(retried);
+  });
+
+  it("still retries a stop that failed after the renewal was turned on", async () => {
+    const d = seed(1);
+    d.tables.membership_events[0].data = { reason: "customer" };
+    d.tables.membership_events.push(turnedOn(-2));
+    expect((await run(d)).cancelsRetried).toBe(1);
+  });
+
+  /** Paid at -0.5 with a card added at `added`. The failed stop is from -1. */
+  const newCard = (added: number): Row => ({
+    id: "card",
+    kind: "renewal_paid_new_card",
+    subscription_id: "s0",
+    created_at: at(-0.5),
+    data: { outcome: "paid", cardAddedAt: at(added) },
+  });
+
+  it.each([
+    ["added after the member's own stop", { reason: "customer" }, -0.6, 0],
+    ["added before the member's own stop", { reason: "customer" }, -1.5, 1],
+    ["added after a refund", { reason: "refund" }, -0.6, 1],
+  ])("after a payment with a card %s, the stop is retried or not", async (_what, data, added, retried) => {
+    const d = seed(1);
+    d.tables.membership_events[0].data = data;
+    d.tables.membership_events.push(newCard(added));
+    expect((await run(d)).cancelsRetried).toBe(retried);
+  });
+
+  it.each([
+    ["active", 0],
+    ["past_due", 1],
+  ])("after a refused new card, a renewal now %s is left on or not", async (status, retried) => {
+    const d = seed(1);
+    Object.assign(d.tables.membership_subscriptions[0], { status, past_due_since: at(-1) });
+    d.tables.membership_events[0].data = { reason: "customer" };
+    const card = newCard(-0.6);
+    d.tables.membership_events.push({
+      ...card,
+      data: { ...(card.data as Row), outcome: "declined" },
+    });
+    expect((await run(d)).cancelsRetried).toBe(retried);
+  });
+
+  it("drops both stops of one lost chargeback, and keeps the renewal on in the refunds step", async () => {
+    const d = seed(1);
+    d.tables.membership_subscriptions[0].origin_order_id = "o";
+    d.tables.orders.push(
+      order("o", { payment_status: "refunded", refunded_at: at(-1), refund_note: "Chargeback lost" }),
+    );
+    const data = { reason: "refund", cause: "chargeback_lost" };
+    d.tables.membership_events = [
+      { ...failed("hold", "s0"), order_id: "o", created_at: at(-1.01), data },
+      { ...failed("order", "s0"), order_id: "o", data },
+      turnedOn(-0.5),
+    ];
+    expect(await run(d)).toMatchObject({ cancelsRetried: 0, refundsFinished: 0 });
+    expect(h.revoke).not.toHaveBeenCalled();
+    expect(d.tables.membership_subscriptions[0].status).toBe("active");
+  });
+
+  // Chargeback lost, then the renewal turned on or not, then a repeat run fails at -1.
+  it.each([
+    ["turned on between the two", "active", turnedOn(-2), 0],
+    ["turned on before the chargeback", "active", turnedOn(-4), 1],
+    ["never turned on", "active", null, 1],
+    // Something still runs at Stripe, so a canceled one goes by the failure's own date.
+    ["ended between the two", "canceled", { ...turnedOn(-2), kind: "subscription_canceled" }, 1],
+  ])("a lost chargeback's stop that failed again later: %s", async (_what, status, event, retried) => {
+    const d = seed(1);
+    d.tables.membership_subscriptions[0].status = status;
+    d.tables.membership_events[0].data = {
+      reason: "refund",
+      cause: "chargeback_lost",
+      chargebackAt: at(-3),
+    };
+    if (event) d.tables.membership_events.push(event);
+    expect((await run(d)).cancelsRetried).toBe(retried);
+  });
+
+  it("still owes an earlier refund's when a later stop was taken back", async () => {
+    const d = seed(1);
+    d.tables.membership_events[0].data = { reason: "refund" };
+    d.tables.membership_events.push(
+      { ...failed("own", "s0"), created_at: at(-0.75), data: { reason: "customer" } },
+      turnedOn(-0.5),
+    );
+    expect((await run(d)).cancelsRetried).toBe(1);
+    expect(h.cancel.mock.calls[0][2]).toBe("refund");
   });
 
   it("finds the renewal of a failure that names only the order", async () => {
@@ -1447,6 +1595,26 @@ describe("refunds left unfinished", () => {
     expect(h.revoke).toHaveBeenCalledWith(expect.anything(), "o", "refund", at(-1));
   });
 
+  it("takes back a renewal the cancel retry no longer has, once its order is refunded", async () => {
+    const d = db({
+      orders: [refunded("o")],
+      membership_subscriptions: [subscription("s", { origin_order_id: "o", current_period_end: at(300) })],
+      membership_events: [
+        {
+          id: "own",
+          kind: "subscription_cancel_failed",
+          order_id: "o",
+          subscription_id: "s",
+          data: { reason: "customer" },
+          created_at: at(-3),
+        },
+        { id: "on", kind: "renewal_turned_on", subscription_id: "s", created_at: at(-2) },
+      ],
+    });
+    revokes(d);
+    expect(await run(d)).toMatchObject({ cancelsRetried: 0, refundsFinished: 1 });
+  });
+
   it("finds the renewal of a refunded renewal order", async () => {
     const d = db({
       orders: [refunded("o", { subscription_id: "s", refund_note: "Chargeback lost" })],
@@ -1458,6 +1626,46 @@ describe("refunds left unfinished", () => {
     });
     expect((await run(d)).refundsFinished).toBe(1);
     expect(h.revoke.mock.calls[0][2]).toBe("dispute");
+  });
+
+  const lost = { refund_note: "Chargeback lost" };
+  const kept = (days: number): Row => ({
+    id: "on",
+    kind: "renewal_turned_on",
+    subscription_id: "s",
+    created_at: at(days),
+  });
+
+  it.each([
+    ["a lost chargeback, turned on since", lost, -0.5, 0],
+    ["a lost chargeback, turned on before", lost, -2, 1],
+    ["a refund, turned on since", {}, -0.5, 1],
+  ])("ends or leaves the renewal of %s", async (_what, over, on, finished) => {
+    const d = db({
+      orders: [refunded("o", over)],
+      membership_subscriptions: [subscription("s", { origin_order_id: "o", current_period_end: at(300) })],
+      membership_events: [kept(on)],
+    });
+    revokes(d);
+    expect((await run(d)).refundsFinished).toBe(finished);
+  });
+
+  it("ends a renewal turned on after a lost chargeback once its order is refunded", async () => {
+    const d = db({
+      orders: [refunded("o")],
+      membership_subscriptions: [subscription("s", { origin_order_id: "o", current_period_end: at(300) })],
+      membership_events: [
+        failed("o", {
+          kind: "subscription_cancel_failed",
+          subscription_id: "s",
+          created_at: at(-3),
+          data: { reason: "refund", cause: "chargeback_lost" },
+        }),
+        kept(-2),
+      ],
+    });
+    revokes(d);
+    expect(await run(d)).toMatchObject({ cancelsRetried: 0, refundsFinished: 1 });
   });
 
   it("tries a recorded failure again until it completes, and says so once", async () => {
@@ -1561,6 +1769,90 @@ describe("emails that never went out", () => {
   it("drops a declined card email once the card was charged", async () => {
     expect((await run(seed("payment_failed", "active"))).memberEmails).toBe(0);
     expect(h.renewalEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe("emails about a member's own change that never went out", () => {
+  const seed = (key: string, sub: Row | null, more: Record<string, Row[]> = {}) =>
+    db({
+      membership_periods: [period("p", { subscription_id: "s", ends_at: at(100) })],
+      membership_subscriptions: sub ? [subscription("s", { current_period_end: at(100), ...sub })] : [],
+      ...more,
+      membership_events: [
+        {
+          id: "e",
+          kind: "email_sent",
+          user_id: "u",
+          subscription_id: sub ? "s" : null,
+          created_at: at(-1),
+          data: { template: key.split(":")[0], key, status: "failed" },
+        },
+        ...(more.membership_events ?? []),
+      ],
+    });
+  const off = { cancel_at_period_end: true };
+
+  it.each([
+    ["renewal_canceled:current:s:1", off, "Your Beacon Plus renewal is canceled"],
+    ["renewal_canceled:both:s:1", off, "Your Beacon Plus renewals are canceled"],
+    ["renewal_resumed:on:s:1", {}, "Your Beacon Plus renewal is back on"],
+    ["plan_change:monthly:s:1", { plan: "monthly" }, "Your Beacon Plus plan change is scheduled"],
+    ["plan_kept:yearly:s:1", {}, "Your Beacon Plus plan stays the same"],
+  ])("sends %s again, once", async (key, sub, subject) => {
+    const d = seed(key, sub);
+    expect((await run(d)).memberEmails).toBe(1);
+    expect(subjects()).toEqual([subject]);
+    expect(d.tables.membership_events.at(-1)).toMatchObject({
+      kind: "email_sent",
+      subscription_id: "s",
+      data: { key, status: "sent" },
+    });
+    // The database stamps this. The fake does not.
+    d.tables.membership_events.at(-1)!.created_at = at(0);
+    expect((await run(d)).memberEmails).toBe(0);
+  });
+
+  it.each([
+    ["a cancel, once resumed", "renewal_canceled:current:s:1", {}],
+    ["a cancel, once ended", "renewal_canceled:current:s:1", { ...off, status: "canceled" }],
+    ["a cancel, while the card is tried", "renewal_canceled:current:s:1", { ...off, status: "past_due" }],
+    ["a cancel, while held", "renewal_canceled:current:s:1", { ...off, renewal_held_at: at(-1) }],
+    ["a resume, once canceled", "renewal_resumed:on:s:1", off],
+    ["a plan change, once undone", "plan_change:monthly:s:1", {}],
+    ["a plan change, once started", "plan_change:yearly:s:1", {}],
+    ["a kept plan, once moved down", "plan_kept:yearly:s:1", { plan: "monthly" }],
+    ["one of the other Stripe mode", "renewal_canceled:current:s:1", { ...off, livemode: false }],
+    ["another account's renewal", "renewal_canceled:current:s:1", { ...off, user_id: "other" }],
+  ])("drops %s", async (_what, key, sub) => {
+    const d = seed(key, sub);
+    expect((await run(d)).memberEmails).toBe(0);
+    expect(subjects()).not.toContain("Your Beacon Plus renewal is canceled");
+    expect(d.tables.membership_events.filter((e) => e.kind === "email_sent")).not.toContainEqual(
+      expect.objectContaining({ data: expect.objectContaining({ key, status: "sent" }) }),
+    );
+  });
+
+  it("drops one a later change has replaced, even when it reads true again", async () => {
+    const later = { id: "l", kind: "renewal_turned_on", subscription_id: "s", created_at: at(-0.5) };
+    const d = seed("renewal_canceled:current:s:1", off, { membership_events: [later] });
+    expect((await run(d)).memberEmails).toBe(0);
+  });
+
+  it("sends a stopped season pass renewal's again, unless the pass was refunded", async () => {
+    const key = "renewal_canceled:season:o:1";
+    const pass = (over: Row = {}) => ({
+      orders: [
+        order(
+          "o",
+          { paid_at: at(-50), livemode: true, ...over },
+          { plan: "season", autoRenew: false, renewsAt: null },
+        ),
+      ],
+    });
+    expect((await run(seed(key, null, pass()))).memberEmails).toBe(1);
+    expect(subjects()).toEqual(["Your season pass renewal is canceled"]);
+    expect((await run(seed(key, null, pass({ payment_status: "refunded" })))).memberEmails).toBe(0);
+    expect((await run(seed(key, { plan: "yearly" }, pass()))).memberEmails).toBe(0);
   });
 });
 

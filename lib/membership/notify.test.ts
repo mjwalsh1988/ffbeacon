@@ -118,6 +118,27 @@ describe("unsentMembershipEmails", () => {
     );
   });
 
+  it("finds a member's own change by its new key only, even with no renewal to name", async () => {
+    const change = (key: string) => ({
+      ...attempt("a", "failed", DAY, key),
+      user_id: "u1",
+      subscription_id: null,
+      data: { template: "renewal_canceled", key, status: "failed" },
+    });
+    const d = fakeDb({
+      membership_events: [change("renewal_canceled:season:o1:5"), change("season-stopped:o1")],
+    });
+    expect(await unsentMembershipEmails(d.client, new Date(NOW))).toEqual([
+      {
+        key: "renewal_canceled:season:o1:5",
+        template: "renewal_canceled",
+        userId: "u1",
+        subscriptionId: null,
+        firstAt: ago(DAY),
+      },
+    ]);
+  });
+
   it("reads past one page", async () => {
     const many = Array.from({ length: 1100 }, (_, i) =>
       attempt(`e${String(i).padStart(4, "0")}`, "failed", DAY, `k${i}`),

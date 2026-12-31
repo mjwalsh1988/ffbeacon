@@ -915,6 +915,6 @@ export async function revokePeriodForOrder(
   await step("access", () => endPeriod(admin, orderId, reason, atIso));
   await step("review code", () => deactivatePerkCodes(admin, orderId));
   // Records its own failure, which the hourly run retries.
-  await cancelRenewalForOrder(admin, orderId);
+  await cancelRenewalForOrder(admin, orderId, reason, atIso);
   return done;
 }

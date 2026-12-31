@@ -518,10 +518,43 @@ describe("a failed cancel is left for the hourly run", () => {
   it("after a refund whose renewal could not be read", async () => {
     const d = db();
     d.failNext("orders", "select");
-    await cancelRenewalForOrder(d.client, "order-1");
+    await cancelRenewalForOrder(d.client, "order-1", "refund", NOW);
     expect(failedCancels(d)).toEqual([
       expect.objectContaining({ order_id: "order-1", subscription_id: null, data: { reason: "refund" } }),
     ]);
+  });
+
+  it.each([
+    ["refund", { reason: "refund" }],
+    // The day of the chargeback, which is not the day a later run fails to repeat it.
+    ["dispute", { reason: "refund", cause: "chargeback_lost", chargebackAt: NOW }],
+  ] as const)("after a %s, saying which it was", async (why, data) => {
+    const d = db(order(), {
+      membership_subscriptions: [row({ origin_order_id: "order-1" })] as unknown as Rows,
+    });
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    await revokePeriodForOrder(d.client, "order-1", why, NOW);
+    expect(failedCancels(d)).toEqual([expect.objectContaining({ subscription_id: "row-1", data })]);
+
+    d.failNext("orders", "select");
+    vi.setSystemTime(new Date("2027-04-12T16:00:00.000Z"));
+    await cancelRenewalForOrder(d.client, "order-1", why, NOW);
+    expect(failedCancels(d)[1]).toMatchObject({ order_id: "order-1", subscription_id: null, data });
+  });
+
+  it.each([
+    ["dispute", "2027-04-11T16:00:00.000Z", "active"],
+    ["dispute", "2027-04-09T16:00:00.000Z", "canceled"],
+    ["refund", "2027-04-11T16:00:00.000Z", "canceled"],
+  ] as const)("a repeated %s with the renewal turned on at %s leaves it %s", async (why, on, status) => {
+    const d = db(order(), {
+      membership_subscriptions: [row({ origin_order_id: "order-1" })] as unknown as Rows,
+      membership_events: [
+        { id: "on", kind: "renewal_turned_on", subscription_id: "row-1", created_at: on },
+      ],
+    });
+    await revokePeriodForOrder(d.client, "order-1", why, NOW);
+    expect(subs(d)[0].status).toBe(status);
   });
 
   it("when a subscription made after its row was canceled cannot be deleted", async () => {
@@ -715,19 +748,64 @@ describe("ending a renewal", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it("asks once more for a person when Stripe shows it still on", async () => {
+    const d = seeded({ status: "past_due", current_period_end: NOW });
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    expect(await cancelRenewal(d.client, { ...subs(d)[0] })).toMatchObject({ ok: true, atOnce: true });
+    expect(deletes()).toHaveLength(2);
+    expect(subs(d)[0]).toMatchObject({ status: "canceled", cancel_reason: "customer" });
+  });
+
+  it("puts the old reason back when Stripe twice shows it still on", async () => {
+    const d = seeded({ status: "past_due", current_period_end: NOW });
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}], [500, {}]];
+    expect(await cancelRenewal(d.client, { ...subs(d)[0] })).toEqual({ ok: false, unconfirmed: true });
+    expect(deletes()).toHaveLength(2);
+    expect(subs(d)[0]).toMatchObject({ status: "past_due", cancel_reason: null });
+    expect(kinds(d)).toEqual([]);
+  });
+
+  const deletedEvent = {
+    id: "evt_1",
+    type: "customer.subscription.deleted",
+    created: unix(NOW),
+    data: { object: { id: "sub_old", metadata: { product: "ffbeacon_membership" } } },
+  } as unknown as Parameters<typeof handleRenewalEvent>[1];
+
+  it("holds the waiting draft when a cancel that got no answer goes through late", async () => {
+    const d = seeded({ current_period_end: NOW });
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}], [500, {}]];
+    const draft: Reply = [200, { data: [cycle("draft", { auto_advance: true })] }];
+    queued[INVOICES] = [draft, draft];
+    expect(await cancelRenewal(d.client, { ...subs(d)[0] })).toEqual({ ok: false, unconfirmed: true });
+    expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: null });
+    expect(posts("/invoices/in_1")).toHaveLength(0);
+
+    await handleRenewalEvent(d.client, deletedEvent, DEFAULT_COMMERCE_SETTINGS, {});
+    expect(posts("/invoices/in_1").map((c) => c.form)).toEqual([{ auto_advance: "false" }]);
+    expect(subs(d)[0].status).toBe("canceled");
+  });
+
+  it.each([
+    ["the deleted event ended the row", { status: "canceled", cancel_reason: "customer" }],
+    ["an upgrade claimed it", { status: "active", cancel_reason: "upgrade" }],
+  ])("does not put the old reason back when %s meanwhile", async (_what, now) => {
+    const d = seeded({ current_period_end: NOW });
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}], [500, {}]];
+    onCall = () => {
+      if (deletes().length === 2) Object.assign(subs(d)[0], now);
+    };
+    expect(await cancelRenewal(d.client, { ...subs(d)[0] })).toEqual({ ok: false, unconfirmed: true });
+    expect(subs(d)[0]).toMatchObject(now);
+  });
+
   it("keeps the new reason when the answer is lost, for the event that follows", async () => {
     const d = seeded();
     timesOut("DELETE", "/subscriptions/sub_old");
     expect(await cancelSubscriptionNow(d.client, { ...subs(d)[0] }, "upgrade")).toBe(false);
     expect(subs(d)[0]).toMatchObject({ status: "active", cancel_reason: "upgrade" });
 
-    const deleted = {
-      id: "evt_1",
-      type: "customer.subscription.deleted",
-      created: unix(NOW),
-      data: { object: { id: "sub_old", metadata: { product: "ffbeacon_membership" } } },
-    } as unknown as Parameters<typeof handleRenewalEvent>[1];
-    const handled = await handleRenewalEvent(d.client, deleted, DEFAULT_COMMERCE_SETTINGS, {});
+    const handled = await handleRenewalEvent(d.client, deletedEvent, DEFAULT_COMMERCE_SETTINGS, {});
     expect(subs(d)[0]).toMatchObject({ status: "canceled", cancel_reason: "upgrade" });
     // No "membership ended" email to a member who just upgraded.
     expect(handled.followUp).toBeUndefined();
@@ -768,7 +846,8 @@ describe("a change that may have gone through", () => {
 
   it.each(changes)("%s: says so after a server fault at Stripe", async (_name, make, method, act) => {
     const d = make();
-    queued[`${method} ${PATH}`] = [[503, {}]];
+    // A cancel is asked twice.
+    queued[`${method} ${PATH}`] = [[503, {}], [503, {}]];
     expect(await act(d)).toMatchObject({ ok: false, unconfirmed: true });
   });
 
@@ -788,6 +867,41 @@ describe("a change that may have gone through", () => {
     const result = await act(d);
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("unconfirmed");
+  });
+
+  it("takes a stop whose answer was lost from what Stripe then shows", async () => {
+    const d = seeded();
+    queued[`POST ${PATH}`] = [[500, {}]];
+    const shown = { id: "sub_old", status: "active", items: { data: [] } };
+    queued[`GET ${PATH}`] = [
+      [200, { ...shown, cancel_at_period_end: false }],
+      [200, { ...shown, cancel_at_period_end: true }],
+    ];
+    expect(await cancelRenewal(d.client, row())).toMatchObject({ ok: true, atOnce: false });
+    expect(posts(PATH)).toHaveLength(1);
+    expect(subs(d)[0]).toMatchObject({ cancel_at_period_end: true });
+    expect(kinds(d)).toEqual(["renewal_turned_off"]);
+  });
+
+  it("asks for the stop once more when Stripe shows the renewal still on", async () => {
+    const d = seeded();
+    queued[`POST ${PATH}`] = [[500, {}]];
+    expect(await cancelRenewal(d.client, row())).toMatchObject({ ok: true });
+    expect(posts(PATH)).toHaveLength(2);
+    expect(subs(d)[0]).toMatchObject({ cancel_at_period_end: true });
+  });
+
+  it("does not ask again when Stripe cannot be read", async () => {
+    const d = seeded();
+    timesOut("POST", PATH);
+    const before = onCall;
+    onCall = (call) => {
+      if (call.method === "GET" && call.path === PATH && posts(PATH).length > 0) throw new Error("down");
+      before(call);
+    };
+    expect(await cancelRenewal(d.client, row())).toEqual({ ok: false, unconfirmed: true });
+    expect(posts(PATH)).toHaveLength(1);
+    expect(subs(d)[0]).toMatchObject({ cancel_at_period_end: false });
   });
 
   it("still keeps yearly at the agreed price once the lost move is known", async () => {
@@ -1108,6 +1222,33 @@ describe("one new card, two paths", () => {
     expect(new Set(posts(PAY).map((c) => c.key))).toEqual(new Set(["renewal-pay:in_1:pm_new"]));
   });
 
+  it.each([
+    ["paid", {}, page],
+    ["paid", {}, event],
+    ["processing", { status: "open" }, page],
+    ["unconfirmed", { answers: [503] }, page],
+    ["declined", { answers: [402] }, page],
+  ])("writes down a payment that is %s, with the day the card was added", async (outcome, options, act) => {
+    stripeWithInvoice(options);
+    const d = seeded();
+    await act(d);
+    expect(d.tables.membership_events).toEqual([
+      expect.objectContaining({
+        kind: "renewal_paid_new_card",
+        actor: "customer",
+        subscription_id: "row-1",
+        data: { outcome, cardAddedAt: new Date(card.created * 1000).toISOString() },
+      }),
+    ]);
+  });
+
+  it("writes nothing down when Stripe refuses the request itself", async () => {
+    stripeWithInvoice({ answers: [400] });
+    const d = seeded();
+    await page(d);
+    expect(d.tables.membership_events).toEqual([]);
+  });
+
   it("charges once for the same event twice", async () => {
     const stripe = stripeWithInvoice();
     const d = seeded();
@@ -1155,6 +1296,65 @@ describe("one new card, two paths", () => {
       await expect(event(seeded())).rejects.toThrow();
     },
   );
+
+  /** An event `seconds` after the card was added. */
+  const later = (seconds: number, kind: string, data: Record<string, unknown> = {}) => ({
+    id: `${kind}${seconds}`,
+    kind,
+    subscription_id: "row-1",
+    created_at: new Date((card.created + seconds) * 1000).toISOString(),
+    data,
+  });
+  const stop = (seconds: number, reason: string) =>
+    later(seconds, "subscription_cancel_failed", { reason });
+
+  it("charges nothing when the member canceled after adding the card, with no answer", async () => {
+    const d = seeded();
+    // The cancel: every Stripe call for it goes unanswered.
+    queued["DELETE /subscriptions/sub_old"] = [[500, {}]];
+    queued["GET /subscriptions/sub_old"] = [
+      [200, { id: "sub_old", status: "past_due", cancel_at_period_end: false }],
+      [500, {}],
+    ];
+    expect(await cancelRenewal(d.client, { ...subs(d)[0] })).toEqual({ ok: false, unconfirmed: true });
+    expect(failedCancels(d)).toHaveLength(1);
+    failedCancels(d)[0].created_at = new Date((card.created + 20) * 1000).toISOString();
+
+    const stripe = stripeWithInvoice();
+    expect(await event(d)).toBe("unchanged");
+    expect(await page(d)).toMatchObject({ payment: { outcome: "none", stopAsked: true } });
+    expect(stripe.charges).toBe(0);
+    // Nothing that would make the hourly run leave the renewal on.
+    expect(kinds(d)).toEqual(["subscription_cancel_failed"]);
+  });
+
+  it.each([
+    ["the admin's stop since", [stop(20, "admin")], 0],
+    ["the admin's stop since, and turned on after it", [stop(20, "admin"), later(30, "renewal_turned_on")], 0],
+    ["the member's stop since, with a refund's after it", [stop(20, "customer"), stop(30, "refund")], 0],
+    ["the member's stop from before the card", [stop(-20, "customer")], 1],
+    ["the member's stop since, and turned on after it", [stop(20, "customer"), later(30, "renewal_turned_on")], 1],
+    ["the member's stop since, turned on before it", [later(10, "renewal_turned_on"), stop(20, "customer")], 0],
+    ["another renewal's stop", [{ ...stop(20, "customer"), subscription_id: "other" }], 1],
+  ])("with %s, charges or not", async (_what, events, charges) => {
+    for (const act of [event, page]) {
+      const stripe = stripeWithInvoice();
+      const d = seeded();
+      d.tables.membership_events.push(...events);
+      await act(d);
+      expect(stripe.charges).toBe(charges);
+    }
+  });
+
+  it("charges nothing when the stops cannot be read, and the event is sent again", async () => {
+    const stripe = stripeWithInvoice();
+    const d = seeded();
+    d.failNext("membership_events", "select");
+    await expect(event(d)).rejects.toThrow("boom");
+    d.failNext("membership_events", "select");
+    expect(await page(d)).toMatchObject({ payment: { outcome: "untried" } });
+    expect(stripe.charges).toBe(0);
+  });
 
   it("does not let a later event retry a card added over a day ago", async () => {
     const old = { id: "pm_new", created: unix(NOW) - 2 * 86_400 };

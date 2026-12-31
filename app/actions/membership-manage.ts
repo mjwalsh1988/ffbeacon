@@ -5,7 +5,6 @@ import { z } from "zod";
 import { scheduledMoveFrom } from "@/components/membership/member-state";
 import { suspendedRefusal } from "@/lib/account-tracking/reader-access";
 import { formatMoney } from "@/lib/commerce/constants";
-import { customerEmailFor } from "@/lib/commerce/orders";
 import { formatEasternLongDate as day } from "@/lib/datetime";
 import {
   accessSentence,
@@ -17,13 +16,16 @@ import {
   buildRenewalCanceledEmail,
   buildRenewalResumedEmail,
   lastCoveredDay,
-  type MonthlyStillOn,
 } from "@/lib/email/membership-change-emails";
 import type { BuiltEmail } from "@/lib/email/order-emails";
-import { sendEmail } from "@/lib/email/send";
 import { graceEndsAt } from "@/lib/membership/access";
-import { insertMembershipEvent } from "@/lib/membership/events";
-import { sendMembershipEmail } from "@/lib/membership/notify";
+import {
+  accessBeside,
+  monthlyLeftOn,
+  PLAN_WORDS,
+  sendChangeEmail,
+} from "@/lib/membership/change-emails";
+import { sendMembershipEmail, type ChangeTemplate } from "@/lib/membership/notify";
 import { readCardHold, renewalRefusal } from "@/lib/membership/open-chargebacks";
 import { accessOutline, type AccessOutline } from "@/lib/membership/periods";
 import { scheduledEnd } from "@/lib/membership/season-switch";
@@ -90,12 +92,6 @@ type Admin = ReturnType<typeof createAdminClient>;
 const planSchema = z.enum(["monthly", "season", "yearly"]);
 const cancelSchema = z.object({ scope: z.enum(CANCEL_SCOPES).default("current") }).default({ scope: "current" });
 
-const PLAN_WORDS: Record<MembershipPlan, string> = {
-  monthly: "monthly",
-  season: "the season pass",
-  yearly: "yearly",
-};
-
 const FAILED = "That did not go through. Nothing changed. Try again.";
 const UNCONFIRMED =
   "We could not confirm that change. Reload this page to see where it stands.";
@@ -131,6 +127,23 @@ function claimSlot() {
     max: PER_MINUTE,
     windowSeconds: 60,
   });
+}
+
+/**
+ * A cancel has its own limit, so nothing else uses it up, and goes through when the
+ * limit cannot be read: a person can always stop a charge. Over the limit it waits.
+ */
+async function claimCancelSlot(): Promise<boolean> {
+  let unread = false;
+  const claimed = await claimRateLimitSlot({
+    bucket: "membership-cancel",
+    max: PER_MINUTE,
+    windowSeconds: 60,
+    onFailure: () => {
+      unread = true;
+    },
+  });
+  return claimed || unread;
 }
 
 async function signedIn() {
@@ -196,30 +209,20 @@ async function declined(admin: Admin, row: SubscriptionRow): Promise<ManageMembe
   );
 }
 
-/** One email for one change. A failure is recorded and never undoes the change. */
-async function tellMember(
+/** One email for one change to this renewal. */
+const tellMember = (
   admin: Admin,
-  row: { user_id: string; id: string | null },
-  template: string,
-  key: string,
+  row: SubscriptionRow,
+  template: ChangeTemplate,
+  detail: string,
   email: BuiltEmail,
-): Promise<void> {
-  try {
-    const { subject, html, text } = email;
-    const to = await customerEmailFor(admin, row.user_id);
-    const sent = to ? await sendEmail({ to, subject, html, text }) : null;
-    const status = sent?.ok ? "sent" : sent?.skipped ? "skipped" : "failed";
-    await insertMembershipEvent(admin, {
-      userId: row.user_id,
-      kind: "email_sent",
-      subscriptionId: row.id,
-      title: `Email ${status}: ${subject}`,
-      data: { template, key, status },
-    });
-  } catch (err) {
-    console.error("[membership] email failed", row.id, err instanceof Error ? err.message : err);
-  }
-}
+) =>
+  sendChangeEmail(
+    admin,
+    { userId: row.user_id, subscriptionId: row.id },
+    { template, detail, id: row.id },
+    email,
+  );
 
 /** `asked` is true once the change was sent, so it may have been made. */
 function logFailure(what: string, err: unknown, asked = false): ManageMembershipResult {
@@ -234,32 +237,6 @@ const seasonFact = (season: WaitingRenewal, stillOn: boolean): SeasonRenewalFact
 });
 
 const joined = (...sentences: string[]) => sentences.filter(Boolean).join(" ");
-
-/** The member's access, falling back to the renewal's own date when no period is found. */
-function accessBeside(
-  periods: Parameters<typeof accessOutline>[0],
-  row: SubscriptionRow | null,
-  paidThrough: string | null,
-): AccessOutline {
-  const access = accessOutline(periods, new Date(), paidThrough);
-  if (access.endsAt || access.next) return access;
-  return { endsAt: row?.current_period_end ?? null, next: null };
-}
-
-/** What monthly still charges once the season pass renewal is off, or null when it is off too. */
-function monthlyLeftOn(row: SubscriptionRow | null): MonthlyStillOn | null {
-  if (!row) return null;
-  const stopsAt = scheduledEnd(row);
-  // A declined card is still being tried, whatever the flag says.
-  const declinedNow = row.status === "past_due";
-  if (!stopsAt && row.cancel_at_period_end && !declinedNow) return null;
-  const next = declinedNow ? null : row.current_period_end;
-  const ahead = next !== null && Date.parse(next) > Date.now();
-  return {
-    stopsAt,
-    charge: ahead ? { renewsAt: next, amountCents: row.renewal_amount_cents } : null,
-  };
-}
 
 /** Stop only the season pass renewal that waits for monthly to end. */
 async function cancelWaiting(
@@ -279,7 +256,12 @@ async function cancelWaiting(
     new Date(),
   );
   after(() =>
-    tellMember(admin, { user_id: userId, id: row?.id ?? null }, "renewal_canceled", `season-stopped:${season.orderId}`, email),
+    sendChangeEmail(
+      admin,
+      { userId, subscriptionId: row?.id ?? null },
+      { template: "renewal_canceled", detail: "season", id: season.orderId },
+      email,
+    ),
   );
   return {
     ok: true,
@@ -319,7 +301,7 @@ export async function cancelMembershipRenewalAction(
     const season = await loadWaitingRenewal(admin, user.id);
 
     if (season && (scope === "season" || (scope === "both" && !row))) {
-      if (!(await claimSlot())) return refused(TOO_MANY);
+      if (!(await claimCancelSlot())) return refused(TOO_MANY);
       return await cancelWaiting(admin, user.id, season, row);
     }
     if (!row) return noRenewal(admin, user.id);
@@ -355,7 +337,7 @@ export async function cancelMembershipRenewalAction(
     if (alreadyOff && !held && !stopSeason) {
       return answer(accessBeside(periods, row, null), false, season !== null);
     }
-    if (!(await claimSlot())) return refused(TOO_MANY);
+    if (!(await claimCancelSlot())) return refused(TOO_MANY);
 
     const by = { actor: "customer" as const, actorUserId: user.id };
     asked = true;
@@ -371,8 +353,9 @@ export async function cancelMembershipRenewalAction(
 
     // A renewal charged moments ago can be ahead of our own records.
     const access = accessBeside(periods, row, canceled.paidThrough);
+    const stopped = stopSeason ? "both" : "current";
     const email = buildRenewalCanceledEmail(
-      { scope: stopSeason ? "both" : "current", access, seasonStillOn: seasonOn ? season : null },
+      { scope: stopped, access, seasonStillOn: seasonOn ? season : null },
       new Date(),
     );
     if (canceled.atOnce) {
@@ -390,7 +373,7 @@ export async function cancelMembershipRenewalAction(
         console.error("[membership] email failed", row.id, err instanceof Error ? err.message : err);
       }
     } else {
-      after(() => tellMember(admin, row, "renewal_canceled", `canceled:${row.id}`, email));
+      after(() => tellMember(admin, row, "renewal_canceled", stopped, email));
     }
     return answer(access, true, seasonOn);
   } catch (err) {
@@ -431,7 +414,7 @@ export async function resumeMembershipRenewalAction(): Promise<ManageMembershipR
     const resumed = await resumeRenewal(admin, row, by);
     if (!resumed.ok) return notDone(resumed, resumed.message);
     const email = buildRenewalResumedEmail(renews, row.renewal_amount_cents);
-    after(() => tellMember(admin, row, "renewal_resumed", `resumed:${row.id}`, email));
+    after(() => tellMember(admin, row, "renewal_resumed", "on", email));
     return done(message);
   } catch (err) {
     return logFailure("resume", err, asked);
@@ -481,7 +464,7 @@ export async function changeMembershipPlanAction(raw: unknown): Promise<ManageMe
       effectiveIso: next.current_period_end,
       amountCents: next.renewal_amount_cents,
     });
-    after(() => tellMember(admin, next, "plan_change", `plan:${next.id}:${plan}`, email));
+    after(() => tellMember(admin, next, "plan_change", plan, email));
     return done(`Your plan changes to ${PLAN_WORDS[plan]} on ${day(next.current_period_end)}.`);
   } catch (err) {
     return logFailure("plan change", err, asked);
@@ -528,7 +511,7 @@ export async function keepMembershipPlanAction(): Promise<ManageMembershipResult
       effectiveIso: kept.chargeAt,
       amountCents: kept.amountCents,
     });
-    after(() => tellMember(admin, row, "plan_kept", `kept:${row.id}:${period.plan}`, email));
+    after(() => tellMember(admin, row, "plan_kept", period.plan, email));
     return done(
       `You are keeping ${PLAN_WORDS[period.plan]}. Your next payment is ${formatMoney(kept.amountCents)} on ${day(kept.chargeAt)}.`,
     );
@@ -613,6 +596,11 @@ function declinedCardResult(payment: RenewalPayment, turnedOff: boolean): Manage
         "Your new payment method is saved. We could not tell whether the payment went through. Check this page again in a few minutes.",
       );
     default:
+      if ("stopAsked" in payment) {
+        return done(
+          "Your new payment method is saved. We will not try the payment, because the renewal was asked to stop.",
+        );
+      }
       return done(
         turnedOff
           ? "Your new payment method is saved. Your renewal is off, so we did not charge it now. This payment can still be tried again with it."

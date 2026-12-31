@@ -33,7 +33,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { stripeMode } from "@/lib/stripe/client";
-import { insertMembershipEvent } from "./events";
+import { insertMembershipEvent, LOST_CHARGEBACK } from "./events";
 import { HOLD_LIFTED, holdLiftedKey, sendHoldLiftedEmail } from "./hold-emails";
 import { openChargebackOrders, readCardBlock } from "./open-chargebacks";
 import { scheduledEnd } from "./season-switch";
@@ -209,6 +209,7 @@ async function keepOff(
         subscriptionId: row.id,
         orderId,
         reason: "refund",
+        cause: LOST_CHARGEBACK,
       });
     }
   }

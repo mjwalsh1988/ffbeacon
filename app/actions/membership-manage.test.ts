@@ -203,6 +203,33 @@ describe("the checks", () => {
     expect(calls).toHaveLength(0);
   });
 
+  /** What claimRateLimitSlot does when the limit cannot be read. */
+  const unreadable = () =>
+    h.claim.mockImplementation(async ({ onFailure }: { onFailure?: () => void }) => {
+      onFailure?.();
+      return false;
+    });
+
+  it("lets a cancel through when the limit cannot be read, and nothing else", async () => {
+    unreadable();
+    expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: true, changed: true });
+    expect(mine()).toMatchObject({ cancel_at_period_end: true });
+    calls = [];
+    expect(await resumeMembershipRenewalAction()).toMatchObject({ ok: false });
+    seed();
+    expect(await changeMembershipPlanAction("monthly")).toMatchObject({ ok: false });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("counts cancels apart from the other changes", async () => {
+    await cancelMembershipRenewalAction();
+    await resumeMembershipRenewalAction();
+    expect(h.claim.mock.calls.map(([claim]) => claim.bucket)).toEqual([
+      "membership-cancel",
+      "membership-manage",
+    ]);
+  });
+
   it("answers a failed read without throwing", async () => {
     h.db.failNext("membership_subscriptions", "select");
     expect(await cancelMembershipRenewalAction()).toMatchObject({ ok: false, code: "refused" });
@@ -221,6 +248,28 @@ describe("cancel", () => {
     await vi.waitFor(() => expect(kinds()).toEqual(["renewal_turned_off", "email_sent"]));
     expect(h.db.tables.membership_events[0]).toMatchObject({ actor: "customer" });
     expect(h.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("emails each cancel of one renewal, under its own key", async () => {
+    const steps = [
+      cancelMembershipRenewalAction,
+      resumeMembershipRenewalAction,
+      cancelMembershipRenewalAction,
+    ];
+    for (const [i, step] of steps.entries()) {
+      vi.setSystemTime(new Date(Date.parse(NOW) + i * 60_000));
+      expect(await step()).toMatchObject({ ok: true, changed: true });
+      await vi.waitFor(() => expect(h.send).toHaveBeenCalledTimes(i + 1));
+    }
+    const at = Date.parse(NOW);
+    const keys = h.db.tables.membership_events
+      .filter((e) => e.kind === "email_sent")
+      .map((e) => (e.data as { key: string }).key);
+    expect(keys).toEqual([
+      `renewal_canceled:current:row-1:${at}`,
+      `renewal_resumed:on:row-1:${at + 60_000}`,
+      `renewal_canceled:current:row-1:${at + 120_000}`,
+    ]);
   });
 
   it("is quiet when already canceled", async () => {
@@ -912,6 +961,25 @@ describe("update your payment method", () => {
       message:
         "Your new payment method is saved. Your renewal is off, so we did not charge it now. This payment can still be tried again with it.",
     });
+  });
+
+  it("promises no try when a stop with no answer was asked after the card", async () => {
+    withCustomer({ status: "past_due" });
+    card = { id: "pm_new", created: Date.parse(NOW) / 1000 - 60 };
+    invoices = [{ id: "in_1", status: "open", billing_reason: "subscription_cycle" }];
+    h.db.tables.membership_events.push({
+      id: "stop",
+      kind: "subscription_cancel_failed",
+      subscription_id: mine().id,
+      created_at: NOW,
+      data: { reason: "customer" },
+    });
+    expect(await applyMembershipCardAction()).toMatchObject({
+      ok: true,
+      message:
+        "Your new payment method is saved. We will not try the payment, because the renewal was asked to stop.",
+    });
+    expect(writes().filter((c) => c.path.endsWith("/pay"))).toHaveLength(0);
   });
 
   it("leaves the renewal alone when no card was just added", async () => {

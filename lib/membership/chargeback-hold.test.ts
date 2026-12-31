@@ -429,7 +429,9 @@ describe("it is lost", () => {
   it("leaves a stop Stripe refused to the hourly cancel retry", async () => {
     refuse = 1;
     await event("first", "closed", "lost");
-    expect(kinds()).toContain("subscription_cancel_failed");
+    const failed = db.tables.membership_events.find((e) => e.kind === "subscription_cancel_failed");
+    // Marked, so the retry can tell it from a refund's.
+    expect(failed?.data).toEqual({ reason: "refund", cause: "chargeback_lost" });
   });
 });
 
