@@ -21369,3 +21369,443 @@ AUDIT-R5-RELEASE-CHECKS | completed | Read-only checks left over from the High a
      | files: audit/fix/reports/investigate-R5-MISC.md
      | verified: yes (SELECT queries and one dry run script). No code change, no
      | review. No migration.
+AUDIT-L1-L1-ORDERS-CHECKOUT | completed | Orders and checkout: coupon wording, stale price and code, one open order, due date alerts (2026-12-30)
+     | #510: one sentence for a code that does not apply. #1306: an order cannot
+     | be reopened when today's price or discount has moved. #1307: a stale code
+     | is dropped from both checkout forms with a note. #1308: one open review
+     | order per subject (the failed lookup half was already fixed). #1309: a
+     | cancel also requires that no payment was reported (the attempt check was
+     | already there). #1383: the owner is emailed once near a review's due date
+     | and once when it passes. DATABASE STEP: apply 0439 (before or after the
+     | deploy, after is safer; run the duplicate query in its header first).
+     | 0440 unused.
+     | files: lib/commerce/coupons.ts, stripe.ts, maintenance.ts, notify.ts,
+     | lib/email/order-emails.ts, app/actions/commerce.ts,
+     | app/api/cron/order-maintenance/route.ts, components/commerce/
+     | (checkout-parts, checkout-form, trade-review-checkout-form,
+     | coupon-field),
+     | supabase/migrations/0439_one_open_review_order_per_subject.sql and tests
+     | verified: one Opus review, sound, 2 low, both fixed. vitest
+     | app/actions/commerce* and maintenance 109 of 109, eslint clean. Index not
+     | built, no browser pass. State: built, reviewed, findings fixed, not
+     | committed when written, not pushed, no migration applied.
+AUDIT-L1-L-WF02-1 | completed | Membership cancel, renewal and their emails (2026-12-30)
+     | #1301: a cancel has its own limit and goes through when the limit cannot
+     | be read. #1302: an unanswered cancel is checked at Stripe and asked once
+     | more. #1303: the member's own failed stop, or a lost chargeback's, is not
+     | retried after the renewal is turned back on or paid with a new card.
+     | #1304: invoices are read before a declined renewal is ended. #1305:
+     | failed change emails (canceled, resumed, plan change, plan kept) are
+     | retried for three days. Review fixes also stop a draft invoice after a
+     | late cancel and hold a new card charge when a stop was asked since.
+     | DATABASE STEP: none (0441 unused). Left for the owner: the admin's own
+     | failed stop is still retried after a renewal is turned back on; Stripe's
+     | own retry can charge in the hour before the hourly run; a period end stop
+     | with no answer and no Stripe read saves nothing for a later check.
+     | files: app/actions/membership-manage.ts, lib/membership/ (stripe,
+     | renewals, maintenance, chargeback-hold, grants, events, change-emails
+     | (new), notify) and tests
+     | verified: two Opus reviews (1 medium, 2 low; then 2 low), findings fixed
+     | including the wording follow up. vitest lib/membership, account-deletion
+     | and the action test 1349 pass after the second fixes. Not tested against
+     | real Stripe. State: built, reviewed, findings fixed, not committed when
+     | written, not pushed, no migration applied.
+AUDIT-L1-L-WF04-1 | completed | Orders webhook: refunds, chargebacks, double payments and cut off deliveries (2026-12-30)
+     | #1310: a refund or chargeback that arrives before its payment is no
+     | longer lost. #1311: work lost when the server stops partway is finished
+     | on Stripe's retry. #1312: a double payment is settled only by a full
+     | refund, and its chargeback emails the owner and keeps the flag. #1313: a
+     | refund after a partly lost chargeback is counted right. #1609: a failed
+     | refund is noted and the owner emailed. DATABASE STEP: none (0445 unused).
+     | DASHBOARD STEP: after the deploy add the event refund.failed to the
+     | Stripe orders webhook (live, and test if there is one). Owner to confirm
+     | the #1312 behavior as built. Noticed, not fixed: a failed donation refund
+     | tells nobody; a lost chargeback cut off after its money was saved never
+     | gets its Refunded row.
+     | files: app/api/orders/webhook/route.ts, lib/commerce/ (orders, disputes,
+     | notify, earlier-refund (new), cut-off-delivery (new)),
+     | lib/membership/renewals.ts, lib/email/order-emails.ts and tests
+     | verified: one Opus review, pass with 1 low, fixed. vitest webhook and
+     | lib/commerce 475 pass, tsc and eslint clean. Not run against real Stripe.
+     | State: built, reviewed, findings fixed, not committed when written, not
+     | pushed, no migration applied.
+AUDIT-L1-L-WF05-1 | completed | Admin orders, emails and files (2026-12-30)
+     | #1315: an old failed email is resent only while it is still true, and is
+     | marked Sent again. #1316: the customer timeline shows only sent messages.
+     | #1318: the note on a free order is kept. #1155: the file route redirects
+     | signed out readers and shows a page, not raw JSON. #1317: a retry must
+     | use the same file, with a Stop retrying button. #1314: a second free
+     | order within 10 minutes needs confirming (the lost connection half was
+     | already fixed; the report names no commit). Also the #1118 mail link on
+     | the admin order page. DATABASE STEP: none.
+     | files: app/admin/orders/actions.ts, app/admin/orders/[order_id]/page.tsx,
+     | app/api/orders/[order_id]/files/[deliverable_id]/route.ts,
+     | components/admin/ (order-timeline-admin, attachment-uploader,
+     | new-order-form), components/commerce/order-timeline.tsx,
+     | lib/commerce/orders.ts, deliverables.ts and tests
+     | verified: one Opus review, pass with 4 low, all fixed. 9 test files 118
+     | pass, eslint clean. Not run in a browser or against the live database.
+     | State: built, reviewed, findings fixed, not committed when written, not
+     | pushed, no migration applied.
+AUDIT-L1-L-WF06-1 | completed | Donations (2026-12-30)
+     | #1566: a daily limit on donation checkouts. #1320: a failed delayed
+     | payment is recorded and the donor emailed. #1321: the webhook requires
+     | the donation tag. #1610: non dollar amounts show their currency. #1319:
+     | receipts carry an idempotency key and the event date. #1611: already
+     | fixed (app/donate/thanks/page.tsx checks the tag; the report names no
+     | commit). DATABASE STEP: none. DASHBOARD STEP: add
+     | checkout.session.async_payment_failed to the Stripe donation webhook at
+     | deploy; until then no failure email goes out. Do not resend very old
+     | untagged donation events. Noticed, not fixed: two donation alerts still
+     | print dollars.
+     | files: app/api/donate/checkout/route.ts, webhook route,
+     | app/donate/thanks/page.tsx, app/privacy/page.tsx, lib/donate/
+     | (failed-payment (new), amounts, redact, missing-receipts),
+     | lib/email/donation-emails.ts, send.ts, lib/analytics.ts,
+     | docs/completed/donations/donations.md and tests
+     | verified: one Opus review, pass with 3 low, all fixed. vitest donate
+     | folders 80 pass, eslint clean. Live Stripe and Resend not checked, no
+     | browser pass. State: built, reviewed, findings fixed, not committed when
+     | written, not pushed, no migration applied.
+AUDIT-L1-L-WF07-1 | completed | Sign in, sessions and the Sleeper username (2026-12-30)
+     | #1325: already met, an admin can clear a claimed username at
+     | /admin/system/accounts (reset_sleeper_account, migration 0404). #1323:
+     | sign out is local to the device. #1324: a password sign in is recorded
+     | before leaving. #511: the last sign in method cannot be disconnected.
+     | #1322: both email change links now say what happened. #1116: wording
+     | about other devices. #1612: a suspension history table. #1115: no code.
+     | DATABASE STEP: apply 0442 BEFORE the deploy, check its policies,
+     | regenerate types and drop the casts. DASHBOARD STEP: Supabase security
+     | notices for password changed and sign-in method linked, with the
+     | templates; confirm the email change redirect URL; optionally read the
+     | token lifetime; after deploy test an email change on a test account. The
+     | privacy line for #1612 was added under L1-PRIVACY.
+     | files: app/auth/signout/route.ts, app/auth/callback/route.ts, app/login/
+     | (login-form, actions), app/my-beacon/account/, sessions-list, lib/auth/
+     | (login-errors, account-error-messages), lib/account-tracking/store.ts,
+     | supabase/migrations/0442_account_suspension_log.sql and tests
+     | verified: one Opus review, approve with 1 medium and 4 low, fixed. vitest
+     | login and auth 220 of 220, eslint clean. Not checked in a browser or
+     | screen reader; the first email change link shape was not observed. State:
+     | built, reviewed, findings fixed, not committed when written, not pushed,
+     | no migration applied.
+AUDIT-L1-L-WF08-1 | completed | League sync (2026-12-30)
+     | #1327: Sync all queues at most 100 leagues, oldest first, with a per
+     | minute limit. #1326: a sync that fails partway no longer changes stored
+     | settings. #1329: an empty roster list for a league with teams counts as
+     | failed. #1328: a late sync cannot free a newer sync's slot. None was
+     | already fixed by d0838b97. DATABASE STEP: apply 0443 (before the deploy
+     | preferred), then regenerate types; later drop release_league_sync(text)
+     | and its fallback.
+     | files: lib/league-bulk-sync.ts, league-bulk-sync-types.ts,
+     | league-endpoint-limits.ts, league-pulse.ts, league-on-demand-sync.ts,
+     | app/api/leagues/bulk-sync/route.ts, components/league-sync-all.tsx,
+     | supabase/migrations/0443_league_sync_release_by_claim.sql and tests
+     | verified: one Opus review, pass with 2 low, both fixed. 871 tests pass,
+     | IDP invariant identical. 0443 not run, no browser or screen reader pass.
+     | State: built, reviewed, findings fixed, not committed when written, not
+     | pushed, no migration applied.
+AUDIT-L1-L-WF09-1 | completed | Signal Scout and Would You Rather (2026-12-30)
+     | #1354: already fixed (shared trusted address reader; no commit named).
+     | #1330: a lost reply is resolved by reading the round again. #1042: page
+     | load limit on Would You Rather. #512: tied players share a rank. #1331:
+     | ending a round is one transaction. #1332: a round with no clues is
+     | deleted. #1156: a failed sign in check is not treated as signed out.
+     | #1333: built in part, voted trades are left out of the draw; the vote
+     | route half was skipped on purpose. #1117: players cannot read hidden
+     | columns. DATABASE STEP: apply 0447 BEFORE the deploy (no round can end
+     | without it), apply 0446 any time and check grants, then regenerate types.
+     | Owner question (optional): leave guest votes as guest votes after sign in
+     | (reviewer's pick) or move them. Noticed: a wrong hint or guess still uses
+     | two writes; hiding a player can take 60 seconds to show.
+     | files: app/games/signal-scout/, app/games/would-you-rather/,
+     | app/games/long-shot/, app/api/games/, lib/signal-scout/,
+     | lib/would-you-rather/, lib/long-shot/leaderboards.ts,
+     | lib/leaderboard-ranks.ts, lib/auth/session-check.ts,
+     | components/long-shot/podium.tsx,
+     | supabase/migrations/0446_signal_scout_stats_hide_admin_columns.sql,
+     | 0447_signal_scout_complete_round.sql and tests
+     | verified: one Opus review, pass with 3 low, all fixed; it ran 0447 and
+     | 0446 inside a rolled back transaction with every case matching. No
+     | browser or screen reader pass. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-WF10-1 | completed | Guide questions and contact email (2026-12-30)
+     | #1335: already fixed in b86d51e1. #1334: a refused owner email is retried
+     | once without the reply address, and /admin counts waiting questions.
+     | #1118: reply links are encoded and risky domain characters refused. The
+     | BEAM parts were left out. DATABASE STEP: none.
+     | files: app/api/guide/submit/route.ts, app/admin/page.tsx, lib/mailto.ts
+     | (new), lib/guide/validate.ts,
+     | components/admin/guide-submissions-manager.tsx,
+     | guide-submission-accept-form.tsx and tests
+     | verified: one Opus review, pass with no findings. The related mail link
+     | in app/admin/orders/[order_id]/page.tsx was fixed with L-WF05-1. 166
+     | tests pass. No live email sent. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-WF11-1 | completed | Saved trades and public trade links (2026-12-30)
+     | #1338: a failed read of saved trade marks no longer shows as none (draft
+     | room, saved list and bookmarks halves were already fixed: cba81ee2,
+     | 87fe2de1, d39322e0). #1339: the wording about public links is corrected,
+     | and a member can turn off a link they made. DATABASE STEP: none (0448
+     | unused). Left for the owner: public links stay up after account deletion,
+     | and a guest can make a link that cannot be turned off.
+     | files: lib/trade-finder-saves.ts, app/actions/trade-finder.ts,
+     | components/trade-finder.tsx, app/tools/trade-calculator/
+     | (share-link-actions (new), v/[shareId]/turn-off-link (new) and page,
+     | sleeper-import-panel, trade-result), components/commerce/
+     | (trade-review-offer, order-sheet),
+     | components/trade-builder/open-trade-builder.tsx, lib/commerce/context.ts,
+     | app/admin/orders/[order_id]/page.tsx and tests
+     | verified: one Opus review, 1 medium and 4 low, all fixed. tsc and eslint
+     | clean, 822 tests pass. Not checked in a browser or screen reader. State:
+     | built, reviewed, findings fixed, not committed when written, not pushed,
+     | no migration applied.
+AUDIT-L1-L-WF12-1 | completed | Beacon Brief admin and the Brief desk (2026-12-30)
+     | #1343: a source label rename no longer skips posts. #1341: two editions
+     | cannot be published for one week (the failed read half was already done).
+     | #1157: moderation names the Relay and says truthfully what approving
+     | does. #1340: a button queues the Discord post, checking both switches
+     | (part already done). #1119: the replaced draft moves out of the public
+     | article. #1342: a half saved reject is undone (the edit half was already
+     | done). DATABASE STEP: apply 0449 BEFORE the deploy (3 articles hold the
+     | key; expect 0 after and 3 editions set), apply no backfill redo in
+     | between, then regenerate types. Noticed: a switch turned off after a job
+     | is queued still drops it; archiveEdition has no status condition.
+     | files: app/admin/beacon-brief/actions.ts, moderation page,
+     | app/admin/brief-desk/, lib/brief-desk/ (publish, backfill, discord-post
+     | (new)), components/admin/beacon-brief/moderation-manager.tsx,
+     | components/admin/brief-desk/edition-review.tsx,
+     | supabase/migrations/0449_brief_edition_pre_backfill_payload.sql and tests
+     | verified: one Opus review, pass with 1 medium and 1 low, both fixed. 235
+     | tests pass, tsc and eslint clean. No Discord send, no browser pass.
+     | State: built, reviewed, findings fixed, not committed when written, not
+     | pushed, no migration applied.
+AUDIT-L1-L-WF13-1 | completed | League relay and its Discord posts (2026-12-30)
+     | #1159: Run now says when a league is paused. #1160: webhook addresses
+     | must match the exact Discord shape (all 4 stored pass). #1158: a league
+     | whose transactions failed is no longer reported synced. #1346: an unknown
+     | player is not announced as a cut. #1345: Discord votes are repaired after
+     | an interrupted count. #1344: already fixed (digestParts splits the
+     | digest; no commit named). DATABASE STEP and DASHBOARD STEP: none.
+     | files: lib/league-relay/ (relay, post, waiver-writeup),
+     | app/admin/league-relay/actions.ts, lib/discord-webhook-url.ts (new),
+     | app/admin/system/actions.ts, lib/would-you-rather/discord.ts,
+     | lib/beacon-brief/worker.ts and tests
+     | verified: one Opus review, pass with 2 low, both fixed. vitest 907 pass
+     | before the review fixes. No live Discord check, no browser pass. State:
+     | built, reviewed, findings fixed, not committed when written, not pushed,
+     | no migration applied.
+AUDIT-L1-L-WF14-1 | completed | Value bands, recompute and admin writes (2026-12-30)
+     | #1347: value bands check position and whole numbers (most was already
+     | fixed in 77287691). #1348: recompute refuses while a run is in progress.
+     | #1351: admin writes that change nothing report an error. #1350: clearing
+     | a Manager Pulse version deletes by version, and a partial clear says so.
+     | #1349: already fixed in 77287691. #1352: set value signals are ordered
+     | and paged, with an overlap warning. DATABASE STEP: apply 0450 BEFORE the
+     | deploy, regenerate types, then press a source up and down once.
+     | files: lib/beacon/band-check.ts, lib/beacon/signals/manual.ts,
+     | app/admin/beacon/ (actions, seven pages),
+     | app/admin/manager-pulse/cache/actions.ts,
+     | components/admin/manual-composer.tsx,
+     | supabase/migrations/0450_move_source.sql and tests
+     | verified: one Opus review, pass with 1 low, fixed. 713 tests pass, eslint
+     | clean. move_source not run, no browser or screen reader pass. State:
+     | built, reviewed, findings fixed, not committed when written, not pushed,
+     | no migration applied.
+AUDIT-L1-L-DATA-01-1 | completed | Rankings hub and boards (2026-12-30)
+     | #1031: already fixed in 36614f70. #487: the 500 row cap is stated and the
+     | full count shown. #486: the 30 day high and low include the hand
+     | adjustment. #1032: the FAQ names the top value on the full board. Review
+     | fixes reword the movement, tier and hand ranked claims. DATABASE STEP:
+     | none; stored trend rows correct at the next trend run. Noticed: the board
+     | pulse panel leaves out the 5 percent value floor.
+     | files: components/rankings/rankings-view.tsx, lib/rankings/faq.ts,
+     | insights.ts, lib/rankings-formats.ts, lib/calculate-trends.ts and tests
+     | verified: one Opus review, pass with 2 low, both fixed. 125 tests pass,
+     | eslint clean. No browser pass. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-DATA-06-1 | completed | Signal Scout streak, search description and the Would You Rather pool (2026-12-30)
+     | #497: a daily streak that has ended is no longer shown. #1034: the search
+     | description is true. #498: the pool is topped up on a schedule, recent
+     | trades first, falling back to older ones. DATABASE STEP and DASHBOARD
+     | STEP: none. Tell the owner: the first redraft trade picked after this
+     | posts to the redraft Discord webhook, and chopped trades use the fallback
+     | (dynasty) webhook; a chopped channel can be set at
+     | /admin/would-you-rather. Noticed: trades that fail to grade are not
+     | remembered.
+     | files: lib/signal-scout/streaks.ts, round-engine.ts,
+     | app/games/signal-scout/page.tsx,
+     | app/api/games/signal-scout/me/stats/route.ts,
+     | lib/would-you-rather/pool.ts,
+     | app/api/cron/would-you-rather-discord/route.ts and tests
+     | verified: one Opus review, 1 medium and 2 low, two fixed, the third is
+     | the owner note. eslint clean. Top up not run against the live database.
+     | State: built, reviewed, findings fixed, not committed when written, not
+     | pushed, no migration applied.
+AUDIT-L1-L1-DATA-02-03 | completed | Player profile figures, points allowed and the FF Beacon projections (2026-12-30)
+     | #489: snap share capped at 100. #490: the season in progress reads as to
+     | date. #488: shutouts count in points allowed. #491: no code, the rebuild
+     | had already run (2026-12-26), nothing to do. #492: the game day sync also
+     | builds FF Beacon projections while the engine is on (it is off today).
+     | DATABASE STEP: run the backfill insert in
+     | audit/fix/reports/build-L1-DATA-02-03.md immediately before the engine is
+     | switched on, not earlier (17 rows today), then its count must be 0.
+     | Optional: npm run calculate:defense-splits (the nightly job does it).
+     | Noticed: waiver wire and Season Pulse snap shares are not capped.
+     | files: components/player-profile/, lib/player-profile/ (finish-to-date
+     | (new), defender-summary, summary), lib/player-profile-cache.ts,
+     | lib/on-the-clock/ (player-brief, rationale),
+     | app/tools/on-the-clock/player-spotlight.tsx,
+     | lib/calculate-defense-splits.ts,
+     | app/api/cron/sync-weekly-projections/route.ts and tests
+     | verified: one Opus review, 1 medium and 3 low, all fixed. tsc clean, 909
+     | tests pass, IDP invariant identical against stored splits. No browser
+     | pass. State: built, reviewed, findings fixed, not committed when written,
+     | not pushed, no migration applied.
+AUDIT-L1-L1-DATA-04-05 | completed | Decisions, Power Pulse, draft pick history and rookie ADP wording (2026-12-30)
+     | #493: the Decisions page waits for transactions and draft picks before
+     | grading, and says when they could not be fetched. #1033: already fixed in
+     | 78ac98fd. #494: a league with no scorable slots is cleared and says so.
+     | #495: a draft older than the first pick value capture uses the earliest
+     | later one. #496: rookie rooms name FantasyPros rookie rankings. DATABASE
+     | STEP and DASHBOARD STEP: none. Left for the owner: 15 locked reviews keep
+     | the old pick values (reviewer advises against rebuilding). Second review
+     | findings 1 to 3 fixed afterwards: warm Decisions views grade at once
+     | with no added wait or read, a fresh view checks the capture record at
+     | its 20 second cap, and the Lineups season panel says grading waits.
+     | files: lib/manager-ledger/derived-pass.ts (new), lib/league-pulse.ts,
+     | app/leagues/[league_id]/ (decisions, lineups, power-pulse),
+     | components/manager-ledger/capture-notice.tsx (new),
+     | lib/league-manager-ledger-data.ts, lib/league-power-pulse.ts,
+     | lib/on-the-clock/ (history-lookup, adp, rationale), On The Clock
+     | components, components/trade-builder/trade-analyzer.tsx and tests
+     | verified: two Opus reviews (2 medium, 5 low; then 1 medium, 2 low). First
+     | review findings 1 to 6 fixed, 7 is the owner's; second review findings
+     | 1 to 3 fixed. Tests, eslint, tsc and the IDP invariant pass after the
+     | last fix. No browser pass by the builders. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-DATA-07-1 | completed | Indexes, freshness and season stat reads (2026-12-30)
+     | #1539: queue sweep index. #499: freshness now watches each projection
+     | source (half already there). #1035 and #1036: two indexes. #1037: each
+     | week of stats is read once per request. #1540: three idle indexes
+     | dropped, the rest kept with reasons. DATABASE STEP: apply 0451; for 0452
+     | run each create index concurrently statement alone in a quiet window
+     | (02:00 to 05:00 UTC), check indisvalid, then apply the file to record it
+     | and run the EXPLAIN in the build report; apply 0453 whole, last. Open:
+     | #501 is only partly built (Signal Scout counters; Brief logs, Brief jobs
+     | and league sync jobs are still never deleted; counters keep 8 days
+     | against the 30 the owner chose).
+     | files: supabase/migrations/0451_beacon_brief_queue_last_sweep_index.sql,
+     | 0452_draft_adp_freshness_and_team_slate_indexes.sql,
+     | 0453_drop_three_idle_indexes.sql, lib/data-freshness.ts,
+     | lib/season-pulse/ (load, data) and tests
+     | verified: one Opus review, pass with 2 low, both fixed (comments and
+     | release steps). 106 tests pass, tsc clean. New plans and call counts not
+     | measured. State: built, reviewed, findings fixed, not committed when
+     | written, not pushed, no migration applied.
+AUDIT-L1-L1-PRIVACY | completed | Privacy policy, policy change notice and visitor hash retention (2026-12-30)
+     | #1107 to #1110: stored items, the Discord check, community league posts
+     | and cookies are described. #1111: ad wording is conditional. #1112:
+     | already done, no BEAM text. #1564: a dismissible 30 day policy change
+     | notice. #1114: old hashes and sync rows are removed nightly (first run
+     | blanks 25 and deletes 1117). #1113: no code. DATABASE STEP: none (0444
+     | unused). DASHBOARD STEP, still open: add the key "next" to the Google
+     | Analytics URL query parameter redaction. RELEASE STEP: set the day in
+     | lib/legal/policy-notice.ts, app/privacy/page.tsx, app/terms/page.tsx and
+     | lib/legal/membership-facts.test.ts. Tell the owner the notice no longer
+     | promises to come before a change. The suspension history wording ships
+     | with 0442. Noticed: a Vercel challenge cookie may exist, not verified.
+     | files: app/privacy/page.tsx, app/terms/page.tsx, app/layout.tsx,
+     | lib/legal/policy-notice.ts, components/policy-notice.tsx,
+     | policy-notice-slot.tsx, lib/visitor-hash-retention.ts,
+     | app/api/cron/recalculate-derived/route.ts and tests
+     | verified: one Opus review, approve after fixes (2 medium, 4 low): 1 to 4
+     | fixed, 5 and 6 are the release and dashboard steps above. lib/legal 18
+     | pass, eslint clean. Not checked in a browser or screen reader, build not
+     | run. State: built, reviewed, findings fixed, not committed when written,
+     | not pushed, no migration applied.
+AUDIT-L1-L-SEO-01-1 | completed | News feeds, player page without JavaScript, example page and old links (2026-12-30)
+     | #1138: already fixed in 2ba18b5f. #1141: the player masthead is sent
+     | without waiting for JavaScript. #1571: the example Game Plan page follows
+     | the sales switch and is in the sitemap. #1139: three hub links and a
+     | waiver wire section in the AI guides. #1140: 31 old article redirects
+     | point straight at their Relays. DATABASE STEP: none. A Relay hidden later
+     | would make its redirects 404.
+     | files: app/players/[slug]/page.tsx, app/plus/example/page.tsx,
+     | lib/sitemap/sections.ts, lib/llms/llms-txt.ts, llms-full-txt.ts,
+     | next.config.ts, lib/seo/redirects.test.ts (new) and tests
+     | verified: one Opus review, approve with 1 low (waiver wire wording),
+     | fixed by the L-SEO-03-1 builder. 186 tests pass. Player page not checked
+     | in a browser or screen reader. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-SEO-02-1 | completed | Titles, bylines, robots and share details (2026-12-30)
+     | #1146: five doubled site names removed from titles. #1573: the how it
+     | works share picture. #1147: plain robots objects removed. #1142: a
+     | visible byline. #1143: waiver pages are WebPage. #1572: shared trade link
+     | details. #1144 and #1145: NOT shipped, proposed titles and descriptions
+     | wait for the owner (use the list under OWNER TEXT, final after review, in
+     | audit/fix/reports/build-L-SEO-02-1.md; the player title is a separate
+     | decision). DATABASE STEP: none.
+     | files: app/about, donate, author/michael, join and guides pages,
+     | app/api/og/guide/[slug]/route.tsx, season, waiver-wire, rankings and
+     | free-agent-finder pages, app/brief/[slug]/page.tsx,
+     | components/author-byline.tsx (new), lib/signal-check/share-metadata.ts
+     | (new), lib/page-og.ts and tests
+     | verified: one Opus review, code passes with 1 low test finding (fixed);
+     | findings 2 to 8 replaced proposed text only. 49 tests pass. Nothing
+     | checked in a browser. State: built, reviewed, findings fixed, not
+     | committed when written, not pushed, no migration applied.
+AUDIT-L1-L-SEO-03-1 | completed | Guides hub, indexing rules, players directory and report pages (2026-12-30)
+     | #1148 and #1576: the FAAB settings card and nine lessons. #1149: unranked
+     | players are noindex. #1154: /plus follows the sales switch. #1153:
+     | community board headings name the format. #1152: username addresses are
+     | noindex. #1150 and #1151: one breadcrumb and a rankings link. #1574: a
+     | new /players directory. #509: out of range and failed report pages say
+     | so. #1575: week addresses redirect to the week- form. Also the SEO-01
+     | waiver wire wording. DATABASE STEP: none. Noticed: other guide picture
+     | lesson badges not checked.
+     | files: app/guides/page.tsx, app/players/page.tsx (new),
+     | lib/player-directory.ts, player-indexing.ts, breadcrumbs.ts, site.ts,
+     | sitemap, lib/relays/load.ts, app/plus/page.tsx, app/brief pages,
+     | app/waiver-wire/[week]/page.tsx, League Pulse and Free Agent Finder
+     | pages, overview-tab.tsx, llms-txt.ts and tests
+     | verified: one Opus review, pass with 3 low, all fixed. 578 tests pass and
+     | 1 todo, tsc and eslint clean. No browser pass or build. State: built,
+     | reviewed, findings fixed, not committed when written, not pushed, no
+     | migration applied.
+AUDIT-L1-L-SEO-04-1 | completed | Share picture settings and page speed (2026-12-30)
+     | #1040: share pictures use the address or site defaults, never the
+     | visitor's settings. #1039: donate form and search rows load later. #1041:
+     | a fallback font cuts headline shift. #1038: pages no longer wait for
+     | Discord (1.5 second limit). #1542: cache time for /img. DATABASE STEP and
+     | DASHBOARD STEP: none. Noticed: other pages still await the Discord check
+     | in the page body.
+     | files: lib/og/share-picture-settings.ts (new), app/api/og/breakdown and
+     | start-sit routes, components/donate/donate-launcher.tsx, site-search,
+     | discord-cta-slot and member-hero-cta-slot (new),
+     | components/rankings/rankings-view.tsx, guide pages,
+     | lib/discord-membership.ts, app/globals.css, tailwind.config.ts,
+     | next.config.ts and tests
+     | verified: one Opus review, 3 low, all fixed. eslint and tsc clean for the
+     | unit. Bundle size, headline shift and live /img header not measured; no
+     | browser or screen reader pass. State: built, reviewed, findings fixed,
+     | not committed when written, not pushed, no migration applied.
+AUDIT-L1-L-DEPS-01-1 | completed | Package security updates, no major upgrade (2026-12-30)
+     | #364: already fixed in de101258 (sharp 0.35.6, kept in dependencies as
+     | the verifier asked). #365: patch and minor updates take npm audit from
+     | 16 advisories (2 critical, 3 high, 11 moderate) to 2 (1 high, 1
+     | moderate), both one postcss flaw inside next 15 that only Next 16
+     | fixes. #1353: plan only, no major taken. Later, one at a time with the
+     | full gate and a live check: vitest 5, lucide-react 1, Anthropic SDK 1,
+     | @supabase/ssr 0.12, TypeScript 7, @types/node. Left for the off season
+     | by the owner: Next.js 16, Tailwind 4, eslint 10. DATABASE STEP and
+     | DASHBOARD STEP: none.
+     | files: package.json (vitest ^4.1.12), package-lock.json
+     | verified: one Opus review, no findings; generated site CSS is byte
+     | identical before and after. State: built, reviewed, not committed when
+     | written, not pushed.
+AUDIT-L1-GATE | completed | Low wave 1 gate on the final tree (2026-12-30)
+     | 23 code units and the package unit, 136 issues in 29 batches. Gate:
+     | typecheck pass, lint pass with zero warnings, 1,443 test files and
+     | 18,454 tests passed with 1 todo, build pass. No migration applied, nothing
+     | pushed. Release steps are in audit/HANDOFF.md under LOW WAVE 1 DONE.

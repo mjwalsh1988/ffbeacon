@@ -2316,3 +2316,101 @@ ROUND 5 RELEASED, 2026-12-30. NEWEST.
   migration files). 2027-01-05: week 18 kickoff times stored. 2027-02-15: Super Bowl stats
   stored (spec-R5-BRIEF.md).
 - Low 959 and Suggestion 246 remain, none started, 109 batches.
+
+LOW AND SUGGESTION WAVES, 2026-12-30. NEWEST. START HERE.
+
+The owner said to start the Low and Suggestion items on 2026-12-30, in waves, with a stop
+and a report after each wave. Each wave: Sonnet builders (Opus for the complex money and
+sync units), one Opus review per unit, a Sonnet fix builder for the findings the
+orchestrator approves, then one full gate, commits by area, NO PUSH, report, stop.
+Common instructions for every agent: audit/fix/LOW-COMMON.md. No migration is applied
+during a wave: files are written unapplied and listed here as release steps.
+
+WAVES (batch ids are in audit/fix/batches.json, tier L)
+- Wave 1, 29 batches, 136 issues: L-WF01 to L-WF14, L-DATA-01 to 08, L-PRIV-01 and 02,
+  L-SEO-01 to 04, L-DEPS-01. Money, sign-in, workflows, data, privacy, search, packages.
+- Wave 2, 25 batches, 306 issues: L-Z01 to L-Z07 (account, admin, membership and orders,
+  league pages and models, Manager Pulse).
+- Wave 3, 30 batches, 301 issues: L-Z08 to L-Z14 (trade tools, drafts, FAAB and lineups,
+  rankings and players, Brief and guides, games, database).
+- Wave 4, 25 batches, 471 issues: L-COPY-01 to 09 (wording). Last, so it lands on final code.
+- Wave 5: independent review of the whole set, final gate, release steps, and the test
+  data deletions with the owner at the computer (audit/TEST-DATA-TO-DELETE.md).
+
+WAVE 1 UNITS (report names build-<unit>.md and review-<unit>.md) and migration numbers
+  L1-ORDERS-CHECKOUT = L-WF01-1 + L-WF03-1 + L-DATA-08-1 (0439, 0440); L-WF02-1 (0441);
+  L-WF07-1 (0442); L-WF08-1 (0443); L1-PRIVACY = L-PRIV-01-1 + L-PRIV-02-1 (0444);
+  L-WF04-1 (0445, after L1-ORDERS-CHECKOUT); L-WF09-1 (0446, 0447, after L-DATA-06-1);
+  L-WF11-1 (0448); L-WF12-1 (0449); L-WF14-1 (0450); L-DATA-07-1 (0451 to 0453);
+  L1-DATA-02-03 = L-DATA-02-1 + L-DATA-03-1; L1-DATA-04-05 = L-DATA-04-1 + L-DATA-05-1;
+  L-SEO-03-1 after L-SEO-01-1 and L-SEO-02-1; L-SEO-04-1 after L-SEO-01-1; L-DEPS-01-1
+  last and alone; every other batch is its own unit.
+WAVE 1 STATUS: done, see LOW WAVE 1 DONE below.
+
+LOW WAVE 1 DONE, 2026-12-30. NEWEST. START HERE.
+
+All 29 wave 1 batches (136 issues) are built, each reviewed by an Opus reviewer, the
+approved findings fixed by a fresh builder (two units had a second review: L-WF02-1 and
+L1-DATA-04-05). Gate on the final tree: typecheck pass, lint pass, 1,443 test files and
+18,454 tests passed with 1 todo, build pass. Committed by area on main, NOT PUSHED. No
+migration applied, no dashboard changed. Reports: audit/fix/reports/build-*, review-* and
+review2-* for each unit id listed in the wave plan above, and browser-L1.md. One entry per
+unit in progress.md (AUDIT-L1-*). STOPPED for the owner to review before wave 2.
+
+RELEASE STEPS FOR WAVE 1 (when the owner says push). Each build report has the detail.
+Before the deploy, in this order, then regenerate lib/database.types.ts:
+- 0447_signal_scout_complete_round.sql. REQUIRED FIRST: without it no Signal Scout round can
+  end (500, nothing saved). Tested live in one rolled-back call, all cases matched.
+- 0442_account_suspension_log.sql (0 suspended accounts today, backfill adds no rows).
+- 0443_league_sync_release_by_claim.sql (code falls back to the old release without it).
+- 0449_brief_edition_pre_backfill_payload.sql (moves 3 rows; no backfill redo in between).
+- 0450_move_source.sql (source up and down buttons error without it; press each once after).
+Before or after the deploy:
+- 0439_one_open_review_order_per_subject.sql: run the duplicate query in its header first,
+  expect no rows (0 open orders on 2026-12-30).
+- 0446_signal_scout_stats_hide_admin_columns.sql, then check grants.
+- 0451 normally. 0452: first run its two CREATE INDEX CONCURRENTLY statements by hand, one
+  per call, outside a transaction, 02:00 to 05:00 UTC, check indisvalid, then apply the
+  file. 0453 last, whole, in one call so its 3 second lock timeout holds.
+Unused numbers, no file: 0440, 0441, 0444, 0445, 0448.
+On the release day:
+- Set the real release date together in lib/legal/policy-notice.ts, app/privacy/page.tsx,
+  app/terms/page.tsx and lib/legal/membership-facts.test.ts (they say December 30, 2026).
+After the deploy:
+- Stripe: add checkout.session.async_payment_failed to the donation webhook endpoint and
+  refund.failed to the orders webhook endpoint.
+- Supabase Auth: turn on the Password changed and Sign-in method linked emails (templates in
+  data/auth-email-templates); confirm /auth/callback?flow=email_change is an allowed
+  redirect.
+- Google Analytics: Admin, Data streams, web stream, Redact data, add query key next.
+- Optional rebuild: npm run calculate:defense-splits (#488). The first nightly visitor hash
+  cleanup blanks 25 of 30 round hashes and deletes 1,117 of 1,261 sync rows, as intended.
+- Before the FF Beacon projection engine is ever switched on: the #492 backfill statement in
+  build-L1-DATA-02-03.md, run immediately before the switch, then its count must be 0.
+- Live check: click both email change links on a test account; a Signal Scout round to the
+  end; a league Sync all; /players; the policy notice; paste links into Discord and X.
+
+WAITING ON THE OWNER (wave 1)
+- Search descriptions and titles (#1144, #1145): 29 proposed texts, unshipped, in
+  build-L-SEO-02-1.md under OWNER TEXT, final after review.
+- #1312: a dispute on the second of two payments now emails the owner and keeps the paid
+  twice flag until a full refund or the button. Safe default, built; owner may change it.
+- 15 locked draft reviews carry a note with a June 13 date over later pick prices (#495):
+  correcting them needs a targeted script and the owner OK.
+- Would You Rather: chopped trades have no Discord channel set, so they post to the dynasty
+  channel; the first redraft trade picked will post to the redraft channel.
+- Policy wording: the promise to announce changes no longer promises advance notice.
+- Guest votes are left as they are when a guest signs in (#1333 half skipped on purpose).
+- Membership edge left as it is: an admin stop that failed is retried even after the member
+  turns the renewal back on (the same reason marks a membership the admin took away).
+- Public trade share links survive account deletion (noted by the L-WF11-1 builder).
+- Major package upgrades (#1353) are a later step, one at a time with a live check.
+
+NOTED FOR LATER WAVES
+- #501 (Brief logs 90 days, finished jobs and counters 30 days) is in batch L-Z14-1-1, wave
+  3, not built yet: 7,696 Brief jobs, 14,222 logs and 1,365 league jobs are past the limit.
+- board-pulse-panel.tsx omits the 5 percent floor in its full 30 days line; rankings FAQ
+  question 3 calls Value a market figure though hand adjustments are part of it.
+- Scratch scripts: builders must put their unit id in the file name (LOW-COMMON.md).
+
+NEXT: wave 2 (L-Z01 to L-Z07, 25 batches, 306 issues) when the owner says go.
