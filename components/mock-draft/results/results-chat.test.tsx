@@ -49,6 +49,18 @@ const open = async () => {
 const field = () => tags("input").find((el) => accessibleName(el) === "Message");
 
 describe("ResultsChat", () => {
+  it("draws the messages as bubbles in one column", async () => {
+    await open();
+    await act(async () => (live.handlers as ChannelHandlers).onEvent(chatEvent(6, "a", { text: "Good game" })));
+    await tick(50);
+    const bubble = tags("p").find((el) => el.textContent === "Good game")!.parentNode as unknown as FakeElement;
+    expect(bubble.getAttribute("class")).toContain("bg-wash");
+    const log = tags("div").find((el) => el.getAttribute("role") === "log")!;
+    expect(log.getAttribute("class")).toContain("max-h-[60vh]");
+    expect(tags("section")[0].getAttribute("class")).toContain("max-w-3xl");
+    expect(tags("div").some((el) => el.getAttribute("class")?.includes("grid-cols"))).toBe(false);
+  });
+
   it("opens without a word, and reads a new message", async () => {
     await open();
     await tick(5000);

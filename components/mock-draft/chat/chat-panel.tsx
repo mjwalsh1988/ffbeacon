@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useId,
@@ -14,6 +15,7 @@ import {
 import type { PartEntry } from "../player-parts";
 import { useRoomAnnouncer } from "../room-announcer";
 import { ChatLine, type ChatLineState } from "./chat-line";
+import { groupMessages } from "./group-messages";
 import { ModerationConfirm, type ModerationAction } from "./moderation-confirm";
 import type { ChatMessage } from "./use-chat-toasts";
 
@@ -27,6 +29,9 @@ import type { ChatMessage } from "./use-chat-toasts";
  *
  * A sender is known by the per room senderKey on each message, never by a seat
  * number. The list is one tab stop: the arrow keys move between lines.
+ *
+ * Messages are bubbles (design spec 4, section 3). With `fill` the panel takes the
+ * height it is given, the list scrolls and the form stays at its foot.
  */
 
 export const CHAT_LIMIT = 280;
@@ -118,6 +123,8 @@ export interface ChatPanelProps {
   onViewChange: (view: ChatView) => void;
   /** The side column: a heading of its own, the last 20 lines, a short box. */
   compact?: boolean;
+  /** The Chat view: takes the height it is given, with the form at the foot. */
+  fill?: boolean;
   /** The reader's own sender key in this room (me.view.memberKey). */
   myKey: string | null;
   /** Set when the reader cannot send. */
@@ -161,6 +168,7 @@ export function ChatPanel(props: ChatPanelProps) {
     view,
     onViewChange,
     compact = false,
+    fill = false,
     myKey,
     blocked = null,
     closed = null,
@@ -210,10 +218,21 @@ export function ChatPanel(props: ChatPanelProps) {
     return messages[at]?.messageId ?? null;
   });
 
+  /** The first line the reader had not seen when they opened the chat or moved up. */
+  const [newFromId, setNewFromId] = useState<string | null>(() => {
+    if (messages === null) return null;
+    const first = linesAfter(messages, view).find((m) => m.name !== null && m.senderKey !== myKey);
+    return first?.messageId ?? null;
+  });
+
   /** The line the reader removed or muted, which takes focus once it changes. */
   const [focusLine, setFocusLine] = useState<string | null>(null);
 
   const pinned = view.scrollTop === null;
+  const pinnedRef = useRef(pinned);
+  pinnedRef.current = pinned;
+  /** False while the page is scrolled past the list, where nothing new is seen. */
+  const [onScreen, setOnScreen] = useState(true);
   const all = messages ?? [];
   const heldAt = held === null ? -1 : all.findIndex((m) => m.messageId === held);
   const shown = !compact
@@ -232,12 +251,17 @@ export function ChatPanel(props: ChatPanelProps) {
     return revealed.has(message.messageId) ? "revealed" : "hidden";
   };
 
-  const unseen = pinned
+  const unseen = pinned && onScreen
     ? []
     : linesAfter(all, view).filter(
         (m) =>
           m.name !== null && !isOwn(m) && !removedIds.has(m.messageId) && !(isMuted(m) && !isOwn(m)),
       );
+
+  const firstUnseenId = unseen[0]?.messageId ?? null;
+  useEffect(() => {
+    if (firstUnseenId !== null) setNewFromId(firstUnseenId);
+  }, [firstUnseenId]);
 
   const viewAt = (scrollTop: number | null, seenId: string | null): ChatView => ({
     scrollTop,
@@ -283,6 +307,30 @@ export function ChatPanel(props: ChatPanelProps) {
     closedRef.current?.focus();
   }, [isClosed]);
 
+  // A list that changes height with no scroll (a refusal line, the clock band, a
+  // phone's address bar) stays at its end. Focus is not moved and nothing is said.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const at = document.activeElement;
+      const onALine = at !== null && at !== list && list.contains(at);
+      if (pinnedRef.current && !onALine) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) =>
+      setOnScreen(entries[entries.length - 1]?.isIntersecting ?? true),
+    );
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, []);
+
   // New lines move the list only for a reader who is at the newest one and is not
   // on a message.
   useLayoutEffect(() => {
@@ -295,10 +343,10 @@ export function ChatPanel(props: ChatPanelProps) {
       return;
     }
     list.scrollTop = list.scrollHeight;
-    if (view.seenId !== lastId) onViewChange(viewAt(null, lastId));
+    if (onScreen && view.seenId !== lastId) onViewChange(viewAt(null, lastId));
     // viewAt is made on each draw; these are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastId, pinned, view.seenId, onViewChange]);
+  }, [lastId, pinned, onScreen, view.seenId, onViewChange]);
 
   // A confirm about a message that someone else removed has nothing to act on.
   useEffect(() => {
@@ -357,8 +405,11 @@ export function ChatPanel(props: ChatPanelProps) {
     const list = listRef.current;
     if (!list) return;
     if (atEnd(list)) {
+      // The jump button is about to go, so focus does not go with it.
+      const onButton = newButtonRef.current !== null && document.activeElement === newButtonRef.current;
       if (!list.contains(document.activeElement)) setHeld(null);
-      onViewChange(viewAt(null, lastId));
+      onViewChange(viewAt(null, onScreen ? lastId : view.seenId));
+      if (onButton && tabStopId) lineElement(tabStopId)?.focus();
     } else {
       holdLines();
       onViewChange(viewAt(list.scrollTop, pinned ? lastId : view.seenId));
@@ -409,6 +460,14 @@ export function ChatPanel(props: ChatPanelProps) {
   const showNew = () => {
     const list = listRef.current;
     if (!list) return;
+    if (unseen.length === 0) {
+      const newest = shown[shown.length - 1];
+      if (!newest) return;
+      lineElement(newest.messageId)?.focus();
+      list.scrollTop = list.scrollHeight;
+      onViewChange(viewAt(null, lastId));
+      return;
+    }
     const ids = new Set(unseen.map((m) => m.messageId));
     const first = shown.find((m) => ids.has(m.messageId));
     const line = first ? lineElement(first.messageId) : null;
@@ -483,6 +542,7 @@ export function ChatPanel(props: ChatPanelProps) {
     }));
     if (mounted.current) {
       setHeld(null);
+      setNewFromId(null);
       onViewChange(viewAt(null, lastIdRef.current));
     }
     announcer.now("Sent.");
@@ -543,86 +603,108 @@ export function ChatPanel(props: ChatPanelProps) {
   const invalid =
     compose.problem === EMPTY_MESSAGE || compose.problem === CHAT_REFUSALS.filtered;
 
+  const rows = groupMessages(shown, {
+    isShown: (message) => stateOf(message) === "shown",
+    newFromId,
+  });
+  const emptyWords = "m-auto py-6 text-center text-[15px] text-ink-muted";
+
   return (
-    <div className="space-y-2">
+    <div className={fill ? "flex min-h-0 flex-1 flex-col gap-2" : "space-y-2"}>
       {compact && (
         <h3 className="ss-display border-b border-line pb-2 text-2xl text-ink">Chat</h3>
       )}
       {problem && <p className="text-sm text-ink">{problem}</p>}
-      <div
-        ref={attachList}
-        role="log"
-        aria-live="off"
-        aria-label="Chat messages"
-        aria-describedby={shown.length > 0 ? keysId : undefined}
-        // With lines, the newest or last used line is the tab stop.
-        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-        tabIndex={shown.length > 0 ? -1 : 0}
-        onScroll={onScroll}
-        onFocus={holdLines}
-        onBlur={onBlur}
-        onKeyDown={onListKeyDown}
-        className={`ss-scroll relative overflow-y-auto border-y border-line focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus ${
-          compact ? "max-h-72" : "max-h-[60vh] min-h-48"
-        }`}
-      >
-        {messages === null ? (
-          !problem && <p className="py-2 text-sm text-ink-muted">Loading messages.</p>
-        ) : messages.length === 0 ? (
-          <p className="py-2 text-sm text-ink-muted">
-            {isClosed ? "No messages to show." : "No messages yet. Say hello."}
-          </p>
-        ) : (
-          <ol role="list">
-            {shown.map((message) => {
-              const own = isOwn(message);
-              const other = canModerate && !own && message.senderKey != null;
-              return (
-                <ChatLine
-                  key={message.messageId}
-                  message={message}
-                  state={stateOf(message)}
-                  own={own}
-                  tabStop={message.messageId === tabStopId}
-                  canRemove={canModerate && props.onRemove !== undefined}
-                  canMute={other && !isMuted(message) && props.onMute !== undefined}
-                  canUnmute={other && isMuted(message) && props.onUnmute !== undefined}
-                  reported={reportedIds.has(message.messageId)}
-                  player={message.name === null ? (props.systemPlayer?.(message) ?? null) : null}
-                  onChoose={(action) => setConfirm({ action, message })}
-                  onUnmute={() => void run("unmute", message)}
-                  onRepeatReport={() => announcer.now("You already reported this message.")}
-                  onActive={() => setActiveId(message.messageId)}
-                  onToggle={() =>
-                    setRevealed((now) => {
-                      const next = new Set(now);
-                      if (!next.delete(message.messageId)) next.add(message.messageId);
-                      return next;
-                    })
-                  }
-                />
-              );
-            })}
-          </ol>
+      {/* Holds the jump button, which lies over the list and never changes its height. */}
+      <div className={`relative flex flex-col ${fill ? "min-h-0 flex-1" : ""}`}>
+        <div
+          ref={attachList}
+          role="log"
+          aria-live="off"
+          aria-label="Chat messages"
+          aria-describedby={shown.length > 0 ? keysId : undefined}
+          // With lines, the newest or last used line is the tab stop.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={shown.length > 0 ? -1 : 0}
+          onScroll={onScroll}
+          onFocus={holdLines}
+          onBlur={onBlur}
+          onKeyDown={onListKeyDown}
+          className={`ss-scroll relative flex scroll-pb-16 flex-col overflow-y-auto pb-2 focus-visible:outline focus-visible:outline-3 focus-visible:outline-focus ${
+            fill ? "min-h-0 flex-1" : `border-y border-line ${compact ? "max-h-72" : "max-h-[60vh] min-h-48"}`
+          }`}
+        >
+          {messages === null ? (
+            !problem && <p className={emptyWords}>Loading messages.</p>
+          ) : messages.length === 0 ? (
+            <p className={emptyWords}>
+              {isClosed ? "No messages to show." : "No messages yet. Say hello."}
+            </p>
+          ) : (
+            <ol role="list">
+              {rows.map(({ message, grouped, newAbove }) => {
+                const own = isOwn(message);
+                const other = canModerate && !own && message.senderKey != null;
+                return (
+                  <Fragment key={message.messageId}>
+                    {newAbove && (
+                      <li className="mt-4 flex items-center gap-3">
+                        {/* Borders, not backgrounds, so forced colors keeps the rules. */}
+                        <span aria-hidden="true" className="h-0 flex-1 border-t border-accent" />
+                        <span className="ss-label text-accent">New messages</span>
+                        <span aria-hidden="true" className="h-0 flex-1 border-t border-accent" />
+                      </li>
+                    )}
+                    <ChatLine
+                      message={message}
+                      state={stateOf(message)}
+                      own={own}
+                      grouped={grouped}
+                      compact={compact}
+                      tabStop={message.messageId === tabStopId}
+                      canRemove={canModerate && props.onRemove !== undefined}
+                      canMute={other && !isMuted(message) && props.onMute !== undefined}
+                      canUnmute={other && isMuted(message) && props.onUnmute !== undefined}
+                      reported={reportedIds.has(message.messageId)}
+                      player={message.name === null ? (props.systemPlayer?.(message) ?? null) : null}
+                      onChoose={(action) => setConfirm({ action, message })}
+                      onUnmute={() => void run("unmute", message)}
+                      onRepeatReport={() => announcer.now("You already reported this message.")}
+                      onActive={() => setActiveId(message.messageId)}
+                      onToggle={() =>
+                        setRevealed((now) => {
+                          const next = new Set(now);
+                          if (!next.delete(message.messageId)) next.add(message.messageId);
+                          return next;
+                        })
+                      }
+                    />
+                  </Fragment>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+        {!pinned && shown.length > 0 && (
+          <button
+            ref={newButtonRef}
+            type="button"
+            className="ss-btn ss-btn-sm absolute bottom-3 right-3"
+            onClick={showNew}
+          >
+            {unseen.length > 0
+              ? `${unseen.length} new ${unseen.length === 1 ? "message" : "messages"}`
+              : "Jump to latest"}
+          </button>
         )}
       </div>
       {shown.length > 0 && (
-        <p id={keysId} className="text-xs text-ink-muted">
+        <p id={keysId} className="hidden text-xs text-ink-muted [@media(any-pointer:fine)]:block">
           {KEY_HELP}
         </p>
       )}
       {actionError && (
         <p className="border-l-4 border-flare-ink pl-3 text-sm text-ink">{actionError}</p>
-      )}
-      {unseen.length > 0 && (
-        <button
-          ref={newButtonRef}
-          type="button"
-          className="ss-btn ss-btn-outline ss-btn-sm"
-          onClick={showNew}
-        >
-          {`${unseen.length} new ${unseen.length === 1 ? "message" : "messages"}`}
-        </button>
       )}
       {isClosed ? (
         <p
@@ -634,7 +716,11 @@ export function ChatPanel(props: ChatPanelProps) {
           {closed}
         </p>
       ) : (
-        <form ref={formRef} onSubmit={(event) => void send(event)} className="space-y-1">
+        <form
+          ref={formRef}
+          onSubmit={(event) => void send(event)}
+          className={`space-y-1 ${fill ? "shrink-0 border-t border-line py-3" : ""}`}
+        >
           {openUntil && (
             <p id={`${id}-until`} className="text-sm text-ink">
               {openUntil}

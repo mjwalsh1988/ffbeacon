@@ -105,7 +105,11 @@ const submit = async () => {
   await tick();
 };
 const list = () => tags("div").find((el) => el.getAttribute("role") === "log")!;
-const items = () => tags("li");
+/** The message lines. The "New messages" line has no message of its own. */
+const items = () => tags("li").filter((el) => el.hasAttribute("data-message"));
+const newLine = () => tags("li").filter((el) => el.textContent === "New messages");
+/** The paragraphs of one line, in page order. */
+const paragraphs = (n: number) => items()[n].all().filter((el) => el.nodeName === "P");
 const focus = (el: { focus(): void }) => act(async () => el.focus());
 const key = (name: string, init: Record<string, unknown> = {}) =>
   fire(active(), "keydown", { key: name, ...init });
@@ -136,10 +140,9 @@ describe("chat list", () => {
     expect(accessibleName(list())).toBe("Chat messages");
     expect(tags("b")).toHaveLength(0);
     expect(tags("a")).toHaveLength(0);
-    const [header, body] = tags("p");
-    // One paragraph with a real space, so it reads in one step.
-    expect(header.textContent).toBe(`Jo ${at}`);
-    expect(header.getAttribute("class")).toBeNull();
+    const [header, body, time] = paragraphs(0);
+    expect(header.textContent).toBe("Jo");
+    expect(time.textContent).toBe(at);
     expect(body.textContent).toBe("<b>hi</b> example.com");
     expect(body.getAttribute("dir")).toBe("auto");
     expect(body.getAttribute("class")).toContain("whitespace-normal");
@@ -151,12 +154,87 @@ describe("chat list", () => {
     expect(chatTime("2026-12-28T01:42:00Z")).toMatch(/^Dec 27, 8:42\sPM\sEST$/);
   });
 
-  it("keeps violet for the reader's own tile", async () => {
+  it("says whose message each one is in its name, with sender, time and text", async () => {
+    await show({ messages: [line(1), line(2), own(3), own(4)] });
+    expect(items().map(accessibleName)).toEqual([
+      `Jo ${at} Message 1`,
+      `Jo ${at} Message 2`,
+      `You ${at} Message 3`,
+      `You ${at} Message 4`,
+    ]);
+    // A grouped line keeps its name for a screen reader, with no name line or tile in view.
+    expect(paragraphs(0)[0].getAttribute("class")).toBeNull();
+    expect(paragraphs(1)[0].getAttribute("class")).toBe("sr-only");
+    expect(paragraphs(2)[0].textContent).toBe("You");
+    expect(paragraphs(2)[0].getAttribute("class")).not.toContain("sr-only");
+    expect(paragraphs(3)[0].getAttribute("class")).toBe("sr-only");
+    const tiles = (n: number) =>
+      items()[n].all().filter((el) => el.nodeName === "SPAN" && el.getAttribute("aria-hidden") === "true");
+    expect(tiles(0).map((el) => el.textContent)).toEqual(["J"]);
+    expect(tiles(1).map((el) => el.textContent)).toEqual([""]);
+    expect(tiles(2)).toHaveLength(0);
+  });
+
+  it("puts the reader's own in a violet bubble on the right, another's on the left", async () => {
     await show({ messages: [line(1), own(2)] });
-    const tiles = tags("span").filter((el) => el.getAttribute("aria-hidden") === "true");
-    expect(tiles[0].getAttribute("class")).toContain("border-line-strong");
-    expect(tiles[0].getAttribute("class")).not.toContain("bg-violet");
-    expect(tiles[1].getAttribute("class")).toContain("bg-violet");
+    const bubble = (n: number) => (paragraphs(n)[1].parentNode as unknown as ReturnType<typeof items>[number]).getAttribute("class");
+    expect(bubble(0)).toContain("bg-wash");
+    expect(bubble(0)).toContain("border-l-4");
+    expect(bubble(1)).toContain("bg-violet");
+    expect(bubble(1)).toContain("text-on-violet");
+    expect(items()[0].getAttribute("class")).not.toContain("flex-row-reverse");
+    expect(items()[1].getAttribute("class")).toContain("flex-row-reverse");
+  });
+
+  it("draws the New line over the first unseen message, and drops it after a send", async () => {
+    await show({ messages: [line(1), line(2)] });
+    expect(newLine()).toHaveLength(0);
+    await scrollTo(100);
+    await update({ messages: [line(1), line(2), own(3), line(4), line(5)] });
+    expect(newLine()).toHaveLength(1);
+    // Drawn with borders, which forced colors keeps.
+    const rules = newLine()[0].all().filter((el) => el.getAttribute("aria-hidden") === "true");
+    expect(rules.map((el) => el.getAttribute("class"))).toEqual(
+      Array(2).fill("h-0 flex-1 border-t border-accent"),
+    );
+    const all = tags("li");
+    expect(all.indexOf(newLine()[0])).toBe(all.indexOf(items()[3]) - 1);
+    // Under the line a message has its name in view again.
+    expect(paragraphs(3)[0].getAttribute("class")).toBeNull();
+    // The arrows pass it.
+    await focus(items()[2]);
+    await key("ArrowDown");
+    expect(active()).toBe(items()[3]);
+    await type(input(), "hello");
+    await submit();
+    expect(newLine()).toHaveLength(0);
+  });
+
+  it("draws the New line for what came while the chat was away", async () => {
+    await show({ messages: [line(1), line(2)], view: { scrollTop: null, seenId: "m1", seenAt: SENT_AT } });
+    expect(newLine()).toHaveLength(1);
+    expect(tags("li")[1]).toBe(newLine()[0]);
+  });
+
+  it("offers Jump to latest only when up, and it focuses the newest line", async () => {
+    await show({ messages: [line(1), line(2)] });
+    expect(hasButton("Jump to latest")).toBe(false);
+    await scrollTo(100);
+    await click(button("Jump to latest"));
+    expect(active()).toBe(items()[1]);
+    expect(scrollTop()).toBe(1000);
+    expect(hasButton("Jump to latest")).toBe(false);
+    expect(said).toEqual([]);
+  });
+
+  it("takes the height it is given in the Chat view, and a short box beside the draft", async () => {
+    await show({ fill: true });
+    expect(list().getAttribute("class")).toContain("flex-1");
+    expect(list().getAttribute("class")).not.toContain("max-h-");
+    await update({ fill: false });
+    expect(list().getAttribute("class")).toContain("max-h-[60vh]");
+    await update({ compact: true });
+    expect(list().getAttribute("class")).toContain("max-h-72");
   });
 
   it("words loading, failed and empty apart, and keeps lines under a problem", async () => {
@@ -185,6 +263,7 @@ describe("chat list", () => {
       </CardHostProvider>,
     );
     expect(items()[0].textContent).toBe("Pick 18: Team 7 drafted Player 3.");
+    expect(items()[0].getAttribute("class")).toContain("justify-center");
     expect(tags("p").some((p) => p.getAttribute("class")?.includes("border-dashed"))).toBe(true);
     expect(tabStops()).toEqual([items()[0]]);
     await focus(items()[0]);
@@ -322,6 +401,77 @@ describe("chat list", () => {
     await update({ messages: lines(25) });
     expect(items()[0].textContent).toContain("Message 1");
     expect(items()).toHaveLength(25);
+  });
+});
+
+describe("a list that changes under the reader", () => {
+  let resize: () => void;
+  let seen: (on: boolean) => void;
+  beforeEach(() => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+          seen = (isIntersecting) => callback([{ isIntersecting }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+  });
+  const shrink = async () => {
+    Object.assign(list(), { scrollTop: 300, scrollHeight: 500, clientHeight: 170 });
+    await act(async () => resize());
+  };
+
+  it("goes back to the end when it gets shorter, without moving focus or speaking", async () => {
+    await show({ messages: [line(1), line(2)] });
+    await focus(input());
+    await shrink();
+    expect(scrollTop()).toBe(500);
+    expect(active()).toBe(input());
+    expect(said).toEqual([]);
+  });
+
+  it("stays where a reader who moved up left it", async () => {
+    await show({ messages: [line(1), line(2)] });
+    await scrollTo(100);
+    await shrink();
+    expect(scrollTop()).toBe(300);
+  });
+
+  it("stays put while focus is on a message", async () => {
+    await show({ messages: [line(1), line(2)] });
+    await focus(items()[0]);
+    await shrink();
+    expect(scrollTop()).toBe(300);
+    expect(active()).toBe(items()[0]);
+  });
+
+  it("does not mark as seen what arrives while the list is off screen", async () => {
+    await show({ messages: [line(1)] });
+    await act(async () => seen(false));
+    Object.assign(list(), { scrollHeight: 500, clientHeight: 200 });
+    await update({ messages: [line(1), line(2)] });
+    // The list follows to its end, and the scroll that makes marks nothing either.
+    await fire(list(), "scroll");
+    expect(state.view.seenId).toBe("m1");
+    await act(async () => seen(true));
+    expect(state.view.seenId).toBe("m2");
+    expect(newLine()).toHaveLength(1);
+    expect(tags("li")[1]).toBe(newLine()[0]);
+    expect(hasButton("Jump to latest")).toBe(false);
+    expect(said).toEqual([]);
   });
 });
 

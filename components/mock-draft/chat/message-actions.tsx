@@ -30,6 +30,7 @@ export function MessageActions({
   open,
   onOpenChange,
   onReturnFocus,
+  side = "start",
 }: {
   /** The name of the More button. */
   label: string;
@@ -39,6 +40,8 @@ export function MessageActions({
   onOpenChange: (open: boolean) => void;
   /** Puts focus back on the line. */
   onReturnFocus: () => void;
+  /** The side the bubble is on: the menu opens under it there. */
+  side?: "start" | "end";
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -95,7 +98,10 @@ export function MessageActions({
         <Ellipsis aria-hidden="true" className="h-5 w-5" />
       </button>
       <div id={menuId} ref={menuRef} role="menu" aria-label={menuLabel} hidden={!open} className="basis-full">
-        <div role="none" className="flex flex-wrap justify-end gap-2">
+        <div
+          role="none"
+          className={`flex flex-wrap gap-2 ${side === "end" ? "justify-end" : "justify-start sm:pl-10"}`}
+        >
           {actions.map((action) => (
             <button
               key={action.key}

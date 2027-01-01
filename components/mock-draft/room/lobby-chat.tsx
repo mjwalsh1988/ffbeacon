@@ -31,7 +31,7 @@ export function LobbyChat({
     () => false,
   );
   return (
-    <section aria-labelledby={LOBBY_CHAT_ID} className="space-y-3" onFocusCapture={rescueFocus}>
+    <section aria-labelledby={LOBBY_CHAT_ID} className="max-w-reading space-y-3" onFocusCapture={rescueFocus}>
       <div className="flex flex-wrap items-end gap-3 border-b border-line pb-2">
         <h2
           id={LOBBY_CHAT_ID}

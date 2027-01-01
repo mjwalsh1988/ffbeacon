@@ -19,10 +19,13 @@ import type { ModerationAction } from "./moderation-confirm";
 import type { ChatMessage } from "./use-chat-toasts";
 
 /**
- * One line of the chat (design spec 11.2). A system line has no name, a dashed
- * rule at its side and no tile. A removed line and a muted member's line keep
- * their place and say so; if focus was inside when they changed, it stays on
- * the line.
+ * One line of the chat (design spec 11.2, and 3.2 of design spec 4). Another
+ * person's message is a square bubble on the left under their name; the reader's
+ * own is a violet bubble on the right under "You". A system line is centered
+ * between dashed rules and has no tile. A removed line and a muted member's line
+ * keep their place and say so; if focus was inside when they changed, it stays
+ * on the line. Who wrote a message is always in its spoken name, never in the
+ * side or the color alone.
  *
  * The line itself is the only thing in the tab order (the list moves it with the
  * arrow keys). Every button and name inside is taken out of the tab order, and
@@ -60,6 +63,8 @@ export function ChatLine({
   state,
   own,
   tabStop,
+  grouped = false,
+  compact = false,
   canRemove,
   canMute,
   canUnmute,
@@ -76,6 +81,10 @@ export function ChatLine({
   own: boolean;
   /** The one line of the list that Tab reaches. */
   tabStop: boolean;
+  /** Joins the message before it: no tile and no name line in view. */
+  grouped?: boolean;
+  /** The side column, where a bubble may be wider. */
+  compact?: boolean;
   canRemove: boolean;
   /** A moderator, another person who is not muted yet. */
   canMute: boolean;
@@ -94,6 +103,7 @@ export function ChatLine({
 }) {
   const textId = useId();
   const headerId = useId();
+  const timeId = useId();
   const ref = useRef<HTMLLIElement>(null);
   const hadFocus = useRef(false);
   const host = useCardHost();
@@ -189,11 +199,36 @@ export function ChatLine({
       label={`More about ${whose} message, ${time}`}
       menuLabel={`Actions for ${whose} message, ${time}`}
       actions={actions}
+      side={own ? "end" : "start"}
       open={menuOpen}
       onOpenChange={setMenuOpen}
       onReturnFocus={toLine}
     />
   );
+
+  const system = name === null && !gone;
+  const spokenName = name !== null && (state === "shown" || state === "revealed");
+  const tile = grouped ? (
+    <span aria-hidden="true" className="w-8 shrink-0" />
+  ) : (
+    <span
+      aria-hidden="true"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start border border-line-strong font-bold text-ink"
+    >
+      {Array.from(name ?? "")[0]?.toUpperCase() ?? ""}
+    </span>
+  );
+  // A bubble leaves room beside it for the tile and the More button, so the row never wraps.
+  const column = `flex min-w-0 flex-col ${
+    own
+      ? compact
+        ? "items-end max-w-[min(520px,86%,calc(100%_-_52px))]"
+        : "items-end max-w-[min(520px,86%,calc(100%_-_52px))] lg:max-w-[min(520px,78%,calc(100%_-_52px))]"
+      : compact
+        ? "items-start max-w-[min(520px,86%,calc(100%_-_92px))]"
+        : "items-start max-w-[min(520px,86%,calc(100%_-_92px))] lg:max-w-[min(520px,78%,calc(100%_-_92px))]"
+  }`;
+  const placeholder = "border border-dashed border-line px-3.5 py-2.5 text-[15px] text-ink-muted [overflow-wrap:anywhere]";
 
   return (
     // The arrow keys bring focus to a line and Enter opens its actions.
@@ -205,9 +240,7 @@ export function ChatLine({
       tabIndex={tabStop ? 0 : -1}
       data-message={messageId}
       // So a line reached with the arrow keys reads as sender, time and text.
-      aria-labelledby={
-        name !== null && (state === "shown" || state === "revealed") ? `${headerId} ${textId}` : textId
-      }
+      aria-labelledby={spokenName ? `${headerId} ${timeId} ${textId}` : textId}
       onKeyDown={onKeyDown}
       onMouseDown={onActive}
       onFocus={() => {
@@ -221,54 +254,75 @@ export function ChatLine({
           setMenuOpen(false);
         }
       }}
-      className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line-soft py-2 ${FOCUS_RING}`}
+      // Reversed for the reader's own: the bubble is at the right, More on its inner side.
+      className={`flex flex-wrap items-end gap-x-2 gap-y-1 px-1 ${grouped ? "mt-1" : "mt-4 first:mt-2"} ${
+        system ? "justify-center" : own ? "flex-row-reverse" : ""
+      } ${FOCUS_RING}`}
     >
-      {gone ? (
-        <p id={textId} className="text-sm text-ink-muted">
-          Message removed.
-        </p>
-      ) : name === null ? (
+      {system ? (
         <p
           id={textId}
-          className="min-w-0 flex-1 break-words border-l-2 border-dashed border-line-strong pl-3 text-sm text-ink-subtle"
+          className="min-w-0 max-w-[90%] border-y border-dashed border-line-strong px-3 py-2 text-center text-[15px] text-ink-subtle [overflow-wrap:anywhere]"
         >
           {systemText(message.text, player)}
         </p>
+      ) : gone ? (
+        <p id={textId} className={placeholder}>
+          Message removed.
+        </p>
       ) : state === "hidden" ? (
         <>
-          <p id={textId} className="min-w-0 flex-1 break-words text-sm text-ink-muted">
-            {`Message from ${name} hidden. ${name} is muted.`}
-          </p>
-          <button type="button" className="ss-btn ss-btn-outline ss-btn-sm" onClick={from(onToggle)}>
-            Show<span className="sr-only">{` message from ${name}`}</span>
-          </button>
-          {canUnmute && (
-            <button type="button" className="ss-btn ss-btn-outline ss-btn-sm" onClick={from(onUnmute)}>
-              {`Unmute ${name}`}
-            </button>
-          )}
+          <div className={column}>
+            <div className={placeholder}>
+              <p id={textId}>{`Message from ${name} hidden. ${name} is muted.`}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className="ss-btn ss-btn-outline ss-btn-sm" onClick={from(onToggle)}>
+                  Show<span className="sr-only">{` message from ${name}`}</span>
+                </button>
+                {canUnmute && (
+                  <button type="button" className="ss-btn ss-btn-outline ss-btn-sm" onClick={from(onUnmute)}>
+                    {`Unmute ${name}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
           {more}
         </>
       ) : (
         <>
-          <span
-            aria-hidden="true"
-            className={`flex h-8 w-8 shrink-0 items-center justify-center font-bold ${
-              own ? "bg-violet text-on-violet" : "border border-line-strong text-ink"
-            }`}
-          >
-            {Array.from(name)[0]?.toUpperCase() ?? ""}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p id={headerId}>
-              <MemberNameButton memberKey={senderKey} name={name} badge={message.badge} />{" "}
-              <span className="text-xs text-ink-subtle">{time}</span>
-            </p>
-            <p id={textId} dir="auto" className="whitespace-normal break-words text-sm text-ink">
-              {message.text}
-            </p>
+          {!own && tile}
+          <div className={column}>
+            {grouped ? (
+              <p id={headerId} className="sr-only">
+                {own ? "You" : name}
+              </p>
+            ) : own ? (
+              <p id={headerId} className="mb-1 text-[13px] font-bold text-ink">
+                You
+              </p>
+            ) : (
+              <p id={headerId}>
+                <MemberNameButton memberKey={senderKey} name={name ?? ""} badge={message.badge} />
+              </p>
+            )}
+            <div
+              className={`min-w-0 max-w-full px-3.5 py-2.5 [@media(forced-colors:active)]:border ${
+                own ? "bg-violet text-on-violet" : "border-l-4 border-line-strong bg-wash text-ink"
+              }`}
+            >
+              <p id={textId} dir="auto" className="whitespace-normal text-[15px] [overflow-wrap:anywhere]">
+                {message.text}
+              </p>
+              <p
+                id={timeId}
+                className={`ss-fig mt-1 text-right text-[11px] ${own ? "text-on-violet" : "text-ink-subtle"}`}
+              >
+                {time}
+              </p>
+            </div>
             {state === "revealed" && (
-              <button type="button" className="ss-btn ss-btn-outline ss-btn-sm" onClick={from(onToggle)}>
+              <button type="button" className="ss-btn ss-btn-outline ss-btn-sm mt-1" onClick={from(onToggle)}>
                 Hide<span className="sr-only">{` message from ${name}`}</span>
               </button>
             )}
@@ -276,6 +330,7 @@ export function ChatLine({
           {more}
         </>
       )}
+      {system && more}
     </li>
   );
 }
