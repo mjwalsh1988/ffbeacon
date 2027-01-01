@@ -1,4 +1,4 @@
-import { fakeDocument, FakeEvent } from "@/app/tools/trade-calculator/characterization-dom";
+import { fakeDocument, FakeElement, FakeEvent } from "@/app/tools/trade-calculator/characterization-dom";
 import { byRole, click, mount, tick, unmount } from "@/app/tools/trade-calculator/characterization-harness";
 import { act, createElement, useState, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -319,6 +319,19 @@ describe("Read the room", () => {
     await press();
     expect(heard()).toEqual(["You are on the clock."]);
     fakeDocument.body.removeChild(input);
+  });
+
+  it("gives the button its shortcut, with one hint that is never hidden from a screen reader", async () => {
+    await room(true);
+    const pressed = byRole("button", "Read the room");
+    expect(pressed.getAttribute("aria-keyshortcuts")).toBe("Shift+R");
+    const hints = (fakeDocument.body as unknown as FakeElement).all().filter((el) => el.textContent === "or press Shift and R");
+    expect(hints).toHaveLength(1);
+    expect(hints[0].hasAttribute("aria-hidden")).toBe(false);
+    expect(hints[0].getAttribute("class")).not.toMatch(/(^|[\s:!])hidden(\s|$)/);
+    await unmount();
+    await room(false);
+    expect(byRole("button", "Read the room").hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 
   it("keeps the button and drops the hint when the shortcut is off", async () => {

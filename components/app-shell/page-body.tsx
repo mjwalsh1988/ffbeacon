@@ -18,23 +18,26 @@
  * every other page has.
  */
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 export function PageBody({
   children,
   width: _width,
   flush = false,
   className = "",
+  elementRef,
 }: {
   children: ReactNode;
   /** Ignored. The tier comes from the route; see lib/page-width.ts. */
   width?: "wide" | "reading" | "tool" | "board";
   flush?: boolean;
   className?: string;
+  /** The column itself, for a page that measures it. */
+  elementRef?: Ref<HTMLDivElement>;
 }) {
   void _width;
   return (
-    <div className={`ss-page pt-8 lg:pt-12 ${flush ? "" : "pb-24"} ${className}`}>
+    <div ref={elementRef} className={`ss-page pt-8 lg:pt-12 ${flush ? "" : "pb-24"} ${className}`}>
       {children}
     </div>
   );

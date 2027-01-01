@@ -14,6 +14,9 @@
  * pathname on the server would mean opting the whole site out of static
  * rendering for two booleans. The page itself is a server-rendered child passed
  * straight through, so nothing about it moves to the client.
+ *
+ * The ss-shell classes name the way down to the page. A maximized mock draft
+ * room hides everything beside it (the end of app/globals.css).
  */
 
 import { usePathname } from "next/navigation";
@@ -56,8 +59,8 @@ export function AppShell({
   const isHome = pathname === "/";
 
   return (
-    <div className="flex w-full flex-1 items-start">
-      <div className="min-w-0 flex-1">
+    <div className="ss-shell flex w-full flex-1 items-start">
+      <div className="ss-shell-column min-w-0 flex-1">
         {/* `visible={false}` on a route with its own trail: the bar draws
             nothing but still publishes the BreadcrumbList, which is otherwise
             the one thing League Pulse would lose by drawing its own. */}
@@ -69,7 +72,7 @@ export function AppShell({
         />
         <div className="ss-shell-body">
           {subnav}
-          <div className="min-w-0">{children}</div>
+          <div className="ss-shell-page min-w-0">{children}</div>
         </div>
       </div>
     </div>

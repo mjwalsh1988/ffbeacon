@@ -3,7 +3,6 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { SetBreadcrumbLabel } from "@/components/app-shell/breadcrumb-label";
-import { PageBody } from "@/components/app-shell/page-body";
 import { SuspendedNotice } from "@/components/suspended-notice";
 import { ToastProvider } from "@/components/toast";
 import { DEFAULT_ANNOUNCE_SETTINGS } from "@/lib/mock-draft/announce-settings";
@@ -17,6 +16,7 @@ import { InviteNotice } from "../invite-notice";
 import { RoomAnnouncerProvider, useRoomAnnouncer } from "../room-announcer";
 import { CELEBRATE_KEY, useStoredSwitch } from "../visuals/use-stored-switch";
 import { LobbyRoom } from "./lobby-room";
+import { RoomFrame } from "./room-frame";
 import { NoticeFocus, RoomFailed, RoomGone, RoomLoading, type RoomGoneReason } from "./room-notices";
 import { RoomShell } from "./room-shell";
 import { useConnectionNews } from "./use-connection-news";
@@ -196,7 +196,7 @@ function Room({ code, ...data }: RoomPageData & { code: string }) {
 
   const facts: RoomPageFacts = { ...data, startedHere };
   return (
-    <PageBody>
+    <RoomFrame>
       <SetBreadcrumbLabel value={state.room.settings.roomName} />
       {inDraft ? (
         <RoomShell
@@ -225,6 +225,6 @@ function Room({ code, ...data }: RoomPageData & { code: string }) {
           headingRef={lobbyHeading}
         />
       )}
-    </PageBody>
+    </RoomFrame>
   );
 }

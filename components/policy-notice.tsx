@@ -16,6 +16,9 @@ const FOCUS =
  * Plain text in the normal reading order. It is not announced and takes no
  * focus. Dismissing it removes the button, so focus goes to the page content
  * rather than falling back to the top of the document.
+ *
+ * data-room-keep: a maximized mock draft room hides the site around it, and not
+ * this, as the policies promise the notice (app/globals.css).
  */
 export function PolicyNotice() {
   const [open, setOpen] = useState(true);
@@ -31,7 +34,7 @@ export function PolicyNotice() {
   };
 
   return (
-    <section aria-label="Policy change" className="border-b border-line">
+    <section aria-label="Policy change" data-room-keep="" className="border-b border-line">
       <div className="ss-page flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm text-ink">
         <p className="py-2">
           We changed our{" "}

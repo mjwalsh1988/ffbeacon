@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, type RefObject } from "react";
 import type { TrayState } from "@/lib/mock-draft/tray-layout";
+import { ROOM_MOVED_EVENT } from "../room/maximized-attribute";
 
 /**
  * What the page and the tray know of each other's size. On the page it sets how much of the
@@ -17,6 +18,18 @@ const PAD_BAR = "calc(var(--tab-bar-h, 0px) + 8px)";
 
 const heightIfSticky = (node: HTMLElement | null) =>
   node && window.getComputedStyle?.(node).position === "sticky" ? node.offsetHeight : 0;
+
+/**
+ * The left and right edge of an element on the page, from layout alone. getBoundingClientRect
+ * would add the transform of a room that is being maximized or restored.
+ */
+function edgesOf(element: HTMLElement): { left: number; right: number } {
+  let left = element.offsetLeft;
+  for (let node = element.offsetParent as HTMLElement | null; node; node = node.offsetParent as HTMLElement | null) {
+    left += node.offsetLeft + (node.clientLeft || 0);
+  }
+  return { left, right: left + element.offsetWidth };
+}
 
 export function useTrayHeight({
   sectionRef,
@@ -47,8 +60,8 @@ export function useTrayHeight({
       root.style.setProperty("--md-toast-lift", `${place === "phone" && open ? 0 : height}px`);
       const stick = heightIfSticky(toolbarRef.current) + heightIfSticky(chipsRef.current);
       section.style.setProperty("--md-tray-stick", `${stick}px`);
-      const parent = place === "side" ? null : section.parentElement?.getBoundingClientRect?.();
-      section.style.setProperty("--md-bleed-l", `${Math.max(0, parent?.left ?? 0)}px`);
+      const parent = place === "side" ? null : section.parentElement && edgesOf(section.parentElement);
+      section.style.setProperty("--md-bleed-l", `${Math.max(0, parent ? parent.left : 0)}px`);
       section.style.setProperty(
         "--md-bleed-r",
         `${Math.max(0, parent ? root.clientWidth - parent.right : 0)}px`,
@@ -56,6 +69,7 @@ export function useTrayHeight({
     };
     measure();
     window.addEventListener("resize", measure);
+    window.addEventListener(ROOM_MOVED_EVENT, measure);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     for (const node of [section, section.parentElement, toolbarRef.current, chipsRef.current]) {
       if (node) observer?.observe(node);
@@ -63,6 +77,7 @@ export function useTrayHeight({
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", measure);
+      window.removeEventListener(ROOM_MOVED_EVENT, measure);
     };
   }, [sectionRef, toolbarRef, chipsRef, place, open, parts]);
 

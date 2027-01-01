@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { useRoomAnnouncer } from "@/components/mock-draft/room-announcer";
+import { MaximizeButton } from "./maximize-button";
 
 export const ROOM_VIEWS = ["draft", "board", "teams", "chat"] as const;
 export type RoomView = (typeof ROOM_VIEWS)[number];
@@ -38,7 +39,7 @@ export interface ViewLinksProps {
 
 /** Writes the links' height, so a focused control is scrolled clear of them. 0 where a phone has the bar. */
 function useLinksHeight() {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
     const measure = () => root.style.setProperty("--md-links-h", `${ref.current?.offsetHeight ?? 0}px`);
@@ -68,29 +69,34 @@ export function ViewLinks({ view, pathname, search, chatOn, unreadChat, onSelect
 
   return (
     // Under the clock band as the page scrolls. Below lg the room's bottom bar takes this place.
-    <div className="z-[15] bg-ground lg:sticky lg:top-[var(--md-band-h,0px)] [@media(max-height:479px)]:!static">
-      <nav ref={ref} aria-label="Room views" className="hidden lg:block">
-        <ul role="list" className="flex">
-          {ROOM_VIEWS.map((id, index) => (
-            <li key={id} className={`flex flex-1${index > 0 ? " -ml-px" : ""}`}>
-              <a
-                href={roomViewHref(pathname, search, id)}
-                aria-current={id === view ? "page" : undefined}
-                onClick={(event) => onClick(event, id)}
-                className="ss-seg min-h-12 flex-1 gap-2"
-              >
-                {roomViewLabel(id, chatOn)}
-                {id === "chat" && chatOn && unreadChat > 0 && (
-                  <>
-                    {" "}
-                    <span className="ss-tag ss-tag-violet">{`${unreadChat} new`}</span>
-                  </>
-                )}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div data-room-bar="" className="z-[15] bg-ground lg:sticky lg:top-[var(--md-band-h,0px)] [@media(max-height:479px)]:!static">
+      {/* Maximize is last here in both sizes of the room, so the way back is always in reach. The
+          links get no wider than in the normal room. */}
+      <div ref={ref} className="flex items-center justify-between gap-4">
+        <nav aria-label="Room views" className="hidden min-w-0 flex-1 lg:block room-max:max-w-[1328px]">
+          <ul role="list" className="flex">
+            {ROOM_VIEWS.map((id, index) => (
+              <li key={id} className={`flex flex-1${index > 0 ? " -ml-px" : ""}`}>
+                <a
+                  href={roomViewHref(pathname, search, id)}
+                  aria-current={id === view ? "page" : undefined}
+                  onClick={(event) => onClick(event, id)}
+                  className="ss-seg min-h-12 flex-1 gap-2"
+                >
+                  {roomViewLabel(id, chatOn)}
+                  {id === "chat" && chatOn && unreadChat > 0 && (
+                    <>
+                      {" "}
+                      <span className="ss-tag ss-tag-violet">{`${unreadChat} new`}</span>
+                    </>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <MaximizeButton />
+      </div>
       {under}
     </div>
   );

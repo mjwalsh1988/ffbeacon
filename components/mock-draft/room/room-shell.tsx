@@ -783,7 +783,7 @@ export function RoomShell({
             settings={announce}
           />
         )}
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 space-y-6 room-max:!mt-3 room-max:space-y-4">
           <ViewLinks view={shown} pathname={pathname} search={search} chatOn={chatOn} unreadChat={unread}
             under={<DraftProgress made={picks.length} rounds={settings.rounds} totalPicks={now.totalPicks} />}
           />

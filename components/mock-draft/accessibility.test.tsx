@@ -140,7 +140,7 @@ const controls = (over: Partial<OwnerControlsProps> = {}): OwnerControlsProps =>
   status: "live",
   onClockTeamName: "Team 7",
   lastPick: null,
-  settings: { pickTimerSeconds: null, cpuAutopick: true, cpuPickSpeedSeconds: 3 },
+  settings: { pickTimerSeconds: null, cpuAutopick: true, cpuPickSpeedSeconds: 2 },
   teams: [],
   onPause: vi.fn(),
   onResume: vi.fn(),

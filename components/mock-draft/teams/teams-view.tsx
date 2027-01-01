@@ -243,7 +243,7 @@ export function TeamsView({
           </>
         )}
       </div>
-      <div ref={containerRef} className="mt-6 grid gap-x-8 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
+      <div ref={containerRef} className="mt-6 grid gap-x-8 gap-y-10 md:grid-cols-2 xl:grid-cols-3 room-max:!grid-cols-[repeat(auto-fill,minmax(380px,1fr))]">
         {shown.map((seat) => {
           const titleId = `${id}-team-${seat.seat}`;
           return (

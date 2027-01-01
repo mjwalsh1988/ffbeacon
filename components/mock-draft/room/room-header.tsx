@@ -69,12 +69,13 @@ export function RoomHeader({
     : "You are watching.";
 
   return (
-    <header className="grid gap-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:py-6">
-      <div className="min-w-0">
+    <header className="grid gap-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:py-6 room-max:!py-2">
+      {/* Maximized, these share a line or two, so the board starts higher. */}
+      <div className="min-w-0 room-max:flex room-max:flex-wrap room-max:items-center room-max:gap-x-4 room-max:gap-y-1">
         <p className="ss-kicker">{KICKERS[status]}</p>
-        <h1 className="ss-display mt-2 break-words text-[30px] sm:text-[44px]">{roomName}</h1>
+        <h1 className="ss-display mt-2 break-words text-[30px] sm:text-[44px] room-max:!mt-0 room-max:!text-[30px]">{roomName}</h1>
         <p className="text-sm text-ink-muted">{teamLine}</p>
-        <ul role="list" className="mt-3 flex flex-wrap items-center gap-2">
+        <ul role="list" className="mt-3 room-max:!mt-0 flex flex-wrap items-center gap-2">
           {tags.map((tag) => (
             <li key={tag}>
               <span className="ss-tag ss-tag-wash">{tag}</span>

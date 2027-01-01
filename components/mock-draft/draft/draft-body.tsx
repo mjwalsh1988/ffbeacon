@@ -38,6 +38,11 @@ const NO_DROPS: ReadonlyMap<number, number> = new Map();
 /** The positions a value drop is worked out for. */
 const WITH_DROPS = new Set<string>(["QB", "RB", "WR", "TE"]);
 
+const WIDE_GRID = "min-[1800px]:room-max:grid-cols-[minmax(0,1fr)_720px]";
+/** The queue is as tall as both parts beside it, so the page order is the order on screen. */
+const WIDE_RAIL =
+  "min-[1800px]:room-max:grid min-[1800px]:room-max:grid-cols-2 min-[1800px]:room-max:grid-rows-[auto_1fr] min-[1800px]:room-max:items-start min-[1800px]:room-max:gap-8 min-[1800px]:room-max:space-y-0 min-[1800px]:room-max:[&>:first-child]:row-span-2";
+
 const NOBODY_GONE = "No one is likely gone before your next pick, so everyone is shown.";
 const NO_MATCH = "No players match. Clear the search or choose All.";
 const NO_MATCH_GONE = "No one here is likely gone. Press Only likely gone to see everyone.";
@@ -66,6 +71,8 @@ export function DraftBody(props: DraftBodyProps) {
   const watching = turn.kind === "watching";
   const hasTeam = mySeat !== null && !watching;
   const rail = hasTeam || Boolean(props.chat);
+  /** A maximized room from 1800 px: the queue, and beside it the roster and the chat. */
+  const wideRail = hasTeam && turn.kind !== "finished";
   /** With no list left to draw, a phone has room for the chat here too. */
   const chatOnPhone = turn.kind === "finished" && Boolean(props.chat);
   const first = list.rows.find((row) => row.draftable) ?? null;
@@ -184,7 +191,7 @@ export function DraftBody(props: DraftBodyProps) {
 
   return (
     <div
-      className={`grid gap-8 ${rail ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
+      className={`grid gap-8 room-max:mx-auto room-max:max-w-[2000px] ${rail ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""} ${wideRail ? WIDE_GRID : ""}`}
     >
       <div className="min-w-0 space-y-5">
         <h2 ref={props.headingRef} tabIndex={-1} className="sr-only">
@@ -350,7 +357,7 @@ export function DraftBody(props: DraftBodyProps) {
         <aside
           // A phone hides the roster here, so the finished column is named for what both sizes show.
           aria-label={!hasTeam || chatOnPhone ? "Chat" : "Your team"}
-          className={chatOnPhone ? "space-y-8" : "hidden space-y-8 lg:block"}
+          className={`${chatOnPhone ? "space-y-8" : "hidden space-y-8 lg:block"} ${wideRail ? WIDE_RAIL : ""}`}
         >
           {hasTeam && turn.kind !== "finished" && (
             <QueuePanel

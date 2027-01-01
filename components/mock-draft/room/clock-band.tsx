@@ -172,7 +172,7 @@ export function ClockBand(props: ClockBandProps) {
     <section
       ref={ref}
       aria-label="On the clock"
-      className={`${complete ? "ss-row-mine" : "band"} sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 px-4 py-3 sm:px-6 sm:py-4 [@media(max-height:479px)]:relative${
+      className={`${complete ? "ss-row-mine" : "band"} sticky top-0 z-20 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 px-4 py-3 sm:px-6 sm:py-4 room-max:!py-2 [@media(max-height:479px)]:relative${
         myTurn ? ` border-l-8 ${ending ? "border-flare-ink" : "border-lamp"}` : ""
       }`}
     >

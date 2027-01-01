@@ -167,6 +167,8 @@ const config: Config = {
       addVariant("body-sm", "@container sheet-body (min-width: 32rem)");
       addVariant("body-md", "@container sheet-body (min-width: 44rem)");
       addVariant("body-lg", "@container sheet-body (min-width: 56rem)");
+      // A mock draft room that has the whole screen (use-room-maximized.ts).
+      addVariant("room-max", "html[data-room-max] &");
     }),
   ],
 };

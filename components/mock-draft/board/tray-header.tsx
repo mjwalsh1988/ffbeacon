@@ -171,9 +171,13 @@ export function TrayHeader({
   );
 }
 
-/** The room at each side of the tray. At the bottom its text lines up with the page. */
+/**
+ * The room at each side of the tray. At the bottom its text lines up with the page. On a screen
+ * wider than 2000 px, where a maximized room has no sides, everything in it is at most 2000 px
+ * wide and centered. vw and not a percentage, as the list has a scrollbar and the header has none.
+ */
 export const PAD: Record<TrayState["place"], string> = {
   side: "px-3",
   phone: "px-3",
-  bottom: "pl-[max(16px,var(--md-bleed-l,0px))] pr-[max(16px,var(--md-bleed-r,0px))]",
+  bottom: "pl-[max(16px,var(--md-bleed-l,0px),calc((100vw_-_2000px)/2))] pr-[max(16px,var(--md-bleed-r,0px),calc((100vw_-_2000px)/2))]",
 };

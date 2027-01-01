@@ -2104,3 +2104,40 @@ summary [aria-hidden="true"],
     display: none;
   }
 }
+
+/*
+ * A maximized mock draft room (docs/mock-draft/design-spec-4.md, section 11). The attribute is
+ * on the root element only while such a room is on screen, from 1024 px. The page is the same one:
+ * everything around the room is not displayed, so it is out of the tab order and the
+ * accessibility tree, and the page column loses its greatest width. What has data-room-keep
+ * (the policy change notice) stays over the room.
+ */
+html[data-room-max] [data-width] {
+  --page-max: 100000px;
+  --chrome-max: 100000px;
+  --page-pad: 24px;
+  --md-chat-cap: 1200px;
+}
+html[data-room-max] [data-width] > :not(.ss-shell):not([data-room-keep]),
+html[data-room-max] .ss-shell-column > :not(.ss-shell-body),
+html[data-room-max] .ss-shell-body > :not(.ss-shell-page) {
+  display: none !important;
+}
+html[data-room-max] .ss-shell .ss-shell-body {
+  display: block;
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+}
+html[data-room-max] .ss-shell .ss-shell-body .ss-page {
+  max-width: none;
+  padding-left: var(--page-pad);
+  padding-right: var(--page-pad);
+}
+/* The sheet and the line of undock-motion.ts, which shows them while the room moves. */
+.md-undock {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}

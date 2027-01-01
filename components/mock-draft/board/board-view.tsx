@@ -54,6 +54,24 @@ function trayGrid(state: TrayState | undefined): string | undefined {
   return `grid items-start gap-6 ${columns}`;
 }
 
+/**
+ * In a maximized room a side tray starts beside the heading, not under it, so on a laptop it is
+ * in view with no scrolling (design spec 4, 11.3). The view is then the grid, and the box around
+ * the board and the tray has no box of its own. The board is in the last row, which takes any
+ * height the tray needs.
+ */
+function maximizedGrid(state: TrayState | undefined): string | undefined {
+  if (state?.place !== "side") return undefined;
+  const columns = state.wide
+    ? "room-max:grid-cols-[minmax(0,1fr)_min(760px,calc(100%_-_496px))]"
+    : state.narrow
+      ? "room-max:grid-cols-[minmax(0,1fr)_400px]"
+      : "room-max:grid-cols-[minmax(0,1fr)_500px]";
+  return `room-max:grid room-max:grid-rows-[repeat(8,auto)_1fr] room-max:items-start room-max:gap-x-6 ${columns}`;
+}
+const MAXIMIZED_BOX =
+  "room-max:contents room-max:[&>:first-child]:col-start-1 room-max:[&>:first-child]:row-start-9 room-max:[&>:last-child]:col-start-2 room-max:[&>:last-child]:row-[1/10]";
+
 /** The clock band and the view links, which stay at the top of the screen. */
 function stickyHeight(): number {
   const { style } = document.documentElement;
@@ -87,6 +105,7 @@ export function BoardView({
   const heading = headingRef ?? ownHeading;
 
   const phone = trayState?.place === "phone";
+  const beside = Boolean(tray) && trayState?.place === "side";
   const teams = board.seats.length;
   const { seen, move } = useVisibleTeams(boxRef, layout === "board", teams);
 
@@ -95,7 +114,9 @@ export function BoardView({
     () => ({
       focusBoard: () => (boxRef.current ?? heading.current)?.focus(),
       showTray: () => {
-        const box = trayBoxRef.current;
+        const around = trayBoxRef.current;
+        // Maximized, the box around both has no place of its own, and the tray does.
+        const box = around?.getClientRects?.().length === 0 ? (around.lastElementChild ?? around) : around;
         const top = box?.getBoundingClientRect?.().top;
         // Already past the top of the box: the tray is sticky and in full view.
         if (!box || top === undefined || top <= stickyHeight() - (phone ? 24 : 0)) return;
@@ -107,7 +128,7 @@ export function BoardView({
   );
 
   return (
-    <section aria-labelledby={titleId}>
+    <section aria-labelledby={titleId} className={beside ? maximizedGrid(trayState) : undefined}>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 id={titleId} ref={heading} tabIndex={-1} className="ss-display mr-auto text-[32px] text-ink sm:text-[40px]">
           Draft board
@@ -181,9 +202,9 @@ export function BoardView({
         // With the page's scroll padding, which is the clock band and the view links, this is
         // where a side tray sticks. A phone tray fills the screen up to the band itself, and has
         // 24 px over it in the box.
-        className={tray ? `${phone ? "-scroll-mt-8" : "scroll-mt-2"} ${trayGrid(trayState) ?? ""}`.trim() : undefined}
+        className={tray ? `${phone ? "-scroll-mt-8" : "scroll-mt-2"} ${trayGrid(trayState) ?? ""} ${beside ? MAXIMIZED_BOX : ""}`.trim() : undefined}
       >
-        <div className="min-w-0">
+        <div className={layout === "list" ? "min-w-0 room-max:max-w-wide" : "min-w-0"}>
           {layout === "board" ? (
             <BoardTable {...board} marks={shownMarks} boxRef={boxRef} />
           ) : (

@@ -23,7 +23,7 @@ const props = (over: Partial<ClockBandProps> = {}): ClockBandProps => ({
   mine: { picksUntil: 1 },
   pickTimerSeconds: 60,
   cpuAutopick: true,
-  cpuPickSpeedSeconds: 3,
+  cpuPickSpeedSeconds: 2,
   pausedAutomatically: false,
   resultsHref: "/mock-draft/ABC/results",
   deadlineAt: "2026-12-31T12:00:42Z",
@@ -145,9 +145,9 @@ describe("ClockBand", () => {
 
   it("measures a computer pick by the computer speed", async () => {
     const computer = { teamName: "Team 3", memberName: null, kind: "computer", isMe: false, autopick: false } as const;
-    await show({ onClock: computer, deadlineAt: "2026-12-31T12:00:03Z" });
+    await show({ onClock: computer, deadlineAt: "2026-12-31T12:00:02Z" });
     expect(fill()).toBeGreaterThan(95);
-    await show({ onClock: computer, deadlineAt: "2026-12-31T12:00:03Z", pickTimerSeconds: null });
+    await show({ onClock: computer, deadlineAt: "2026-12-31T12:00:02Z", pickTimerSeconds: null });
     expect(fill()).toBeGreaterThan(95);
     const auto = { teamName: "Team 7", memberName: "Jo", kind: "member", isMe: false, autopick: true } as const;
     expect(await show({ onClock: auto, cpuPickSpeedSeconds: 0, deadlineAt: "2026-12-31T12:00:00Z" })).toContain("Picking");

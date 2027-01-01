@@ -755,6 +755,17 @@ describe("DraftTray queue", () => {
     expect(said).toEqual(["Player 2 removed from your queue.", "Player 3 removed from your queue."]);
   });
 
+  it("keeps what is in the bottom tray to 2000 px, centered, for a watcher and for a team", async () => {
+    for (const over of [{}, { turn: { kind: "watching" } as const, mySeat: null }]) {
+      await render({ state: BOTTOM, stop: "half", ...over });
+      const padded = everything().filter((el) => /(^| )pl-\[max/.test(el.getAttribute("class") ?? ""));
+      // The header, the line of tools and the list, on the same left edge.
+      expect(padded.length).toBeGreaterThanOrEqual(3);
+      for (const el of padded) expect(el.getAttribute("class")).toContain("calc((100vw_-_2000px)/2)");
+      await unmount();
+    }
+  });
+
   it("gives a watcher no switch and neither button", async () => {
     await render({ state: SIDE, turn: { kind: "watching" }, mySeat: null });
     expect(hasButton("Queue 0 players")).toBe(false);

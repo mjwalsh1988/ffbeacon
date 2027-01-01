@@ -13,6 +13,7 @@ import type { CpuPlan, RoomSettings, Seat } from "@/lib/mock-draft/types";
 import { AnnouncerOutlet, useRoomAnnouncer } from "../room-announcer";
 import { OrderFailedNotice } from "../setup/order-failed-notice";
 import { lineupText } from "../setup/setup-form";
+import { MaximizeButton } from "../room/maximize-button";
 import { ThreeRrTag } from "../three-rr-tag";
 import { NAME_BLOCKED, NAME_MISSING, NameDialog } from "./name-dialog";
 import { PlanExplainer } from "./plan-select";
@@ -523,7 +524,7 @@ export function Lobby(props: LobbyProps) {
   return (
     <div
       ref={rootRef}
-      className={`space-y-8 ${isOwner ? "pb-[var(--md-tray-h,0px)]" : ""}`}
+      className={`space-y-8 room-max:mx-auto room-max:max-w-wide ${isOwner ? "pb-[var(--md-tray-h,0px)]" : ""}`}
       onFocus={(event) => {
         const element = event.target as HTMLElement;
         if (!rootRef.current?.contains(element)) return;
@@ -538,37 +539,40 @@ export function Lobby(props: LobbyProps) {
       }}
     >
       {props.orderFailed && <OrderFailedNotice />}
-      <header className="pt-4 sm:pt-6">
-        <p className="ss-kicker">Mock draft, not started</p>
-        <h1 ref={props.headingRef} tabIndex={-1} className="ss-display mt-2 break-words text-[30px] sm:text-[44px]">
-          {settings.roomName}
-        </h1>
-        <ul role="list" className="mt-3 flex flex-wrap items-center gap-2">
-          {tags.map((tag) => (
-            <li key={tag}>
-              <span className="ss-tag ss-tag-wash">{tag}</span>
-            </li>
-          ))}
-          {settings.draftOrder === "snake_3rr" && (
-            <li>
-              <ThreeRrTag explain />
-            </li>
+      <header className="pt-4 sm:pt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4">
+        <div className="min-w-0">
+          <p className="ss-kicker">Mock draft, not started</p>
+          <h1 ref={props.headingRef} tabIndex={-1} className="ss-display mt-2 break-words text-[30px] sm:text-[44px]">
+            {settings.roomName}
+          </h1>
+          <ul role="list" className="mt-3 flex flex-wrap items-center gap-2">
+            {tags.map((tag) => (
+              <li key={tag}>
+                <span className="ss-tag ss-tag-wash">{tag}</span>
+              </li>
+            ))}
+            {settings.draftOrder === "snake_3rr" && (
+              <li>
+                <ThreeRrTag explain />
+              </li>
+            )}
+          </ul>
+          <p className="mt-3 text-sm text-ink-muted">
+            {`${taken} of ${seats.length} teams taken. ${
+              wait ? "The room owner picks for empty teams." : "Empty teams are drafted by the computer."
+            }`}
+          </p>
+          {props.chat && (
+            <button
+              type="button"
+              className="ss-btn ss-btn-outline ss-btn-sm mt-3"
+              onClick={() => document.getElementById(LOBBY_CHAT_ID)?.focus()}
+            >
+              {props.unreadChat ? `Go to chat, ${props.unreadChat} new` : "Go to chat"}
+            </button>
           )}
-        </ul>
-        <p className="mt-3 text-sm text-ink-muted">
-          {`${taken} of ${seats.length} teams taken. ${
-            wait ? "The room owner picks for empty teams." : "Empty teams are drafted by the computer."
-          }`}
-        </p>
-        {props.chat && (
-          <button
-            type="button"
-            className="ss-btn ss-btn-outline ss-btn-sm mt-3"
-            onClick={() => document.getElementById(LOBBY_CHAT_ID)?.focus()}
-          >
-            {props.unreadChat ? `Go to chat, ${props.unreadChat} new` : "Go to chat"}
-          </button>
-        )}
+        </div>
+        <MaximizeButton />
       </header>
 
       {isOwner ? (

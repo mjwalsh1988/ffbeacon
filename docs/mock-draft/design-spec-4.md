@@ -14,6 +14,8 @@ Contents
 - 6. Must not change
 - 7. Browser checklist
 - 8. Open questions
+- 9 and 10. Changes after the reviews of the tray
+- 11. Maximized room
 
 ---
 
@@ -749,3 +751,97 @@ These replace what sections 1, 2 and 9 say. Measured in Chrome, see reports/MD-T
   "No finish" there, as a button under the name would meet the name.
 - Wide rows have 4 px above and below, and are 73 px.
 - The side tray under 1280 px and the phone keep the two strip card.
+
+---
+
+# 11. Maximized room
+
+Owner request (MD-T137): a desktop button that undocks the whole room and gives it the full width of
+the screen, and a button that puts it back.
+
+## 11.1 What it is
+
+- From 1024 px only. It is a control, so nothing is lost where it is not drawn.
+- The whole room goes along: room header, clock band, view links and the open view. In every room
+  state: lobby, live, paused, finished, and for a watcher.
+- It is the same page with the site around it taken away. The room is not moved, copied or drawn in
+  a portal, and the page itself still scrolls. So the sticky band, links and tray, the focus
+  scrolling, the dialogs and the toasts work as they do in the normal room, and nothing remounts.
+  There is no scroll lock, no Fullscreen API and no dialog role.
+- `data-room-max` on the root element is the switch. `app/globals.css` hides the masthead, the
+  strips, the bookmark bar, the breadcrumb, the section menu and the footer with `display: none`, so
+  they are out of the tab order and the accessibility tree too. The skip link is outside all of them
+  and `#main` is inside what stays, so it still works.
+- The policy change notice is the exception. It has `data-room-keep` and stays over the room, in the
+  tab order, until it is dismissed, as the policies promise it. The suspended strip is hidden: a
+  suspended reader never sees a room.
+- The Tailwind variant `room-max:` styles a part of the room while it is maximized.
+
+## 11.2 The button
+
+- In a draft it is at the right end of the row of the view links, in both states. That row stays under
+  the clock band as the page scrolls, so the way back is always in reach. The lobby has no view links,
+  so there it is at the right of the header. There is only ever one. At least 132 px wide, so the
+  change of word does not move it. Its focus ring is drawn inside it, as the band is right over it.
+- `ss-btn ss-btn-outline
+  ss-btn-sm`, 16 px icon and a word, as in 2.1: "Maximize" (Maximize2) and "Restore" (Minimize2),
+  spoken "Maximize draft room" and "Restore draft room". No `aria-pressed`, for the reason in 2.1.
+- One element in both states, so it keeps focus. If the window drops under 1024 px with focus on it, the
+  button goes and focus moves to the room's h1.
+- Said once through `announcer.now`: "Draft room maximized." and "Draft room restored." Only for the
+  reader's own change, never for a screen that got smaller or a saved choice on arrival.
+- Escape restores as well, and the words "or press Escape" are drawn before the button. It is the lowest
+  layer of all: a dialog, the strip or panel after a pick, a tooltip, a menu and the phone tray take
+  the key first. In a text field or a select it does nothing. A checkbox or radio takes no
+  typing, so it works there. A held key does nothing, as its first press may have closed a dialog.
+
+## 11.3 Sizes
+
+Side padding is 24 px. The header is packed on one or two lines, the band has 8 px over and under it
+and the gaps under it are smaller, so the board and the tray start higher. A side tray starts beside
+the "Draft board" heading, not under it, so its first players are in view on a laptop with no
+scrolling. The page order is the same. Under 1280 px the words "or press Shift and R" are not drawn in
+the maximized header, which keeps it to two lines. They stay for a screen reader, and the button has
+`aria-keyshortcuts`. The view links are at most 1328 px wide together, as in the normal room.
+
+| View | Maximized width |
+|---|---|
+| Board | all of it. The tray keeps its place and its width, and the board gets the rest |
+| Board as a list | at most 1464 px |
+| Bottom tray | both edges of the screen. All that is in it, title and buttons too, is at most 2000 px and centered, with a team or without |
+| Draft | at most 2000 px, centered. From 1800 px the right column is two columns of 344 px: the queue, then the roster and the chat. So the list is about as wide at 1920 as in the normal room |
+| Teams | all of it, in as many columns of at least 380 px as fit: 3 at 1366, 4 at 1920 |
+| Chat and log | at most 1464 px, centered, and up to 1200 px tall in place of 760 |
+| Log with chat off | 804 px, as now |
+| Lobby | at most 1464 px, centered |
+
+## 11.4 Motion
+
+320 ms, `cubic-bezier(0.16, 1, 0.3, 1)`, the easing of the tray and of the pick panel.
+- Maximize: the page is laid out once at its new size. The room then starts where it was docked and
+  moves to the corner while its right edge opens, and a 4 px accent line around it grows from the
+  docked outline to the edges of the screen.
+- Restore is the reverse: a ground colored sheet and the line close from the screen's edges to the
+  docked outline, uncovering the site, while the room moves back to its place.
+- Only `transform` and `clip-path` are animated. No layout runs during it, and the clock goes on.
+- `prefers-reduced-motion: reduce`: no motion at all.
+- A second press during the motion ends the first one.
+- The bottom tray works out its distance to the edges of the screen from layout, never from
+  `getBoundingClientRect`, which has the moving transform in it. The room sends `md-room-moved` on the
+  window when it has its new size and when the motion ends, and the tray measures at both.
+
+## 11.5 Place on the page
+
+- From the top of the room, maximizing and restoring both go to the top of the page. Further down,
+  the room keeps its place under the reader. What has focus is then brought into view if it is not.
+  A control held at the top already is left alone, or each press would move the page a little.
+
+## 11.6 Remembering it
+
+- localStorage `md-room-maximized`, "on" or "off", on this device. Blocked storage: it lasts while
+  the room is open.
+- It is read before the room is first painted. The room is only ever drawn in the browser, after it
+  was asked for, so there is no server markup to disagree with. The loading page keeps the site.
+- Under 1024 px the room is normal and the choice is kept. It comes back when the window is wide
+  again. Another open tab does not change with it.
+- Leaving the room, or a notice taking its place, brings the site back.

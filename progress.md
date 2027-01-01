@@ -23656,3 +23656,41 @@ MD-T133 | completed | Chat tab: chat and log side by side on desktop with a chat
      | build exit 0. Commits: beat rate N/A, chat view, board tray (with
      | migrations 0486 and 0487 and the shared room files). Pushed to main
      | by owner approval.
+     | PUSHED 2027-01-03: main at 19087caa. Vercel build Ready in 3m 54s,
+     | no memory trouble. Live check: mock draft pages, a finished test
+     | room (new chat view served, chat left, log right), setup form,
+     | admin, home, bracket: all load, no errors. Not checked live: tray
+     | Wider and dock buttons (they save to the owner account), phone
+     | width. TEST ROOMS awaiting the owner approval to delete: ewiu2jkeea,
+     | haf1kq010a (closed), qua7go97fg, dkbipsuse5 (finished); a third
+     | finished room named mjwalsh mock draft is listed: ask if it is theirs.
+     | TEST ROOMS DELETED with the owner present: ewiu2jkeea, haf1kq010a,
+     | qua7go97fg, dkbipsuse5, then the owner's own ag6gdiinjt and
+     | h36dwxm6qe. Rooms 0, picks 0 afterward.
+     | MD-T135 computer pick speed (owner request): Instant, 2 and 5
+     | seconds in place of Instant, 3 and 8; default 3 became 2. No
+     | migration needed. build Opus, review Opus: every place covered.
+     | MD-T136 admin room delete (owner request): /admin/mock-draft/rooms
+     | lists every room, each with Delete and a confirm; migration 0488
+     | (function mock_draft_delete_room, service role only) APPLIED LIVE,
+     | types regenerated. Deletes picks, room, rate limit rows; seats,
+     | messages, chat reports and the rest cascade. review Opus: 0 high,
+     | 2 medium, 1 low, rolled-back database proof; fix Sonnet: all 3.
+     | No audit table fits: one server log line per delete.
+     | MD-T137 maximize the room (owner request): desktop toggle at the
+     | right end of the view links row (lobby: header), room fills the
+     | window, site chrome away, 320 ms motion, reduced motion instant,
+     | remembered per device, policy notice stays above. Spec section 11
+     | of design-spec-4.md. build Opus, review Opus: 1 high (bottom tray
+     | misplaced after the motion), 4 medium, 5 low; fix Opus: all 10,
+     | measured in a live room at 1904 and 1366 px. Not seen: a window
+     | wider than 1904 px, a real screen reader.
+     | POLICY NOTICE (owner request): shown 5 days, not 30; Terms and
+     | Privacy print the same constant; two spare days keep 5 whole days
+     | for a late Eastern release (this one ends 2027-01-05 7 PM Eastern).
+     | Page dates left as they are by the owner's earlier decision.
+     | review Opus: no blocking findings.
+     | TEST ROOMS awaiting deletion: 9y1irhddgw (TEST maximize, finished),
+     | t0fltj936r (TEST maximize 2, live at pick 11).
+     | GATE PASSED 2027-01-01: typecheck, lint, npm test --silent, build.
+     | Committed and pushed to main by owner approval.

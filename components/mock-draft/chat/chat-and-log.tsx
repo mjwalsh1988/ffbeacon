@@ -16,7 +16,7 @@ const SIDE_BY_SIDE = "(min-width: 1024px)";
 const HEADING_ROW = "flex min-h-12 shrink-0 items-center justify-between gap-3 border-b border-line";
 const COLUMN = "flex min-h-0 min-w-0 flex-col border-t-4 border-line-strong";
 const WIDE_HEIGHT =
-  "lg:h-[clamp(420px,calc(100dvh_-_var(--md-band-h,0px)_-_var(--md-links-h,0px)_-_64px),760px)]";
+  "lg:h-[clamp(420px,calc(100dvh_-_var(--md-band-h,0px)_-_var(--md-links-h,0px)_-_64px),var(--md-chat-cap,760px))]";
 
 export function ChatAndLog({
   chatEnabled,
@@ -46,7 +46,7 @@ export function ChatAndLog({
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 room-max:mx-auto room-max:max-w-wide">
       <h2 ref={headingRef} tabIndex={-1} className="ss-display text-[32px] text-ink sm:text-[40px]">
         Chat and log
       </h2>
