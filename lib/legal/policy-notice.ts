@@ -3,7 +3,7 @@
  * matters. For the next such change, set the date to the release day and list
  * the pages that changed.
  */
-export const POLICY_NOTICE_DAYS = 30;
+export const POLICY_NOTICE_DAYS = 5;
 
 export const POLICY_NOTICE = {
   /** The release day, as the changed pages print it. */
@@ -20,6 +20,8 @@ export const POLICY_NOTICE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 /** Shown from the change until the window ends, unless this change was dismissed. */
 export function policyNoticeDue(dismissed: string | null | undefined, now: Date): boolean {
   const start = Date.parse(`${POLICY_NOTICE.date}T00:00:00Z`);
-  const end = start + POLICY_NOTICE_DAYS * 24 * 60 * 60 * 1000;
+  // The date is an Eastern calendar day and the release can land late on it, which is
+  // already the next day in UTC. Two spare days keep the promised days whole at any hour.
+  const end = start + (POLICY_NOTICE_DAYS + 2) * 24 * 60 * 60 * 1000;
   return dismissed !== POLICY_NOTICE.date && now.getTime() < end;
 }

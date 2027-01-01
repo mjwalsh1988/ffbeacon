@@ -1,4 +1,5 @@
 import { fakeDocument, FakeElement, FakeEvent } from "@/app/tools/trade-calculator/characterization-dom";
+import { readFileSync } from "node:fs";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,16 +13,25 @@ vi.mock("next/link", () => ({
 }));
 
 describe("policyNoticeDue", () => {
-  it("shows for 30 days unless this change was dismissed", () => {
-    const day = new Date("2027-01-05T00:00:00Z");
+  it("shows for 5 days unless this change was dismissed", () => {
+    const day = new Date("2027-01-02T00:00:00Z");
     expect(policyNoticeDue(undefined, day)).toBe(true);
     expect(policyNoticeDue("2026-01-01", day)).toBe(true);
     expect(policyNoticeDue(POLICY_NOTICE.date, day)).toBe(false);
-    expect(policyNoticeDue(undefined, new Date("2027-01-29T00:00:00Z"))).toBe(false);
+    // Released as late as the last Eastern minute of December 30, five whole days end here.
+    expect(policyNoticeDue(undefined, new Date("2027-01-05T05:00:00Z"))).toBe(true);
+    expect(policyNoticeDue(undefined, new Date("2027-01-05T23:59:59Z"))).toBe(true);
+    expect(policyNoticeDue(undefined, new Date("2027-01-06T00:00:00Z"))).toBe(false);
   });
 });
 
 describe("PolicyNotice", () => {
+  it("has the mark that keeps it over a maximized draft room, which the style sheet reads", () => {
+    expect(renderToStaticMarkup(createElement(PolicyNotice))).toMatch(/^<section[^>]* data-room-keep=""/);
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toContain("html[data-room-max] [data-width] > :not(.ss-shell):not([data-room-keep])");
+  });
+
   it("links to both pages and is not a live region", () => {
     const html = renderToStaticMarkup(createElement(PolicyNotice));
     expect(html).toContain('href="/privacy"');
