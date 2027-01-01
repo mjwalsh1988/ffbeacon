@@ -497,6 +497,12 @@
     background-color: rgb(var(--c-wash));
     border-color: rgb(var(--c-ink));
   }
+  /* In the reader's own violet row the ink is white and the wash is not remade, so by day the
+     hover above would be white on a pale fill. Here it is violet on white in both editions. */
+  .ss-row-mine .ss-btn-outline:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-ground));
+  }
   .ss-btn-violet {
     background-color: rgb(var(--c-violet));
     border-color: rgb(var(--c-violet));

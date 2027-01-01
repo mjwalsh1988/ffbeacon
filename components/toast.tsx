@@ -223,7 +223,7 @@ export function ToastProvider({
                 if (!from || !event.currentTarget.contains(from)) beforeRef.current = from;
               }}
               className="fixed right-4 z-30 flex w-[min(440px,calc(100vw-2rem))] flex-col gap-2"
-              style={{ bottom: "calc(var(--tab-bar-h, 0px) + var(--md-tray-h, 0px) + 1rem)" }}
+              style={{ bottom: "calc(var(--tab-bar-h, 0px) + var(--md-toast-lift, var(--md-tray-h, 0px)) + 1rem)" }}
             >
               {toasts.map((toast) => (
                 <ToastItem key={toast.id} toast={toast} onGone={actions.api.dismiss} onHold={actions.hold} />

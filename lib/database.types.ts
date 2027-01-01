@@ -10432,6 +10432,8 @@ export type Database = {
           first_name: string | null;
           is_admin: boolean;
           last_name: string | null;
+          mock_draft_tray_dock: string;
+          mock_draft_tray_wide: boolean;
           sleeper_league_settings: NonNullable<Json>;
           updated_at: string;
           user_id: string;
@@ -10448,6 +10450,8 @@ export type Database = {
           first_name?: string | null;
           is_admin?: boolean;
           last_name?: string | null;
+          mock_draft_tray_dock?: string;
+          mock_draft_tray_wide?: boolean;
           sleeper_league_settings?: NonNullable<Json>;
           updated_at?: string;
           user_id: string;
@@ -10463,6 +10467,8 @@ export type Database = {
           first_name?: string | null;
           is_admin?: boolean;
           last_name?: string | null;
+          mock_draft_tray_dock?: string;
+          mock_draft_tray_wide?: boolean;
           sleeper_league_settings?: NonNullable<Json>;
           updated_at?: string;
           user_id?: string;

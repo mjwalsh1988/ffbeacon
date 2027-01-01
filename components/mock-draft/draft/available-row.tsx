@@ -181,7 +181,7 @@ export const AvailableRow = memo(function AvailableRow({
         {actions && (
           <td className="w-px !pr-0">
             {/* One over the other where the row is full of columns, so the name keeps its room. */}
-            <div className="flex w-max min-w-[94px] flex-col gap-1.5 lg:flex-row xl:flex-col">
+            <div className="flex w-max min-w-[94px] flex-col gap-1.5 lg:flex-row xl:flex-col min-[1440px]:flex-row">
               {row.draftable ? (
                 <>
                   <DraftButton

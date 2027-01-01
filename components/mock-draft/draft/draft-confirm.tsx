@@ -68,7 +68,7 @@ export function DraftConfirm({
                 ).map(([label, value, note]) => (
                   <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line-soft pb-1">
                     <dt className="text-ink-muted">{label}</dt>
-                    <dd className="ss-fig text-right font-bold text-ink">
+                    <dd className={`text-balance text-right font-bold text-ink ${note || "figure" in value ? "ss-fig" : ""}`}>
                       {note ? <NaFigure note={note} /> : statText(value)}
                     </dd>
                   </div>

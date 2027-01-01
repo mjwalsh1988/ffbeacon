@@ -108,6 +108,18 @@ describe("ClockBand", () => {
     expect(tags("a")[0]!.getAttribute("id")).toBe(SEE_RESULTS_LINK_ID);
   });
 
+  it("finishes with no React key warning", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const held = await mountRerender(props());
+      await held.rerender(props({ status: "complete", pickNo: null, onClock: null, deadlineAt: null }));
+      expect(text()).toContain("That is the draft");
+      expect(logged.mock.calls.filter((call) => /key/i.test(String(call[0])))).toEqual([]);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   const timer = () => everything().find((el) => el.getAttribute("role") === "timer");
   const bar = () => tags("div").find((el) => String(el.style.transform ?? "").startsWith("scaleX"))!;
   const fill = () => Number(String(bar().style.transform).slice(7, -1)) * 100;

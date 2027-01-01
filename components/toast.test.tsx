@@ -164,6 +164,13 @@ describe("toast stack", () => {
     expect(heading().getAttribute("tabindex")).toBe("-1");
   });
 
+  it("sits over the draft tray by the lift the tray sets, else by its height", async () => {
+    await start();
+    await show("a");
+    const style = stack()!.style as unknown as Record<string, string>;
+    expect(style.bottom).toContain("var(--md-toast-lift, var(--md-tray-h, 0px))");
+  });
+
   it("moves in only with motion allowed", async () => {
     await start();
     await show("a");

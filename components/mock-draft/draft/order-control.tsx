@@ -112,6 +112,9 @@ export function OrderControl(props: OrderControlProps) {
     {},
   );
   const setup = mode === "setup";
+  /** In the tray the parts join the caller's wrapping line, and the panel has a line of its own. */
+  const tray = mode === "tray";
+  const ownLine = tray ? "order-last basis-full min-w-0" : "";
   const shown = setup || panelOpen;
 
   const closePanel = () => {
@@ -152,6 +155,10 @@ export function OrderControl(props: OrderControlProps) {
     setBoard(null);
     row?.focus();
   };
+
+  const name = orderName(choice, sourceName, boardName, otherFormatName(choice, props.formats, props.roomFormat));
+  // Short to the eye in the tray. The rest of the name is hidden text.
+  const shortName = tray && choice.id === "values" ? sourceName : name;
 
   const error = props.error ?? (failed ? NOT_SAVED : null);
 
@@ -197,12 +204,12 @@ export function OrderControl(props: OrderControlProps) {
   ];
 
   return (
-    <div className="space-y-2">
+    <div className={tray ? "contents" : "space-y-2"}>
       {!setup && (
         <button
           ref={buttonRef}
           type="button"
-          className="ss-btn ss-btn-outline ss-btn-sm"
+          className={`ss-btn ss-btn-outline ss-btn-sm ${tray ? "max-w-[188px] !px-3" : ""}`}
           aria-expanded={panelOpen}
           aria-controls={panelId}
           onClick={() => {
@@ -210,12 +217,10 @@ export function OrderControl(props: OrderControlProps) {
             setPanelOpen(!panelOpen);
           }}
         >
-          {`Order: ${orderName(
-            choice,
-            sourceName,
-            boardName,
-            otherFormatName(choice, props.formats, props.roomFormat),
-          )}`}
+          <span className={tray ? "relative truncate" : undefined}>
+            {`Order: ${shortName}`}
+            {shortName !== name && <span className="sr-only">{name.slice(shortName.length)}</span>}
+          </span>
         </button>
       )}
       {/* Stays in the page while closed, so aria-controls always points at it. */}
@@ -224,7 +229,8 @@ export function OrderControl(props: OrderControlProps) {
         hidden={!shown}
         role="group"
         aria-label="Order my list by"
-        className="border border-line p-4"
+        data-tray-panel={tray ? "" : undefined}
+        className={`border border-line p-4 ${ownLine}`}
         onKeyDown={(event) => {
           if (event.key !== "Escape" || setup) return;
           event.preventDefault();
@@ -388,7 +394,7 @@ export function OrderControl(props: OrderControlProps) {
       </div>
       {/* Outside the panel, so it shows while the panel is closed. */}
       {error && (
-        <p className="border-l-4 border-flare-ink pl-3 text-sm">{error}</p>
+        <p className={`border-l-4 border-flare-ink pl-3 text-sm ${ownLine}`}>{error}</p>
       )}
     </div>
   );

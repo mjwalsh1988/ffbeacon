@@ -3,6 +3,7 @@ import { FakeEvent, fakeDocument } from "@/app/tools/trade-calculator/characteri
 import { active, click, mount, unmount } from "@/app/tools/trade-calculator/characterization-harness";
 import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { isPageCovered } from "@/lib/dialog-layer";
 import { adpPlacesOf } from "@/lib/mock-draft/pick-moment";
 import { judgePicks } from "@/lib/mock-draft/pick-value";
 import type { PoolEntry, RoomPick, Seat } from "@/lib/mock-draft/types";
@@ -114,10 +115,40 @@ describe("PickMoment", () => {
     await unmount();
     await mount(<Room />);
     await show({ picks: [...BEFORE, pickOf(1, 1)] });
+    const escape = new FakeEvent("keydown", { key: "Escape" });
     await act(async () => {
-      fakeDocument.dispatchEvent(new FakeEvent("keydown", { key: "Escape" }));
+      fakeDocument.dispatchEvent(escape);
     });
     expect(hasButton("Close Robbery")).toBe(false);
+    // Used up, so the phone tray under the panel stays open.
+    expect(escape.defaultPrevented).toBe(true);
+  });
+
+  it("closes the strip on Escape before anything under it, and not the stamp", async () => {
+    await mount(<Room />);
+    await show({ picks: [...BEFORE, pickOf(62, 1)] });
+    expect(moment()).toBe("strip");
+    expect(isPageCovered()).toBe(true);
+    const escape = new FakeEvent("keydown", { key: "Escape" });
+    await act(async () => void fakeDocument.dispatchEvent(escape));
+    expect(moment()).toBeUndefined();
+    expect(isPageCovered()).toBe(false);
+    expect(escape.defaultPrevented).toBe(true);
+    await unmount();
+    await mount(<Room />);
+    await show({ picks: [...BEFORE, pickOf(62, 1)], myTurn: true });
+    expect(moment()).toBe("stamp");
+    expect(isPageCovered()).toBe(false);
+  });
+
+  it("keeps off the header of a tray beside the board, and of one that reaches the band", async () => {
+    const strip = () => everything().find((el) => el.getAttribute("data-pick-moment"))!;
+    await mount(<Room besideTray="500px" />);
+    await show({ picks: [...BEFORE, pickOf(62, 1)] });
+    expect((strip().style as Record<string, unknown>).maxWidth).toBe("calc(100% - 500px - 24px)");
+    await show({ besideTray: null, atFoot: true });
+    expect(strip().getAttribute("class")).toContain("fixed inset-x-0 bottom-[var(--tab-bar-h,0px)]");
+    expect(strip().getAttribute("class")).not.toContain("top-full");
   });
 
   it("gives focus back when Escape is pressed on its button, and leaves it alone elsewhere", async () => {

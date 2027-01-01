@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { OVER_PAGE } from "@/lib/dialog-layer";
 import { shortPickNumber } from "../board/board-helpers";
 import {
   choseIt,
@@ -25,6 +26,7 @@ import { EntryPhoto, EntryTag } from "../player-parts";
  * It hangs from the clock band and lies over the page, so nothing moves for it. It starts
  * from picks already in the room and nothing waits for it. It never lies over the page while
  * the reader is on the clock: there a pick of their own gets its stamp, inside the band. It
+ * never covers the draft tray's header: see `besideTray` and `atFoot`. It
  * never takes focus and is not a live region: the room's line for a pick has the facts of
  * the reader's own steal, and the word "Steal" for another person's.
  */
@@ -57,6 +59,10 @@ export interface PickMomentProps {
   adp: ReadonlyMap<string, number> | null;
   /** The reader's "Show pick celebrations" switch. */
   enabled: boolean;
+  /** The width of a tray beside the board, as CSS. The strip then ends before it. */
+  besideTray?: string | null;
+  /** A tray reaches up to the band, so the strip lies over its last rows, as a toast does. */
+  atFoot?: boolean;
   /** Where focus goes when it was in the panel and came from nowhere that is left. */
   onFocusLost: () => void;
 }
@@ -64,7 +70,7 @@ export interface PickMomentProps {
 const newestSeq = (picks: readonly RoomPick[]) => picks.reduce((most, pick) => Math.max(most, pick.seq), 0);
 
 export function PickMoment(props: PickMomentProps) {
-  const { picks, seats, teams, mySeat, isOwner, myTurn, byId, judged, adp, enabled, onFocusLost } = props;
+  const { picks, seats, teams, mySeat, isOwner, myTurn, byId, judged, adp, enabled, besideTray = null, atFoot = false, onFocusLost } = props;
   /** `onTurn`: the reader was on the clock again as the pick landed. */
   const [moment, setMoment] = useState<(Moment & { onTurn: boolean }) | null>(null);
   /** What was drawn last, which stays in the page until it has been closed. */
@@ -117,17 +123,21 @@ export function PickMoment(props: PickMomentProps) {
   }, [gone, overTurn]);
 
   const panelOpen = moment?.panel === true;
+  /** The strip or the panel. The stamp is inside the band and covers nothing. */
+  const overPage = moment !== null && !moment.onTurn;
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!overPage) return;
     const onKeyDown = (event: KeyboardEvent) => {
       // An open dialog takes Escape first.
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (document.body.querySelector('[aria-modal="true"]')) return;
+      // Used up here, so the phone tray under it stays open.
+      event.preventDefault();
       closeNow.current();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [panelOpen]);
+  }, [overPage]);
 
   if (!moment) return null;
   if (gone || overTurn) return drawn.current;
@@ -138,8 +148,10 @@ export function PickMoment(props: PickMomentProps) {
   const at = shortPickNumber(pick.pickNo, teams);
   // From lg the view links are under the band, and the queue is in the right column: it starts
   // below the links (24 px of space, then their height) and keeps to the left.
-  const place =
-    "absolute right-0 top-full z-20 w-full sm:w-[560px] lg:left-0 lg:right-auto lg:top-[calc(100%+var(--md-links-h,0px)+32px)]";
+  const place = atFoot
+    ? "fixed inset-x-0 bottom-[var(--tab-bar-h,0px)] z-20 w-full sm:right-auto sm:w-[560px]"
+    : "absolute right-0 top-full z-20 w-full sm:w-[560px] lg:left-0 lg:right-auto lg:top-[calc(100%+var(--md-links-h,0px)+32px)]";
+  const style = besideTray && !atFoot ? { maxWidth: `calc(100% - ${besideTray} - 24px)` } : undefined;
   const stamp = "md-stamp-in ss-stamp ss-stamp-r ss-stamp-sm shrink-0 border-lamp bg-lamp text-on-lamp";
 
   if (moment.onTurn) {
@@ -162,6 +174,8 @@ export function PickMoment(props: PickMomentProps) {
         key={seq}
         aria-hidden="true"
         data-pick-moment="strip"
+        {...OVER_PAGE}
+        style={style}
         // It takes the press, which would land on a button nobody can see under it.
         onClick={() => closeNow.current()}
         className={`md-pick-in flex items-center gap-3 border-b-4 border-lamp bg-ground px-4 py-3 ${place}`}
@@ -198,6 +212,8 @@ export function PickMoment(props: PickMomentProps) {
       role="group"
       aria-label={title}
       data-pick-moment="panel"
+      {...OVER_PAGE}
+      style={style}
       className={`md-pick-in overflow-hidden border-b-4 border-violet bg-lamp p-4 text-on-lamp sm:p-5 ${place}`}
       onPointerEnter={() => clearTimeout(timer.current)}
       onPointerLeave={() => closeIn(LEAVE_MS)}

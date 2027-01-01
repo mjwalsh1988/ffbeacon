@@ -10,9 +10,9 @@ import { DEFAULT_ANNOUNCE_SETTINGS } from "@/lib/mock-draft/announce-settings";
 import { rankedPool } from "@/lib/mock-draft/gone-before";
 import { adpPlacesOf } from "@/lib/mock-draft/pick-moment";
 import type { RoomState } from "@/lib/mock-draft/room-store";
+import type { TrayLayout } from "@/lib/mock-draft/tray-layout";
 import type { CpuWeights, FormatChoice } from "@/lib/mock-draft/types";
 import { useArrivalFocus } from "../arrival-focus";
-import type { ChatTab } from "../chat/chat-tabs";
 import { InviteNotice } from "../invite-notice";
 import { RoomAnnouncerProvider, useRoomAnnouncer } from "../room-announcer";
 import { CELEBRATE_KEY, useStoredSwitch } from "../visuals/use-stored-switch";
@@ -24,6 +24,7 @@ import { useOwnView } from "./use-own-view";
 import { useRoomChannel } from "./use-room-channel";
 import { useRoomChat } from "./use-room-chat";
 import { useRoomVoice } from "./use-room-voice";
+import { useTrayLayout } from "./use-tray-layout";
 import { parseRoomViewParam } from "./view-links";
 
 /**
@@ -36,6 +37,8 @@ import { parseRoomViewParam } from "./view-links";
 
 /** What the server page knows that the room's own answer does not hold. */
 export interface RoomPageData {
+  /** The reader's own account id, which tells one signed-in member from the next in a tab. */
+  memberId: string;
   formats: readonly FormatChoice[];
   cpuProfile: CpuWeights;
   /** The display name of the source behind the values and ranks. */
@@ -44,6 +47,8 @@ export interface RoomPageData {
   memberName: string;
   needsName: boolean;
   rookieClassYear: number;
+  /** Where the member keeps the draft tray. */
+  trayLayout: TrayLayout;
 }
 
 export interface RoomPageFacts extends RoomPageData {
@@ -55,7 +60,7 @@ export function RoomClient({ code, ...data }: RoomPageData & { code: string }) {
   return (
     <RoomAnnouncerProvider>
       <ToastProvider>
-        <Room key={code} code={code} {...data} />
+        <Room key={`${code} ${data.memberId}`} code={code} {...data} />
       </ToastProvider>
     </RoomAnnouncerProvider>
   );
@@ -83,14 +88,10 @@ function Room({ code, ...data }: RoomPageData & { code: string }) {
   const { phase, state } = view;
   const status = state?.room.status;
   const inDraft = status === "live" || status === "paused" || status === "complete";
-  const [tab, setTab] = useState<ChatTab>("chat");
-  // The Log tab shows no messages, so they still have to be read out there.
   const chatOpen =
-    inDraft &&
-    parseRoomViewParam(params.get("view")) === "chat" &&
-    tab === "chat" &&
-    state?.room.settings.chat === true;
+    inDraft && parseRoomViewParam(params.get("view")) === "chat" && state?.room.settings.chat === true;
   const own = useOwnView({ api, session, view: view.view, active: status === "live" || status === "paused" });
+  const trayLayout = useTrayLayout(data.trayLayout, data.memberId);
   const settings = own.view?.announce ?? DEFAULT_ANNOUNCE_SETTINGS;
   const myKey = view.view?.memberKey ?? null;
   const [celebrate] = useStoredSwitch(CELEBRATE_KEY);
@@ -207,9 +208,8 @@ function Room({ code, ...data }: RoomPageData & { code: string }) {
           own={own}
           chat={chat}
           connection={connection}
-          tab={tab}
-          onTabChange={setTab}
           facts={facts}
+          trayLayout={trayLayout}
         />
       ) : (
         <LobbyRoom

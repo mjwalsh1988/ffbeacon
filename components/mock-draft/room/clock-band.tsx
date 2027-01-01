@@ -187,7 +187,7 @@ export function ClockBand(props: ClockBandProps) {
       <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3">
         <span
           // A new key on a new pick starts the pulse again.
-          key={pickNo ?? "done"}
+          key={pickNo === null ? "pulse-none" : `pulse-${pickNo}`}
           aria-hidden="true"
           className={`mt-1.5 h-3.5 w-3.5 shrink-0 ${
             status === "paused"
@@ -196,7 +196,7 @@ export function ClockBand(props: ClockBandProps) {
           }`}
         />
         <p
-          key={complete ? "done" : "going"}
+          key={complete ? "words-done" : "words-going"}
           ref={holdMessage}
           className={`ss-display min-w-0 break-words text-2xl text-ink max-sm:!leading-[0.96] sm:text-4xl ${complete ? "" : "max-sm:min-h-[46px]"}`}
         >

@@ -20,6 +20,7 @@ import {
   type RoomState,
 } from "@/lib/mock-draft/room-store";
 import { teamAges, teamWindow } from "@/lib/mock-draft/team-window";
+import { sideTrayWidth } from "@/lib/mock-draft/tray-layout";
 import { roomSummaryText } from "@/lib/mock-draft/room-summary-text";
 import { buildTeamRoster } from "@/lib/mock-draft/roster";
 import type { RoomChange } from "@/lib/mock-draft/server/results";
@@ -30,7 +31,7 @@ import { BoardView, type BoardLayout, type BoardViewHandle } from "../board/boar
 import { DraftTray, type TrayStop } from "../board/draft-tray";
 import { CardHostProvider } from "../card-host";
 import { ChatPanel } from "../chat/chat-panel";
-import { ChatTabs, type ChatTab } from "../chat/chat-tabs";
+import { ChatAndLog } from "../chat/chat-and-log";
 import { LogPanel } from "../chat/log-panel";
 import { AVAILABLE_PLAYERS_ID, DraftView } from "../draft/draft-view";
 import type { OrderControlProps } from "../draft/order-control";
@@ -49,7 +50,6 @@ import { TeamsView } from "../teams/teams-view";
 import { useLatestCallback } from "../use-latest-callback";
 import { useSame } from "../use-same";
 import { LineupCells } from "../visuals/lineup-row";
-import { DOCKED_TRAY, useMedia } from "../visuals/use-media";
 import { CELEBRATE_KEY, useStoredSwitch } from "../visuals/use-stored-switch";
 import { AutopickNotice } from "./autopick-notice";
 import { BoardSlot } from "./board-slot";
@@ -74,6 +74,7 @@ import { useOwnerActions, type RoomBusy } from "./use-owner-actions";
 import { selectionOf, type OwnView } from "./use-own-view";
 import type { RoomChat } from "./use-room-chat";
 import type { RoomVoice } from "./use-room-voice";
+import { useTrayState, type TrayLayoutChoice } from "./use-tray-layout";
 import { useUnreadChat } from "./use-unread-chat";
 import { ViewLinks, parseRoomViewParam, roomViewHref, type RoomView } from "./view-links";
 
@@ -112,9 +113,9 @@ export interface RoomShellProps {
   chat: RoomChat;
   /** What to say about live updates. Null while a trouble is too new to tell. */
   connection: RoomConnection | null;
-  tab: ChatTab;
-  onTabChange: (tab: ChatTab) => void;
   facts: RoomPageFacts;
+  /** Where the reader keeps the draft tray, and how to change it. */
+  trayLayout: TrayLayoutChoice;
 }
 
 export function RoomShell({
@@ -126,9 +127,8 @@ export function RoomShell({
   own,
   chat,
   connection,
-  tab,
-  onTabChange,
   facts,
+  trayLayout,
 }: RoomShellProps) {
   const announcer = useRoomAnnouncer();
   const pathname = usePathname();
@@ -178,7 +178,9 @@ export function RoomShell({
     [entries, picks, settings.teams, me.seat],
   );
   const [celebrate] = useStoredSwitch(CELEBRATE_KEY);
-  const docked = useMedia(DOCKED_TRAY);
+  const trayState = useTrayState(trayLayout.layout);
+  /** Kept here, so it lasts through a change of view. It starts closed on every visit. */
+  const [phoneTrayOpen, setPhoneTrayOpen] = useState(false);
   // The server's word: a changed pick has the newest seq and is still not the last.
   const last = picks.find((pick) => pick.pickNo === room.lastPickNo) ?? null;
 
@@ -523,6 +525,12 @@ export function RoomShell({
   const likelyGoneNames = () =>
     [...read.marks].flatMap(([id, level]) => (level === "likely" ? [byId.get(id)] : [])).flatMap((entry) => (entry?.kind === "player" ? [entry.name] : []));
 
+  const trayDrawn = inTray && running && view.pool !== null;
+  /** An open phone tray, and a fully open one at the bottom, reach up to the clock band. */
+  const trayAtBand =
+    trayDrawn &&
+    (trayState.place === "phone" ? phoneTrayOpen : trayState.place === "bottom" && view.view?.trayStop === "tall");
+
   const openedView = (): ReactNode => {
     if (shown === "board") {
       return (
@@ -544,19 +552,29 @@ export function RoomShell({
           headingRef={headingRef}
           handleRef={board}
           onGoToTray={() => {
-            // Beside the board it is always open, and the saved choice is for the other one.
-            if (!docked && (view.view?.trayStop ?? "collapsed") === "collapsed") void own.changeTray("half");
-            trayHeading.current?.focus();
+            // Beside the board it is always open, and the saved height is for the bottom of the screen.
+            if (trayState.place === "phone") setPhoneTrayOpen(true);
+            else if (trayState.place === "bottom" && (view.view?.trayStop ?? "collapsed") === "collapsed") void own.changeTray("half");
+            // The page is scrolled here, as a browser only brings the heading to the nearest edge.
+            trayHeading.current?.focus({ preventScroll: true });
+            board.current?.showTray();
           }}
+          trayState={trayState}
           tray={
             running && view.pool ? (
               <DraftTray
                 {...list}
                 onQueueChange={changeQueue}
                 onClockName={onClockName}
+                onClockIsMe={myTurn}
                 order={orderProps}
                 stop={view.view?.trayStop ?? null}
                 onStopChange={changeTray}
+                state={trayState}
+                onLayoutChange={trayLayout.change}
+                saveProblem={trayLayout.problem}
+                phoneOpen={phoneTrayOpen}
+                onPhoneOpenChange={setPhoneTrayOpen}
                 onBackToBoard={backToBoard}
                 headingRef={trayHeading}
                 banner={actingBanner}
@@ -580,12 +598,10 @@ export function RoomShell({
     }
     if (shown === "chat") {
       return (
-        <ChatTabs
+        <ChatAndLog
           chatEnabled={chatOn}
-          tab={tab}
-          onTabChange={onTabChange}
-          chat={<ChatPanel {...chat.panel} compact={false} />}
-          log={<LogPanel seats={seats} picks={picks} entries={entries} order={settings.draftOrder} marks={adp === null ? undefined : marks} />}
+          chat={<ChatPanel {...chat.panel} compact={false} fill />}
+          log={<LogPanel seats={seats} picks={picks} entries={entries} order={settings.draftOrder} marks={adp === null ? undefined : marks} mySeat={me.seat} />}
           headingRef={chatHeading}
         />
       );
@@ -749,6 +765,8 @@ export function RoomShell({
               judged={judged}
               adp={adp}
               enabled={celebrate}
+              besideTray={trayDrawn ? sideTrayWidth(trayState) : null}
+              atFoot={trayAtBand}
               onFocusLost={focusView}
             />
           }

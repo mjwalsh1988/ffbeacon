@@ -1,8 +1,9 @@
-import { fakeDocument } from "@/app/tools/trade-calculator/characterization-dom";
+import { fakeDocument, fakeWindow, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
 import { active, click, fire, mount, spoken, unmount } from "@/app/tools/trade-calculator/characterization-harness";
 import { readFileSync } from "node:fs";
 import { act, createRef, useState } from "react";
 import { seatForRoomPick } from "@/lib/mock-draft/order";
+import { sideTrayWidth, trayState } from "@/lib/mock-draft/tray-layout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CardHostProvider } from "../card-host";
 import { button, everything, hasButton, player, tags, text } from "../draft/draft-fixtures";
@@ -424,5 +425,66 @@ describe("the columns", () => {
     expect((table.style as unknown as Record<string, string>).width).toBe("472px");
     const swept = tags("th").filter((th) => th.all().some((el) => (el.getAttribute("class") ?? "").includes("md-sweep")));
     expect(swept.map((th) => spoken(th))).toEqual(["Team 3Computer mode: Rebuilder"]);
+  });
+});
+
+describe("room for the tray", () => {
+  const grid = async (width: number, dock: "side" | "bottom", wide = false) => {
+    await mount(
+      <BoardView {...boardProps()} tray={<p data-tray="">Tray</p>} trayState={trayState({ dock, wide }, { width, height: 900 })} />,
+    );
+    const box = tags("p").find((el) => el.hasAttribute("data-tray"))!.parentNode as FakeElement;
+    const found = box.getAttribute("class") ?? "";
+    await unmount();
+    return found;
+  };
+
+  it("stands beside the board, and under it at the bottom and on a phone", async () => {
+    expect(await grid(1440, "side")).toContain("500px");
+    expect(await grid(1100, "side")).toContain("400px");
+    // The board keeps 472 px and the 24 px gap.
+    expect(await grid(1440, "side", true)).toContain("min(760px,calc(100%_-_496px))");
+    expect(await grid(1440, "bottom")).not.toContain("grid");
+    expect(await grid(390, "side")).not.toContain("grid");
+  });
+
+  it("is as wide as the strip after a pick believes", async () => {
+    for (const [width, wide] of [[1440, false], [1100, false], [1440, true]] as const) {
+      const words = sideTrayWidth(trayState({ dock: "side", wide }, { width, height: 900 }))!;
+      expect(await grid(width, "side", wide)).toContain(words.replace(/, /g, ",").replace(/ /g, "_"));
+    }
+    expect(sideTrayWidth(trayState({ dock: "bottom", wide: true }, { width: 1440, height: 900 }))).toBeNull();
+  });
+
+  it.each([
+    [1440, false, "smooth", "scroll-mt-2"],
+    [1440, true, "auto", "scroll-mt-2"],
+    [390, false, "smooth", "-scroll-mt-8"],
+  ])("scrolls to the tray at %i px, and only down to it (reduced motion %s)", async (width, still, behavior, margin) => {
+    const win = fakeWindow as unknown as Record<string, unknown>;
+    const before = win.matchMedia;
+    win.matchMedia = () => ({ matches: still, addEventListener: () => {}, removeEventListener: () => {} });
+    const root = document.documentElement.style as unknown as Record<string, unknown>;
+    root.getPropertyValue = (name: string) => ({ "--md-band-h": "100px", "--md-links-h": "48px" })[name] ?? "";
+    try {
+      const handleRef = createRef<BoardViewHandle>();
+      await mount(
+        <BoardView {...boardProps()} handleRef={handleRef} tray={<p data-tray="">Tray</p>} trayState={trayState({ dock: "side", wide: false }, { width, height: 900 })} />,
+      );
+      const box = tags("p").find((el) => el.hasAttribute("data-tray"))!.parentNode as FakeElement;
+      expect(box.getAttribute("class")!.split(" ")).toContain(margin);
+      const scrollIntoView = vi.fn();
+      let top = 858;
+      Object.assign(box, { scrollIntoView, getBoundingClientRect: () => ({ top }) });
+      handleRef.current!.showTray();
+      expect(scrollIntoView.mock.calls).toEqual([[{ block: "start", behavior }]]);
+      // Further down the page the tray is stuck in view already.
+      top = -400;
+      handleRef.current!.showTray();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      win.matchMedia = before;
+      delete root.getPropertyValue;
+    }
   });
 });

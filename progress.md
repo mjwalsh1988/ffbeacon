@@ -23593,3 +23593,66 @@ GATE | completed | The one full gate: typecheck, lint, npm test --silent, build 
      | the built player list at draft start; worker ROOMS_AT_ONCE 5 to about
      | 15 after measuring on Vercel; fewer room row rewrites per pick; the
      | clock skew fix at advance.ts; the hand-over open rooms race.
+     | PUSHED 2027-01-02: main at 71e7f674 (0a253eff mock draft, 98fa7be6
+     | Playoff Brackets, 71e7f674 load script and records). Vercel build
+     | Ready in 3m 41s on the Standard machine (8 GB), no memory kill. Live
+     | check signed in: mock draft landing, setup form, admin (switch ON, 13
+     | blocked words), tools list, On The Clock, bracket view and overview
+     | strip, home: all load, no console errors. Not checked live: signed
+     | out view, phone width, a real room (left empty for the owner). Build
+     | log note: a /plus reader read failed Dynamic server usage message
+     | (build passed; look at it next session). MOCK DRAFT BUILD DONE.
+MD-T131 | completed | Beat rate cell shows N/A with a spoken and tooltip description (owner request 2027-01-02)
+     | build: running (Sonnet). review: pending (Opus). fixes: pending.
+MD-T132 | completed | Board tab available players tray: roomier rows, buttons on one line, wider toggle, bottom dock, phone expandable tray; choice saved per account
+     | APPLIED LIVE with the owner present: migration 0486 (additive: two
+     | columns on user_preferences, mock_draft_tray_dock side or bottom,
+     | mock_draft_tray_wide; 123 rows defaulted; policies unchanged). Types
+     | not regenerated yet (the build agent does it). design spec: running
+     | (Opus, design-spec-4.md). build, review, fixes: pending.
+MD-T133 | completed | Chat tab: chat and log side by side on desktop with a chat feel, clean on phones
+     | design spec: running (same spec). build, review, fixes: pending.
+     | OWNER RULINGS 2027-01-02: tray choice per account; wider is a two
+     | state button; bottom dock on desktop and tablet; chat own messages
+     | right, others left, about 60 to 40; one commit per task, one gate,
+     | one push at the end (approved); test rooms closed by the tester and
+     | listed in the final reply for deletion in the morning. Next free
+     | migration 0487.
+     | MD-T131: build, review, fixes done; committed locally (not pushed).
+     | MD-T133: build done (Sonnet), review 1 high 3 medium (Opus), all 10
+     | findings fixed (Sonnet); not committed (shares room-client.tsx and
+     | room-shell.tsx with the tray). Reports MD-T133-build/review/fix.md.
+     | MD-T132: design-spec-4.md done; build done (Opus), typecheck clean,
+     | 2,694 tests pass, engine untouched. The builder found 0486 lacked
+     | the column grant, so saves were refused. APPLIED LIVE by the lead
+     | with the owner asleep (additive, inside the approved per account
+     | change; owner to be told): migration 0487 grants insert and update
+     | on the two tray columns to authenticated. Next free 0488.
+     | review: running (Opus). Then fixes, one browser check of all three
+     | tasks, the full gate, commits, push.
+     | MD-T132 review (Opus): 1 high, 4 medium, 6 low; security and saving
+     | sound (rolled-back proof). fix 1 (Opus): all 11 fixed, measured in
+     | Chrome. fix 2 (Opus, lead sent it back: side tray showed 2 players):
+     | side tray 5 rows at 1366x768, 4 at 1280x720; wide 5 and 4; bottom
+     | tall 5 and 5; phone 3 at 390x750; list does not move at turn start;
+     | side tray 500 px, rows 78 px; filters behind one Filters button.
+     | typecheck, eslint, 2,651 tests exit 0. TEST ROOMS to delete with the
+     | owner: ewiu2jkeea, haf1kq010a (both closed). Closing leaves status
+     | paused by design (closed is closed_at). NOW: second review of the
+     | tray after fix 2 (Opus) and a browser check of all three tasks
+     | (Sonnet) together; then fixes, the gate, commits, push.
+     | MD-T132 second review (Opus): 0 high, 1 medium must fix. Browser
+     | check of all three tasks (Sonnet, MD-T134-browser.md): 2 medium,
+     | lows. Last fix round (Opus, MD-T134-fix.md): all fixed except two
+     | lows left by design; Go to the draft tray now lands 5 rows at
+     | 1366x768, 4 at 1280x720; 0 console errors at the finish; typecheck,
+     | eslint, 2,778 tests exit 0. TEST ROOMS to delete with the owner:
+     | ewiu2jkeea, haf1kq010a (closed), qua7go97fg, dkbipsuse5 (finished).
+     | FOLLOW-UPS for the owner: tray in view without scrolling (larger
+     | redesign); room name breaks inside words at 784 px (room-header.tsx
+     | line 72, first release). GATE: running (lead).
+     | GATE PASSED 2027-01-03: typecheck clean; lint 0 errors 0 warnings;
+     | npm test --silent 1,657 files, 22,255 passed, 8 skipped, 1 todo;
+     | build exit 0. Commits: beat rate N/A, chat view, board tray (with
+     | migrations 0486 and 0487 and the shared room files). Pushed to main
+     | by owner approval.

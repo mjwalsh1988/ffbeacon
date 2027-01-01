@@ -3,7 +3,8 @@
  *
  * Owns which open dialog is on top, so one Escape closes one dialog, and the one
  * lock that keeps the page behind from scrolling. Used by SlideUpDialog,
- * ConfirmDialog and BottomSheet. Browser only.
+ * ConfirmDialog and BottomSheet. Also owns the mark of a part that lies over the
+ * page and is no dialog, which takes Escape before what it covers. Browser only.
  */
 
 /**
@@ -18,6 +19,14 @@ export function isTopDialog(shell: Node | null): boolean {
   }
   const open = document.querySelectorAll('[aria-modal="true"]');
   return open.length === 0 || open[open.length - 1] === shell;
+}
+
+/** Spread on a part that lies over the page for a moment and closes itself on Escape. */
+export const OVER_PAGE = { "data-over-page": "" } as const;
+
+/** Whether such a part is showing. What it covers then leaves Escape to it. */
+export function isPageCovered(): boolean {
+  return document.body.querySelector("[data-over-page]") !== null;
 }
 
 let locks = 0;

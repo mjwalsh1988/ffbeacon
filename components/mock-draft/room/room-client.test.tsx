@@ -1,7 +1,7 @@
-import { button, buttonNames, everything, heard, mount, pushState, replaceState, tags, text } from "./room-test-dom";
-import { fakeDocument, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
+import { button, buttonNames, buttons, everything, heard, mount, pushState, replaceState, tags, text } from "./room-test-dom";
+import { fakeDocument, fakeWindow, type FakeElement } from "@/app/tools/trade-calculator/characterization-dom";
 import { description, accessibleName, click, fire, tick, type, unmount } from "@/app/tools/trade-calculator/characterization-harness";
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbLabelProvider } from "@/components/app-shell/breadcrumb-label";
 import { MobileNavProvider } from "@/components/app-shell/sidebar-state";
@@ -24,7 +24,7 @@ import {
 import { getKind } from "@/lib/mock-draft/kinds";
 import type { RoomEvent } from "@/lib/mock-draft/types";
 import { SEE_RESULTS_LINK_ID } from "./clock-band";
-import { RoomClient } from "./room-client";
+import { RoomClient, type RoomPageData } from "./room-client";
 
 /** Goes up each time a player's picture is drawn, which every row of the list has. */
 const draws = vi.hoisted(() => ({ count: 0 }));
@@ -81,7 +81,8 @@ vi.mock("next/navigation", async () => {
   };
 });
 const ranks = vi.hoisted(() => vi.fn());
-vi.mock("@/app/mock-draft/actions", () => ({ formatRanksAction: ranks }));
+const saveLayout = vi.hoisted(() => vi.fn());
+vi.mock("@/app/mock-draft/actions", () => ({ formatRanksAction: ranks, saveTrayLayoutAction: saveLayout }));
 
 const live = vi.hoisted(() => ({ handlers: null as unknown, closed: 0 }));
 vi.mock("@/lib/mock-draft/room-channel", () => ({
@@ -154,7 +155,19 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function open(over: { needsName?: boolean } = {}) {
+const PAGE: RoomPageData & { code: string } = {
+  code: CODE,
+  formats: [FORMAT],
+  cpuProfile: getKind("dynasty-startup")!.cpuProfile,
+  sourceName: "FF Beacon",
+  memberId: "u1",
+  memberName: "Jo",
+  needsName: false,
+  rookieClassYear: 2027,
+  trayLayout: { dock: "side", wide: false },
+};
+
+async function open(over: Partial<RoomPageData> = {}) {
   await mount(
     createElement(
       MobileNavProvider,
@@ -163,16 +176,7 @@ async function open(over: { needsName?: boolean } = {}) {
       createElement(
         BreadcrumbLabelProvider,
         null,
-        createElement(RoomClient, {
-          code: CODE,
-          formats: [FORMAT],
-          cpuProfile: getKind("dynasty-startup")!.cpuProfile,
-          sourceName: "FF Beacon",
-          memberName: "Jo",
-          needsName: false,
-          rookieClassYear: 2027,
-          ...over,
-        }),
+        createElement(RoomClient, { ...PAGE, ...over }),
       ),
     ),
   );
@@ -685,6 +689,82 @@ describe("how much an event draws", () => {
   });
 });
 
+describe("the draft tray", () => {
+  const toggle = () => buttons().find((el) => /draft tray$/.test(accessibleName(el)) && el.hasAttribute("aria-expanded"));
+  const title = () => tags("h3").find((el) => el.textContent === "Draft from here")!;
+  const wideScreen = () =>
+    Object.assign(fakeWindow, {
+      matchMedia: (query: string) => ({
+        matches: !query.includes("reduced-motion") && !query.includes("max-height"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    });
+  afterEach(() => {
+    delete (fakeWindow as unknown as Record<string, unknown>).matchMedia;
+  });
+  beforeEach(() => {
+    address.search = "view=board";
+    saveLayout.mockReset().mockResolvedValue({ ok: true });
+  });
+
+  it("opens on a phone from the board's button, lands on its title, and saves nothing", async () => {
+    await open();
+    expect(toggle()!.getAttribute("aria-expanded")).toBe("false");
+    await press("Go to the draft tray");
+    expect(toggle()!.getAttribute("aria-expanded")).toBe("true");
+    expect(active() === title()).toBe(true);
+    await press("Close draft tray");
+    expect(posts("/view")).toEqual([]);
+    expect(saveLayout).not.toHaveBeenCalled();
+  });
+
+  it("opens a closed tray at the bottom of a large screen too", async () => {
+    wideScreen();
+    await open({ trayLayout: { dock: "bottom", wide: false } });
+    expect(toggle()!.getAttribute("aria-expanded")).toBe("false");
+    await press("Go to the draft tray");
+    expect(toggle()!.getAttribute("aria-expanded")).toBe("true");
+    expect(active() === title()).toBe(true);
+    expect(posts("/view")).toEqual([{ trayStop: "half" }]);
+  });
+
+  it("starts the room again for another account, and not for a redraw of the same one", async () => {
+    let become: (memberId: string) => void = () => {};
+    function Page() {
+      const [memberId, setMemberId] = useState("u1");
+      become = setMemberId;
+      return createElement(
+        MobileNavProvider,
+        null,
+        createElement(BreadcrumbLabelProvider, null, createElement(RoomClient, { ...PAGE, memberId })),
+      );
+    }
+    await mount(createElement(Page));
+    await tick(20);
+    const reads = posts("").length;
+    expect(reads).toBeGreaterThan(0);
+    const closed = live.closed;
+    await act(async () => become("u1"));
+    await tick(20);
+    expect(posts("")).toHaveLength(reads);
+    expect(live.closed).toBe(closed);
+    await act(async () => become("u2"));
+    await tick(20);
+    expect(posts("").length).toBeGreaterThan(reads);
+    expect(live.closed).toBeGreaterThan(closed);
+  });
+
+  it("is drawn first where the member left it, and saves a change", async () => {
+    wideScreen();
+    await open({ trayLayout: { dock: "side", wide: true } });
+    expect(buttonNames()).toContain("Narrower draft tray");
+    await press("To bottom, move draft tray");
+    expect(saveLayout.mock.calls).toEqual([[{ dock: "bottom" }]]);
+    expect(buttonNames()).toContain("To side, move draft tray");
+  });
+});
+
 describe("the count of steals", () => {
   const made = [pickRow(1), pickRow(2)];
 
@@ -841,13 +921,42 @@ describe("a failed action is shown as well as said", () => {
 });
 
 describe("chat read aloud only when it is closed", () => {
-  it("counts the Log tab as closed and the Chat tab as open", async () => {
+  const pickLog = () => tags("h3").find((el) => el.textContent === "Pick log");
+  const chatList = () => tags("div").find((el) => el.getAttribute("role") === "log");
+
+  it("reads nothing in the Chat view, with the log on the same page, and reads it in the other three", async () => {
     address.search = "view=chat";
     serve({ view: { announce: { picks: "all", clock: true, chat: "when_closed", shortcut: true, confirmDraft: false } } });
     await open();
+    expect(chatList()).toBeDefined();
+    expect(pickLog()).toBeDefined();
     expect(await listen(() => send(chatEvent(6, "a", { text: "One" })))).not.toContain("Sam: One");
-    await click(everything().find((el) => el.getAttribute("role") === "tab" && el.textContent === "Log")!);
-    expect(count(await listen(() => send(chatEvent(7, "b", { text: "Two" }))), "Sam: Two")).toBe(1);
+    let version = 6;
+    for (const search of ["", "view=board", "view=teams"]) {
+      await goTo(search);
+      version += 1;
+      const words = `Line ${version}`;
+      const said = await listen(() => send(chatEvent(version, `m${version}`, { text: words })));
+      expect(count(said, `Sam: ${words}`)).toBe(1);
+    }
+  });
+
+  it("says a pick and a chat line once each with the chat and the log both drawn", async () => {
+    address.search = "view=chat";
+    serve({ view: { announce: { picks: "all", clock: true, chat: "all", shortcut: true, confirmDraft: false } } });
+    await open();
+    expect(pickLog()).toBeDefined();
+    const said = await listen(() => send(pickEvent(6, 1), chatEvent(7, "a", { text: "Nice one" })));
+    expect(count(said, "Sam: Nice one")).toBe(1);
+    expect(count(said, PLAYERS[0].name)).toBe(1);
+    // Neither of the two is a live region of its own.
+    expect(chatList()!.getAttribute("aria-live")).toBe("off");
+    const pickList = tags("ol").find((el) => el.getAttribute("aria-label")?.startsWith("Round 1"))!;
+    expect(pickList.textContent).toContain(PLAYERS[0].name);
+    for (let el: FakeElement | null = pickList; el; el = el.parentNode as FakeElement | null) {
+      expect(el.getAttribute?.("aria-live") ?? null).toBeNull();
+      expect(["log", "status", "alert"]).not.toContain(el.getAttribute?.("role"));
+    }
   });
 });
 

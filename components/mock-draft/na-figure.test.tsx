@@ -201,7 +201,8 @@ describe("the other places with an N/A", () => {
           actions={false}
           blockedBy={undefined}
           lineId="l"
-          docked
+          canQueue={false}
+          onToggleQueue={() => {}}
           word="Draft"
           allowed
           busy={false}

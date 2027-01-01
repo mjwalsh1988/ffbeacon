@@ -92,7 +92,7 @@ describe("the look of a button that has to wait", () => {
     }
     expect(button("Not yet B").getAttribute("aria-disabled")).toBe("true");
     // One place draws them, so the two lists cannot drift.
-    for (const path of ["components/mock-draft/draft/available-row.tsx", "components/mock-draft/board/tray-row.tsx"]) {
+    for (const path of ["components/mock-draft/draft/available-row.tsx", "components/mock-draft/board/tray-actions.tsx"]) {
       expect(source(path)).toContain("<NotYetButton");
       expect(source(path)).not.toMatch(/>\s*Not yet/);
     }
