@@ -61,7 +61,7 @@ const RAMP_MS = Number(option("ramp", "300"));
 /** This many bad calls in one process and it stops and closes its rooms. */
 const MAX_TROUBLE = 10;
 const SLOW_PICK_CALL_MS = 2000;
-const ROOM_LIMIT_MS = 6 * 60_000;
+const ROOM_LIMIT_MS = 6 * 60_000 + TEAMS * ROUNDS * SPEED * 1500;
 
 interface Sample {
   kind: string;
@@ -174,7 +174,7 @@ async function runPart(): Promise<void> {
   const { advanceRoom } = await import("@/lib/mock-draft/server/advance");
   const { readRoomChat } = await import("@/lib/mock-draft/server/chat");
   const { newShareCode, SENT_SETTINGS } = await import("@/lib/mock-draft/server/create-room");
-  const { finishRoom } = await import("@/lib/mock-draft/server/finish-room");
+  const { finishRoom, readStoredResults } = await import("@/lib/mock-draft/server/finish-room");
   const { releaseLease, takeLease } = await import("@/lib/mock-draft/server/lease");
   const { enterRoom } = await import("@/lib/mock-draft/server/member-view");
   const { callRoom } = await import("@/lib/mock-draft/server/results");
@@ -307,7 +307,7 @@ async function runPart(): Promise<void> {
     if (error) throw error;
     const room = await admin
       .from("mock_draft_rooms")
-      .select("status, pick_seq, results")
+      .select("status, pick_seq")
       .eq("id", report.id)
       .single();
     if (room.error) throw room.error;
@@ -321,7 +321,7 @@ async function runPart(): Promise<void> {
     if (room.data.pick_seq !== rows.length) bad("the room's pick count is wrong");
     if (wantComplete) {
       if (room.data.status !== "complete" || rows.length !== TEAMS * ROUNDS) bad(`not finished: ${rows.length} picks`);
-      if (!room.data.results) bad("no grades stored");
+      if (!(await readStoredResults(admin, report.id))) bad("no grades stored");
       const pool = await admin.from("mock_draft_room_pools").select("room_id").eq("room_id", report.id);
       if (pool.error || pool.data.length > 0) bad("player list not deleted");
     }

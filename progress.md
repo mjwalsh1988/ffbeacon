@@ -23561,3 +23561,35 @@ GATE | completed | The one full gate: typecheck, lint, npm test --silent, build 
      | the owner then picks Enhanced (16 GB, list 2.8 cents a build minute)
      | in Settings, Build and Deployment, Build Machine.
      | MD-T090 load test: running (Opus).
+     | COMMITS on main, not pushed: 0a253eff (mock draft build), 98fa7be6
+     | (Playoff Brackets entry in the This Week row, built, reviewed and
+     | fixed; own commit by owner request). Owner approved 2027-01-02: after
+     | the load test, run the full gate, commit what is left, and PUSH to
+     | main if all is good.
+     | TEST ROWS: with the owner present, deleted the 27 browser test rooms
+     | and their 2,325 picks (all owned by the owner account). Left: 138
+     | LOADTEST rooms (load test still running) and room 8ukwjxximv
+     | (unknown origin). Deleting those waits for the owner answer.
+     | MD-T090 load test: done (Opus). About 20 rooms at once is comfortable
+     | at instant computer speed; 40 finished with no errors but 3 to 4
+     | times slower; ceiling about 57 picks a second. No lost, doubled or
+     | out of order pick in 138 rooms; no failed call, deadlock or timeout;
+     | longest call 4.4 s of 8 s; connections 44 of 90. Slows first: many
+     | drafts starting together (20 starts in 6 s took a median 11.9 s; fix:
+     | share the built player list about 10 minutes in start-room.ts), then
+     | the every-minute worker (ROOMS_AT_ONCE 5 to about 15). Each pick
+     | rewrites the room row about 3 times (table bloat). AFTER LAUNCH
+     | items, owner to be told. Run from this PC, rate limits skipped, not
+     | on Vercel. Report: MD-T090-load-test.md
+     | TEST ROWS ALL DELETED with the owner present: 138 LOADTEST rooms,
+     | room 8ukwjxximv, all picks; every mock draft room table now 0 rows;
+     | mock draft rate limit rows deleted; vacuum full on mock_draft_rooms.
+     | NEXT (owner away, approved): full gate, commit the load script and
+     | records, push to main, check the Vercel build and the live site.
+     | FINAL GATE PASSED 2027-01-02 over both commits and the load script:
+     | typecheck clean; lint 0 errors 0 warnings; npm test --silent 1,650
+     | files, 22,068 passed, 8 skipped, 1 todo; build exit 0 at 6144 MB.
+     | Pushing to main by owner approval. AFTER LAUNCH (owner told): share
+     | the built player list at draft start; worker ROOMS_AT_ONCE 5 to about
+     | 15 after measuring on Vercel; fewer room row rewrites per pick; the
+     | clock skew fix at advance.ts; the hand-over open rooms race.
