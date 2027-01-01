@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import type { ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import OnTheClockPage from "./page";
 
@@ -9,8 +10,10 @@ const state = vi.hoisted(() => ({
   kind: "guest",
   loadRoomProps: vi.fn(),
   client: null as null | Record<string, unknown>,
+  barOn: false,
 }));
 
+vi.mock("@/lib/mock-draft/listed", () => ({ isMockDraftListed: async () => state.barOn }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/lib/sleeper", () => ({ currentNflSeason: () => "2026" }));
 vi.mock("@/lib/supabase/server", () => ({
@@ -21,7 +24,7 @@ vi.mock("@/lib/on-the-clock/settings", () => ({
   readOnTheClockSettings: async () =>
     state.readFails
       ? { ok: false }
-      : { ok: true, settings: { feature: { enabled: state.enabled }, sync: {} } },
+      : { ok: true, settings: { feature: { enabled: state.enabled }, sync: {}, grades: { enabled: true } } },
 }));
 vi.mock("./load-room-props", () => ({
   loadRoomProps: async (...args: unknown[]) => {
@@ -52,8 +55,18 @@ vi.mock("@/components/app-shell/page-masthead", () => ({
 
 async function render(params: Record<string, string | string[]> = {}) {
   const page = await OnTheClockPage({ searchParams: Promise.resolve(params) });
-  return renderToStaticMarkup(page);
+  return draw(page);
 }
+
+/** The bar is async, so the page is drawn as a stream. */
+async function draw(node: ReactNode) {
+  const stream = await renderToReadableStream(node);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
+const barHeadings = (html: string) => html.split('id="mock-draft-bar-on-the-clock-heading"').length - 1;
+
 
 describe("On The Clock page", () => {
   beforeEach(() => {
@@ -62,6 +75,38 @@ describe("On The Clock page", () => {
     state.kind = "guest";
     state.loadRoomProps.mockClear();
     state.client = null;
+    state.barOn = false;
+  });
+
+  it("has no mock draft bar while the switch is off", async () => {
+    const html = await render();
+    expect(barHeadings(html)).toBe(0);
+    expect(html).not.toContain('href="/tools/mock-draft"');
+  });
+
+  it("has one bar while on, after the methodology link", async () => {
+    state.barOn = true;
+    const html = await render();
+    expect(barHeadings(html)).toBe(1);
+    expect(html.indexOf('id="mock-draft-bar-on-the-clock-heading"')).toBeGreaterThan(
+      html.indexOf("The methodology behind every value on this board"),
+    );
+  });
+
+  it("puts no bar under a draft the address names", async () => {
+    state.barOn = true;
+    state.kind = "member-saved";
+    expect(barHeadings(await render({ league: "123", view: "grades" }))).toBe(0);
+  });
+
+  it("wraps the bar so it hides once a room replaces the intro", async () => {
+    state.barOn = true;
+    const html = await render();
+    expect(html).toContain("data-otc-intro");
+    expect(html).toContain('class="otc-mock-bar"');
+    expect(readFileSync("app/globals.css", "utf8").replaceAll("\r", "")).toContain(
+      "#otc-connect:not(:has([data-otc-intro])) ~ .otc-mock-bar {\n  display: none;",
+    );
   });
 
   it("loads no room props for a guest, and loads them once for a member", async () => {

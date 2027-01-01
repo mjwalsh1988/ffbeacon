@@ -110,6 +110,8 @@ const nextConfig: NextConfig = {
   // file that module opens.
   outputFileTracingIncludes: {
     "/api/og/**": ["./assets/og-fonts/**", "./public/img/ff-beacon-mark-96.png"],
+    // The private draft picture a member copies: the same module, outside /api/og.
+    "/mock-draft/*/results/image": ["./assets/og-fonts/**", "./public/img/ff-beacon-mark-96.png"],
     // The Brief desk bundle reads the reference edition off disk
     // (lib/brief-desk/bundle.ts readExample, data/beacon-brief/examples/), a
     // runtime readFileSync the tracer cannot follow, same as the fonts above.

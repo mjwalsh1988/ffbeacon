@@ -180,6 +180,14 @@
     {
       "path": "/api/cron/league-view-alerts",
       "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/mock-draft-advance",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/mock-draft-cleanup",
+      "schedule": "20 11 * * *"
     }
   ]
 }

@@ -24,6 +24,8 @@
  *   2. `navigator.clipboard.writeText` with the image URL. A recipient still
  *      gets the picture, one click later, and every browser can do this.
  *   3. A hidden input, selected, with "press Ctrl+C" said out loud. The floor.
+ *   With linkFallback false, for a picture only some people may open, steps 2
+ *   and 3 are skipped and the button says the picture was not copied.
  *   Each step down is ANNOUNCED as what it is, never presented as the thing
  *   that was asked for. A button that says "copied" after copying something
  *   else is a button that gets a blank message pasted into a group chat.
@@ -62,6 +64,21 @@ import { fetchPicture } from "@/lib/picture-description";
  */
 const IMAGE_TIMEOUT_MS = 20_000;
 
+/**
+ * A clipboard write can stay unsettled for good (a permission prompt nobody
+ * answers, a window that lost focus), so every one has a limit too. The picture
+ * write gets the picture's own time and a little more.
+ */
+const WRITE_TIMEOUT_MS = IMAGE_TIMEOUT_MS + 5_000;
+const RETRY_TIMEOUT_MS = 5_000;
+
+function within(work: Promise<void>, ms: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("the clipboard did not answer")), ms);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 type Status =
   | "idle"
   | "working"
@@ -76,6 +93,8 @@ export function CopyImageButton({
   label = "Copy image",
   ariaLabel,
   size = "md",
+  linkFallback = true,
+  prewarm: drawEarly = true,
 }: {
   /** Path to the share image route. Resolved against the origin on click. */
   imageHref: string;
@@ -95,6 +114,10 @@ export function CopyImageButton({
    * sizes keep the project's 44px minimum tap target.
    */
   size?: "sm" | "md";
+  /** False when the picture's address must never be copied or shown. */
+  linkFallback?: boolean;
+  /** False for a picture that is drawn anew each time, so only a press draws it. */
+  prewarm?: boolean;
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [resolvedUrl, setResolvedUrl] = useState("");
@@ -131,7 +154,7 @@ export function CopyImageButton({
   // happen once per (league, week, roster): the routes cache at the edge. Starting it the moment somebody reaches for the button usually means
   // the bytes are already sitting there when they press it.
   const prewarm = () => {
-    if (prewarmedRef.current || !resolvedUrl) return;
+    if (!drawEarly || prewarmedRef.current || !resolvedUrl) return;
     prewarmedRef.current = true;
     const img = new window.Image();
     img.decoding = "async";
@@ -155,8 +178,13 @@ export function CopyImageButton({
   };
 
   const copyTextFallback = async (): Promise<void> => {
+    if (!linkFallback) {
+      settle("failed");
+      return;
+    }
+
     try {
-      await navigator.clipboard.writeText(resolvedUrl);
+      await within(navigator.clipboard.writeText(resolvedUrl), RETRY_TIMEOUT_MS);
       settle("copied-link");
       return;
     } catch {
@@ -191,11 +219,14 @@ export function CopyImageButton({
       setDrawn(picture.description);
       return picture.blob;
     });
+    // A clipboard that never reads the bytes must not leave a failure unhandled.
+    blobPromise.catch(() => {});
 
     try {
-      await navigator.clipboard.write([
-        new window.ClipboardItem({ "image/png": blobPromise }),
-      ]);
+      await within(
+        navigator.clipboard.write([new window.ClipboardItem({ "image/png": blobPromise })]),
+        WRITE_TIMEOUT_MS,
+      );
       settle("copied-image");
       return;
     } catch {
@@ -206,9 +237,10 @@ export function CopyImageButton({
 
     try {
       const blob = await blobPromise;
-      await navigator.clipboard.write([
-        new window.ClipboardItem({ "image/png": blob }),
-      ]);
+      await within(
+        navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]),
+        RETRY_TIMEOUT_MS,
+      );
       settle("copied-image");
       return;
     } catch {
@@ -229,7 +261,9 @@ export function CopyImageButton({
           : status === "manual"
             ? "Press Ctrl+C"
             : status === "failed"
-              ? "Copy failed"
+              ? linkFallback
+                ? "Copy failed"
+                : "Picture not copied"
               : label;
 
   const shown = drawn ?? description;
@@ -243,7 +277,9 @@ export function CopyImageButton({
           : status === "manual"
             ? "Clipboard access was refused. The image link is selected in the field below. Press Control C to copy it."
             : status === "failed"
-              ? "The image could not be copied, and neither could its link. Open the image link beside this one and save the picture instead."
+              ? linkFallback
+                ? "The image could not be copied, and neither could its link. Open the image link beside this one and save the picture instead."
+                : "The picture could not be copied. Try again, or use another browser."
               : "";
 
   const confirmed = status === "copied-image" || status === "copied-link";

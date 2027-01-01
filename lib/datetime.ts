@@ -188,6 +188,20 @@ const EASTERN_LONG_DATE = new Intl.DateTimeFormat("en-US", {
   timeZone: SITE_TIME_ZONE,
 });
 
+const EASTERN_MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  timeZone: SITE_TIME_ZONE,
+});
+
+/** "March 2026" in America/New_York, or n/a. */
+export function formatEasternMonthYear(iso: string | null | undefined): string {
+  if (!iso) return NA;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return NA;
+  return EASTERN_MONTH_YEAR.format(d);
+}
+
 /** "February 1, 2027" in America/New_York, or n/a. */
 export function formatEasternLongDate(iso: string | null | undefined): string {
   if (!iso) return NA;

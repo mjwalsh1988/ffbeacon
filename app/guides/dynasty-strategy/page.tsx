@@ -12,6 +12,7 @@ import {
   type DynastyAgeMarket,
 } from "@/lib/guides/dynasty-age-market";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
@@ -1209,6 +1210,7 @@ function RosterSection() {
         you to the best pick for your roster, with a trade calculator and an
         analyzer built for both kinds of draft.
       </TryIt>
+      <MockDraftBar placement="guide-dynasty" headingLevel="h3" className="mt-6" />
     </section>
   );
 }

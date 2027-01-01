@@ -31,6 +31,11 @@ const SECTIONS: Array<{ href: string; title: string; description: string }> = [
     description:
       "Sign-up and sign-in records for every account, the signals that make one look fake or abusive, and suspending an account from league pages.",
   },
+  {
+    href: "/admin/system/roles",
+    title: "Roles",
+    description: "Staff and member roles, what each one may do, and the badge it shows.",
+  },
 ];
 
 // System Settings landing. Lists every sub-area; each owns its own page and

@@ -5,6 +5,7 @@ import {
   identityFor,
   mapRows,
   loadLeaderboardPreview,
+  loadLeaderboardView,
   queryBoardPage,
   cachedResolveIdentities,
   PREVIEW_SIZE,
@@ -32,6 +33,76 @@ vi.mock("next/cache", () => ({
 vi.mock("./streaks", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./streaks")>();
   return { ...actual, currentEasternGameDate: () => "2026-07-09" };
+});
+
+const roleRead = vi.hoisted(() => ({ failing: false }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => ({
+      select: () => ({
+        in: () => {
+          if (table !== "user_roles") return { eq: async () => ({ data: [], error: null }) };
+          const role = {
+            slug: "mods",
+            name: "Moderators",
+            badge_style: "tag_lamp",
+            badge_label: "Mod",
+            sort_order: 1,
+            role_permissions: [{ permission_key: "members.show_badge" }],
+          };
+          return Promise.resolve(
+            roleRead.failing
+              ? { data: null, error: { message: "down" } }
+              : { data: [{ user_id: "me", roles: role }], error: null },
+          );
+        },
+      }),
+    }),
+  }),
+}));
+
+describe("loadLeaderboardView member badges", () => {
+  const admin = () => {
+    const row = {
+      user_id: "me",
+      points: 900,
+      rounds: 3,
+      wins: 2,
+      first_play_at: "2026-07-09T10:00:00.000Z",
+    };
+    return {
+      from: (table: string) => {
+        const data = table === "signal_scout_daily_scores" ? [row] : [];
+        const api: Record<string, unknown> = {
+          range: async () => ({ data, error: null }),
+          maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
+          then: (resolve: (v: unknown) => unknown) =>
+            Promise.resolve({ data, count: 0, error: null }).then(resolve),
+        };
+        for (const op of ["select", "eq", "gt", "in", "not", "order"]) api[op] = () => api;
+        return api;
+      },
+      auth: { admin: { getUserById: async () => ({ data: { user: null }, error: null }) } },
+    } as unknown as Client;
+  };
+
+  it("puts the badge on the listed row and the your-rank row", async () => {
+    roleRead.failing = false;
+    const view = await loadLeaderboardView(admin(), "daily", 1, "me", false);
+    const badge = { style: "tag_lamp", label: "Mod" };
+    expect(view.rows[0].badge).toEqual(badge);
+    expect(view.yourRank?.badge).toEqual(badge);
+  });
+
+  it("still loads the board, without badges, when the roles cannot be read", async () => {
+    roleRead.failing = true;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = await loadLeaderboardView(admin(), "daily", 1, "me", false);
+    expect(view.rows).toHaveLength(1);
+    expect(view.rows[0].badge).toBeNull();
+    expect(view.yourRank?.badge).toBeNull();
+    errorSpy.mockRestore();
+  });
 });
 
 describe("round1", () => {
@@ -72,7 +143,7 @@ describe("mapRows", () => {
       { user_id: "u1", points: 900, rounds: 4, wins: 3, first_play_at: "2026-07-09T10:00:00.000Z" },
       { user_id: "u2", points: 500, rounds: 0, wins: 0, first_play_at: "2026-07-09T11:00:00.000Z" },
     ];
-    const rows = mapRows("daily", rawRows, 2, "u1", identities) as DailyBoardRow[];
+    const rows = mapRows("daily", rawRows, 2, "u1", identities, undefined, new Map()) as DailyBoardRow[];
     expect(rows[0]).toMatchObject({
       rank: 26,
       scout: "Scout One",
@@ -89,7 +160,7 @@ describe("mapRows", () => {
     const rawRows = [
       { user_id: "u2", total_points: 1200, rounds_won: 6, rounds_played: 10, best_signal_streak: 5 },
     ];
-    const rows = mapRows("all_time", rawRows, 1, null, identities) as AllTimeBoardRow[];
+    const rows = mapRows("all_time", rawRows, 1, null, identities, undefined, new Map()) as AllTimeBoardRow[];
     expect(rows[0]).toMatchObject({
       rank: 1,
       scout: "Scout Two",
@@ -106,7 +177,7 @@ describe("mapRows", () => {
     const rawRows = [
       { user_id: "u1", best_signal_streak: 8, current_signal_streak: 3, total_points: 4200 },
     ];
-    const rows = mapRows("streak", rawRows, 1, "u1", identities) as StreakBoardRow[];
+    const rows = mapRows("streak", rawRows, 1, "u1", identities, undefined, new Map()) as StreakBoardRow[];
     expect(rows[0]).toMatchObject({
       rank: 1,
       scout: "Scout One",
@@ -128,12 +199,12 @@ describe("tied rows", () => {
   });
 
   it("share a rank in the table", () => {
-    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 500), daily("u3", 500), daily("u4", 100)], 1, null, new Map());
+    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 500), daily("u3", 500), daily("u4", 100)], 1, null, new Map(), undefined, new Map());
     expect(rows.map((r) => r.rank)).toEqual([1, 1, 1, 4]);
   });
 
   it("keep the rank of a tie that started on the page before", () => {
-    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 100)], 2, null, new Map(), 20);
+    const rows = mapRows("daily", [daily("u1", 500), daily("u2", 100)], 2, null, new Map(), 20, new Map());
     expect(rows.map((r) => r.rank)).toEqual([20, 27]);
   });
 

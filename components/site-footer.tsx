@@ -6,6 +6,8 @@ import { BeaconMark } from "@/components/beacon-mark";
 import { readAnalyticsState } from "@/lib/analytics-consent-server";
 import { applyOrder } from "@/lib/site-layout/order";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { listedTools } from "@/lib/listed-tools";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 
 /**
  * The footer, with its Tools column in the main menu's tool order (edited at
@@ -14,8 +16,14 @@ import { loadSiteLayout } from "@/lib/site-layout/settings";
  * real footer always follows.
  */
 export async function SiteFooterWithLayout() {
-  const [layout, analytics] = await Promise.all([loadSiteLayout(), readAnalyticsState()]);
-  return <SiteFooter toolOrder={layout.menu.toolOrder} analyticsOn={analytics.on} />;
+  const [layout, analytics, mockDraft] = await Promise.all([
+    loadSiteLayout(),
+    readAnalyticsState(),
+    isMockDraftListed(),
+  ]);
+  return (
+    <SiteFooter toolOrder={layout.menu.toolOrder} analyticsOn={analytics.on} mockDraft={mockDraft} />
+  );
 }
 
 /**
@@ -37,12 +45,14 @@ export function SiteFooterFallback() {
  */
 function columnLinks(
   column: (typeof FOOTER_COLUMNS)[number],
-  toolOrder?: readonly string[],
+  toolOrder: readonly string[] | undefined,
+  mockDraft: boolean,
 ): FooterLink[] {
+  const links = listedTools(column.links, mockDraft);
   const base =
     column.followsMenuToolOrder && toolOrder
-      ? applyOrder(column.links, toolOrder, (link) => link.href)
-      : column.links;
+      ? applyOrder(links, toolOrder, (link) => link.href)
+      : links;
   if (column.guidesAt === undefined) return base;
   return [
     ...base.slice(0, column.guidesAt),
@@ -54,10 +64,13 @@ function columnLinks(
 export function SiteFooter({
   toolOrder,
   analyticsOn = false,
+  mockDraft = false,
 }: {
   toolOrder?: readonly string[];
   /** What the analytics switch shows until the browser answers for itself. */
   analyticsOn?: boolean;
+  /** Whether the mock draft switch is on. */
+  mockDraft?: boolean;
 } = {}) {
   const year = new Date().getFullYear();
   return (
@@ -81,7 +94,7 @@ export function SiteFooter({
               </h2>
               {/* Each link is a 44px target at every width. */}
               <ul className="text-sm">
-                {columnLinks(column, toolOrder).map((link) => (
+                {columnLinks(column, toolOrder, mockDraft).map((link) => (
                   <li key={`${column.heading}-${link.label}`}>
                     {link.disabled ? (
                       <span

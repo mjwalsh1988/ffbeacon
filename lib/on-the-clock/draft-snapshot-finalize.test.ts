@@ -47,12 +47,13 @@ import { NflWeekUnknownError } from "./nfl-week-unknown-error";
 const upsert = vi.fn(async () => ({ error: null }));
 let cacheRowError: { message: string } | null = null;
 let cacheRowData: Record<string, unknown> | null = null;
+let snapshotRow: Record<string, unknown> | null = null;
 const admin = {
   from: (table: string) => ({
     select: () => ({
       eq: () => ({
         maybeSingle: async () => ({
-          data: table === "on_the_clock_draft_cache" ? cacheRowData : null,
+          data: table === "on_the_clock_draft_cache" ? cacheRowData : snapshotRow,
           error: table === "on_the_clock_draft_cache" ? cacheRowError : null,
         }),
       }),
@@ -93,6 +94,7 @@ beforeEach(() => {
   mocks.adp.mockResolvedValue({ adpBySleeperId: {}, adpKey: null, snapshotDate: null, source: null });
   cacheRowError = null;
   cacheRowData = null;
+  snapshotRow = null;
   mocks.pulse.mockResolvedValue({ pulse: null, projectionComputedAt: null });
   mocks.detect.mockReturnValue(null);
   mocks.fromWeek.mockResolvedValue(1);
@@ -178,6 +180,21 @@ describe("getOrCreateDraftSnapshot, finalizing", () => {
   it("saves nothing when the draft cache row cannot be read", async () => {
     cacheRowError = { message: "timeout" };
     expect((await run()).status).toBe("error");
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("getOrCreateDraftSnapshot, a draft already saved", () => {
+  it("reads the letter off the current scale from the stored score, and writes nothing", async () => {
+    snapshotRow = {
+      sleeper_draft_id: "123456",
+      snapshot_version: 2,
+      grades: [{ rosterId: 1, score: 50.4, letter: "D+", rank: 5, review: "D+, 5th of 12 in the room. More." }],
+    };
+    const outcome = await run();
+    expect(outcome.status === "ready" && outcome.snapshot.grades).toEqual([
+      { rosterId: 1, score: 50.4, letter: "C", rank: 5, review: "C, 5th of 12 in the room. More." },
+    ]);
     expect(upsert).not.toHaveBeenCalled();
   });
 });

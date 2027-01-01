@@ -10,6 +10,7 @@ import { formatPhrase, type RankingFormat } from "@/lib/rankings-formats";
 import { rankingsBoardQuery, wantsRankingsHub } from "@/lib/rankings-hub";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { loadRankerSiteStats } from "@/lib/ranking-boards/community-state";
 
 /**
@@ -141,6 +142,7 @@ export default async function RankingsPage({
           </div>
         </div>
         <ChoosingAFormat />
+        <MockDraftBar placement="rankings" className="mt-12" />
       </PageBody>
     </main>
   );

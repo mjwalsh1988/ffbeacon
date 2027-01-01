@@ -53,6 +53,7 @@ const PREFIX_ICONS: Record<string, NavIconName> = {
   "/tools/faab": "calculator",
   "/tools/league-pulse": "workflow",
   "/tools/manager-pulse": "users",
+  "/tools/mock-draft": "users",
   "/tools/on-the-clock": "timer",
   "/tools/trade-calculator": "scale",
   "/tools/who-should-i-start": "swords",

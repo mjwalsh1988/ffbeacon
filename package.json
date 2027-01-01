@@ -8,10 +8,10 @@
   "scripts": {
     "sync:power-pulse-settings": "tsx --env-file=.env.local scripts/sync-power-pulse-settings.ts",
     "dev": "next dev",
-    "build": "node scripts/react-hydration-fix.mjs && next build",
+    "build": "node scripts/react-hydration-fix.mjs && node --max-old-space-size=6144 node_modules/next/dist/bin/next build",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:players": "tsx --env-file=.env.local scripts/sync-sleeper-players.ts",
@@ -45,6 +45,7 @@
     "sync:odds": "tsx --env-file=.env.local scripts/sync-nfl-odds.ts",
     "sync:weather": "tsx --env-file=.env.local scripts/sync-nfl-weather.ts",
     "build:projections": "tsx --env-file=.env.local scripts/build-beacon-projections.ts",
+    "build:injury-history": "tsx --env-file=.env.local scripts/build-player-injury-history.ts",
     "backtest:projections": "tsx --env-file=.env.local scripts/backtest-projections.ts",
     "sync:rookie-adp": "tsx --env-file=.env.local scripts/sync-rookie-adp.ts",
     "seed:rankings": "tsx --env-file=.env.local scripts/seed-rankings.ts",
@@ -87,6 +88,7 @@
     "backfill:order-snapshots": "tsx --env-file=.env.local scripts/backfill-order-admin-snapshots.ts",
     "verify:idp-invariant": "tsx --env-file=.env.local scripts/verify-idp-invariant.ts",
     "backtest:idp": "tsx --env-file=.env.local scripts/backtest-idp-accuracy.ts",
+    "sim:mock-draft-cpu": "tsx --conditions=react-server --env-file=.env.local scripts/mock-draft-cpu-sim.ts",
     "calculate:idp-seasons": "tsx --env-file=.env.local scripts/calculate-idp-seasons.ts"
   },
   "dependencies": {

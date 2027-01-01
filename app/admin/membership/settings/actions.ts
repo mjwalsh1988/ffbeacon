@@ -98,6 +98,9 @@ export async function saveMembershipSettingsAction(
   // Drops this instance's copy; other instances age out inside a minute.
   bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
   revalidatePath(PATH);
+  // Both print the paywall date and the ranking board limits.
+  revalidatePath("/llms.txt");
+  revalidatePath("/llms-full.txt");
   return {
     ok: true,
     message: "Saved. The change shows everywhere within a minute.",

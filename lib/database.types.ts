@@ -1948,6 +1948,7 @@ export type Database = {
           position_adjusted_gap: number | null;
           position_rank: number | null;
           projected_points: number | null;
+          projection_source: string | null;
           room_adp: number | null;
           room_drafts_sampled: number | null;
           season: number;
@@ -1976,6 +1977,7 @@ export type Database = {
           position_adjusted_gap?: number | null;
           position_rank?: number | null;
           projected_points?: number | null;
+          projection_source?: string | null;
           room_adp?: number | null;
           room_drafts_sampled?: number | null;
           season: number;
@@ -2003,6 +2005,7 @@ export type Database = {
           position_adjusted_gap?: number | null;
           position_rank?: number | null;
           projected_points?: number | null;
+          projection_source?: string | null;
           room_adp?: number | null;
           room_drafts_sampled?: number | null;
           season?: number;
@@ -5141,6 +5144,719 @@ export type Database = {
           },
         ];
       };
+      mock_draft_member_views: {
+        Row: {
+          announce_chat: string;
+          announce_clock: boolean;
+          announce_picks: string;
+          announce_shortcut: boolean;
+          confirm_draft: boolean;
+          created_at: string;
+          imported_at: string | null;
+          imported_label: string | null;
+          imported_player_ids: string[] | null;
+          imported_tier_breaks: number[] | null;
+          imported_tier_labels: Json | null;
+          last_seen_at: string | null;
+          member_id: string;
+          member_key: string;
+          order_board_id: string | null;
+          order_format_slug: string | null;
+          order_id: string;
+          queue: string[];
+          room_id: string;
+          tray_stop: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          announce_chat?: string;
+          announce_clock?: boolean;
+          announce_picks?: string;
+          announce_shortcut?: boolean;
+          confirm_draft?: boolean;
+          created_at?: string;
+          imported_at?: string | null;
+          imported_label?: string | null;
+          imported_player_ids?: string[] | null;
+          imported_tier_breaks?: number[] | null;
+          imported_tier_labels?: Json | null;
+          last_seen_at?: string | null;
+          member_id: string;
+          member_key?: string;
+          order_board_id?: string | null;
+          order_format_slug?: string | null;
+          order_id?: string;
+          queue?: string[];
+          room_id: string;
+          tray_stop?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          announce_chat?: string;
+          announce_clock?: boolean;
+          announce_picks?: string;
+          announce_shortcut?: boolean;
+          confirm_draft?: boolean;
+          created_at?: string;
+          imported_at?: string | null;
+          imported_label?: string | null;
+          imported_player_ids?: string[] | null;
+          imported_tier_breaks?: number[] | null;
+          imported_tier_labels?: Json | null;
+          last_seen_at?: string | null;
+          member_id?: string;
+          member_key?: string;
+          order_board_id?: string | null;
+          order_format_slug?: string | null;
+          order_id?: string;
+          queue?: string[];
+          room_id?: string;
+          tray_stop?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_member_views_order_board_id_fkey";
+            columns: ["order_board_id"];
+            isOneToOne: false;
+            referencedRelation: "user_ranking_boards";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mock_draft_member_views_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_message_reports: {
+        Row: {
+          created_at: string;
+          id: string;
+          message_id: string;
+          reason: string | null;
+          reporter_id: string | null;
+          resolution: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          message_id: string;
+          reason?: string | null;
+          reporter_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          message_id?: string;
+          reason?: string | null;
+          reporter_id?: string | null;
+          resolution?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_message_reports_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_messages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_messages: {
+        Row: {
+          badge_label: string | null;
+          badge_role_name: string | null;
+          badge_style: string | null;
+          body: string;
+          created_at: string;
+          id: string;
+          is_system: boolean;
+          removed_at: string | null;
+          removed_by: string | null;
+          room_id: string;
+          sender_id: string | null;
+          sender_key: string | null;
+          sender_name: string | null;
+          sender_seat: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          badge_label?: string | null;
+          badge_role_name?: string | null;
+          badge_style?: string | null;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_system?: boolean;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          room_id: string;
+          sender_id?: string | null;
+          sender_key?: string | null;
+          sender_name?: string | null;
+          sender_seat?: number | null;
+        };
+        Update: {
+          badge_label?: string | null;
+          badge_role_name?: string | null;
+          badge_style?: string | null;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_system?: boolean;
+          removed_at?: string | null;
+          removed_by?: string | null;
+          room_id?: string;
+          sender_id?: string | null;
+          sender_key?: string | null;
+          sender_name?: string | null;
+          sender_seat?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_messages_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_mutes: {
+        Row: {
+          created_at: string;
+          member_id: string;
+          member_key: string;
+          muted_by: string | null;
+          room_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          member_id: string;
+          member_key: string;
+          muted_by?: string | null;
+          room_id: string;
+        };
+        Update: {
+          created_at?: string;
+          member_id?: string;
+          member_key?: string;
+          muted_by?: string | null;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_mutes_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_picks: {
+        Row: {
+          adp: number | null;
+          adp_as_of: string | null;
+          changed: boolean;
+          created_at: string;
+          made_by: string;
+          nfl_team: string | null;
+          overall_rank: number | null;
+          pick_no: number;
+          picked_at: string;
+          player_age: number | null;
+          player_id: string | null;
+          player_name: string | null;
+          player_position: string | null;
+          rookie_class_year: number | null;
+          room_id: string;
+          round: number;
+          seat: number;
+          seq: number;
+          updated_at: string;
+          value: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          adp?: number | null;
+          adp_as_of?: string | null;
+          changed?: boolean;
+          created_at?: string;
+          made_by: string;
+          nfl_team?: string | null;
+          overall_rank?: number | null;
+          pick_no: number;
+          picked_at?: string;
+          player_age?: number | null;
+          player_id?: string | null;
+          player_name?: string | null;
+          player_position?: string | null;
+          rookie_class_year?: number | null;
+          room_id: string;
+          round: number;
+          seat: number;
+          seq: number;
+          updated_at?: string;
+          value?: number | null;
+        };
+        Update: {
+          adp?: number | null;
+          adp_as_of?: string | null;
+          changed?: boolean;
+          created_at?: string;
+          made_by?: string;
+          nfl_team?: string | null;
+          overall_rank?: number | null;
+          pick_no?: number;
+          picked_at?: string;
+          player_age?: number | null;
+          player_id?: string | null;
+          player_name?: string | null;
+          player_position?: string | null;
+          rookie_class_year?: number | null;
+          room_id?: string;
+          round?: number;
+          seat?: number;
+          seq?: number;
+          updated_at?: string;
+          value?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_picks_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mock_draft_picks_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mock_draft_picks_seat_fkey";
+            columns: ["room_id", "seat"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_seats";
+            referencedColumns: ["room_id", "seat"];
+          },
+        ];
+      };
+      mock_draft_public_boards: {
+        Row: {
+          board_id: string;
+          label: string;
+          published_at: string;
+          publisher_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_id: string;
+          label: string;
+          published_at?: string;
+          publisher_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          board_id?: string;
+          label?: string;
+          published_at?: string;
+          publisher_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_public_boards_board_id_fkey";
+            columns: ["board_id"];
+            isOneToOne: true;
+            referencedRelation: "user_ranking_boards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_removals: {
+        Row: {
+          created_at: string;
+          member_id: string;
+          room_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          member_id: string;
+          room_id: string;
+        };
+        Update: {
+          created_at?: string;
+          member_id?: string;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_removals_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_room_events: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          actor_seat: number | null;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: string;
+          room_id: string;
+          room_version: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          actor_seat?: number | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          room_id: string;
+          room_version: number;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          actor_seat?: number | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          room_id?: string;
+          room_version?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_room_events_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_room_pools: {
+        Row: {
+          adp_as_of: string | null;
+          captured_at: string;
+          pool: NonNullable<Json>;
+          projection_source: string;
+          room_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          adp_as_of?: string | null;
+          captured_at?: string;
+          pool: NonNullable<Json>;
+          projection_source: string;
+          room_id: string;
+        };
+        Update: {
+          adp_as_of?: string | null;
+          captured_at?: string;
+          pool?: NonNullable<Json>;
+          projection_source?: string;
+          room_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_room_pools_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: true;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_rooms: {
+        Row: {
+          chat: boolean;
+          closed_at: string | null;
+          completed_at: string | null;
+          cpu_autopick: boolean;
+          cpu_pick_speed_seconds: number;
+          cpu_weights: Json | null;
+          created_at: string;
+          created_by: string | null;
+          current_pick_no: number | null;
+          draft_kind: string;
+          draft_order: string;
+          format_slug: string;
+          id: string;
+          last_activity_at: string;
+          lease_expires_at: string | null;
+          lease_token: string | null;
+          lineup: NonNullable<Json>;
+          name: string;
+          owner_id: string | null;
+          paused_remaining_ms: number | null;
+          pick_deadline_at: string | null;
+          pick_seq: number;
+          pick_timer_seconds: number | null;
+          projection_source: string | null;
+          results: Json | null;
+          rookie_class_year: number | null;
+          rookie_pick_values: number[] | null;
+          rookie_picks: boolean;
+          rookie_rounds: number;
+          rounds: number;
+          seat_order: string;
+          share_code: string;
+          started_at: string | null;
+          status: string;
+          teams: number;
+          updated_at: string;
+          version: number;
+          watch: string;
+          mock_draft_int_chat_closes_at: string | null;
+          mock_draft_int_next_pick: number | null;
+        };
+        ComputedFields:
+          "mock_draft_int_chat_closes_at" | "mock_draft_int_next_pick";
+        Insert: {
+          chat: boolean;
+          closed_at?: string | null;
+          completed_at?: string | null;
+          cpu_autopick: boolean;
+          cpu_pick_speed_seconds: number;
+          cpu_weights?: Json | null;
+          created_at?: string;
+          created_by?: string | null;
+          current_pick_no?: number | null;
+          draft_kind: string;
+          draft_order: string;
+          format_slug: string;
+          id?: string;
+          last_activity_at?: string;
+          lease_expires_at?: string | null;
+          lease_token?: string | null;
+          lineup: NonNullable<Json>;
+          name: string;
+          owner_id?: string | null;
+          paused_remaining_ms?: number | null;
+          pick_deadline_at?: string | null;
+          pick_seq?: number;
+          pick_timer_seconds?: number | null;
+          projection_source?: string | null;
+          results?: Json | null;
+          rookie_class_year?: number | null;
+          rookie_pick_values?: number[] | null;
+          rookie_picks: boolean;
+          rookie_rounds: number;
+          rounds: number;
+          seat_order: string;
+          share_code: string;
+          started_at?: string | null;
+          status?: string;
+          teams: number;
+          updated_at?: string;
+          version?: number;
+          watch: string;
+        };
+        Update: {
+          chat?: boolean;
+          closed_at?: string | null;
+          completed_at?: string | null;
+          cpu_autopick?: boolean;
+          cpu_pick_speed_seconds?: number;
+          cpu_weights?: Json | null;
+          created_at?: string;
+          created_by?: string | null;
+          current_pick_no?: number | null;
+          draft_kind?: string;
+          draft_order?: string;
+          format_slug?: string;
+          id?: string;
+          last_activity_at?: string;
+          lease_expires_at?: string | null;
+          lease_token?: string | null;
+          lineup?: NonNullable<Json>;
+          name?: string;
+          owner_id?: string | null;
+          paused_remaining_ms?: number | null;
+          pick_deadline_at?: string | null;
+          pick_seq?: number;
+          pick_timer_seconds?: number | null;
+          projection_source?: string | null;
+          results?: Json | null;
+          rookie_class_year?: number | null;
+          rookie_pick_values?: number[] | null;
+          rookie_picks?: boolean;
+          rookie_rounds?: number;
+          rounds?: number;
+          seat_order?: string;
+          share_code?: string;
+          started_at?: string | null;
+          status?: string;
+          teams?: number;
+          updated_at?: string;
+          version?: number;
+          watch?: string;
+        };
+        Relationships: [];
+      };
+      mock_draft_seats: {
+        Row: {
+          autopick: boolean;
+          badge_label: string | null;
+          badge_role_name: string | null;
+          badge_style: string | null;
+          consecutive_timeouts: number;
+          cpu_plan: string | null;
+          created_at: string;
+          display_name: string | null;
+          is_computer: boolean;
+          last_seen_at: string | null;
+          member_id: string | null;
+          member_key: string | null;
+          resolved_cpu_plan: string | null;
+          room_id: string;
+          seat: number;
+          team_name: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          autopick?: boolean;
+          badge_label?: string | null;
+          badge_role_name?: string | null;
+          badge_style?: string | null;
+          consecutive_timeouts?: number;
+          cpu_plan?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          is_computer?: boolean;
+          last_seen_at?: string | null;
+          member_id?: string | null;
+          member_key?: string | null;
+          resolved_cpu_plan?: string | null;
+          room_id: string;
+          seat: number;
+          team_name?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          autopick?: boolean;
+          badge_label?: string | null;
+          badge_role_name?: string | null;
+          badge_style?: string | null;
+          consecutive_timeouts?: number;
+          cpu_plan?: string | null;
+          created_at?: string;
+          display_name?: string | null;
+          is_computer?: boolean;
+          last_seen_at?: string | null;
+          member_id?: string | null;
+          member_key?: string | null;
+          resolved_cpu_plan?: string | null;
+          room_id?: string;
+          seat?: number;
+          team_name?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_seats_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "mock_draft_rooms";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mock_draft_settings: {
+        Row: {
+          created_at: string;
+          id: string;
+          settings: NonNullable<Json>;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          settings: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          settings?: NonNullable<Json>;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      mock_draft_shares: {
+        Row: {
+          created_at: string;
+          id: string;
+          member_id: string;
+          room_id: string;
+          seat: number;
+          shown_name: string;
+          token: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          member_id: string;
+          room_id: string;
+          seat: number;
+          shown_name: string;
+          token: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          member_id?: string;
+          room_id?: string;
+          seat?: number;
+          shown_name?: string;
+          token?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mock_draft_shares_room_id_seat_fkey";
+            columns: ["room_id", "seat"];
+            isOneToOne: true;
+            referencedRelation: "mock_draft_seats";
+            referencedColumns: ["room_id", "seat"];
+          },
+        ];
+      };
       news_categories: {
         Row: {
           created_at: string;
@@ -6724,6 +7440,126 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "player_idp_seasons_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      player_injury_history: {
+        Row: {
+          computed_at: string;
+          games_missed: number;
+          player_id: string;
+          season: number;
+          weeks_with_data: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          computed_at?: string;
+          games_missed: number;
+          player_id: string;
+          season: number;
+          weeks_with_data: number;
+        };
+        Update: {
+          computed_at?: string;
+          games_missed?: number;
+          player_id?: string;
+          season?: number;
+          weeks_with_data?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_injury_history_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      player_injury_levels: {
+        Row: {
+          computed_at: string;
+          counted_seasons: number[];
+          games_missed_total: number;
+          history_level: number | null;
+          limited_history: boolean;
+          player_id: string;
+          seasons_missed: number;
+          seasons_with_data: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          computed_at?: string;
+          counted_seasons: number[];
+          games_missed_total: number;
+          history_level?: number | null;
+          limited_history: boolean;
+          player_id: string;
+          seasons_missed: number;
+          seasons_with_data: number;
+        };
+        Update: {
+          computed_at?: string;
+          counted_seasons?: number[];
+          games_missed_total?: number;
+          history_level?: number | null;
+          limited_history?: boolean;
+          player_id?: string;
+          seasons_missed?: number;
+          seasons_with_data?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_injury_levels_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: true;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      player_injury_reports: {
+        Row: {
+          metadata: NonNullable<Json>;
+          missed_through_injury: boolean;
+          player_id: string;
+          report_status: string | null;
+          roster_status: string | null;
+          season: number;
+          source: string;
+          synced_at: string;
+          week: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          metadata: NonNullable<Json>;
+          missed_through_injury: boolean;
+          player_id: string;
+          report_status?: string | null;
+          roster_status?: string | null;
+          season: number;
+          source: string;
+          synced_at?: string;
+          week: number;
+        };
+        Update: {
+          metadata?: NonNullable<Json>;
+          missed_through_injury?: boolean;
+          player_id?: string;
+          report_status?: string | null;
+          roster_status?: string | null;
+          season?: number;
+          source?: string;
+          synced_at?: string;
+          week?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "player_injury_reports_player_id_fkey";
             columns: ["player_id"];
             isOneToOne: false;
             referencedRelation: "players";
@@ -8454,6 +9290,101 @@ export type Database = {
           },
         ];
       };
+      role_audit: {
+        Row: {
+          action: string;
+          actor_user_id: string | null;
+          created_at: string;
+          detail: NonNullable<Json>;
+          id: string;
+          role_id: string | null;
+          target_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_user_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          role_id?: string | null;
+          target_user_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_user_id?: string | null;
+          created_at?: string;
+          detail?: NonNullable<Json>;
+          id?: string;
+          role_id?: string | null;
+          target_user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      role_permissions: {
+        Row: {
+          permission_key: string;
+          role_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          permission_key: string;
+          role_id: string;
+        };
+        Update: {
+          permission_key?: string;
+          role_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      roles: {
+        Row: {
+          badge_label: string;
+          badge_style: string;
+          created_at: string;
+          description: string;
+          id: string;
+          is_system: boolean;
+          name: string;
+          slug: string;
+          sort_order: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          badge_label: string;
+          badge_style: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          is_system?: boolean;
+          name: string;
+          slug: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          badge_label?: string;
+          badge_style?: string;
+          created_at?: string;
+          description?: string;
+          id?: string;
+          is_system?: boolean;
+          name?: string;
+          slug?: string;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       rosters: {
         Row: {
           co_owners: NonNullable<Json>;
@@ -9659,6 +10590,36 @@ export type Database = {
           },
         ];
       };
+      user_roles: {
+        Row: {
+          granted_at: string;
+          granted_by: string | null;
+          role_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          granted_at?: string;
+          granted_by?: string | null;
+          role_id: string;
+          user_id: string;
+        };
+        Update: {
+          granted_at?: string;
+          granted_by?: string | null;
+          role_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_roles_role_id_fkey";
+            columns: ["role_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vote_matchups: {
         Row: {
           analysis_generated_at: string | null;
@@ -10557,6 +11518,488 @@ export type Database = {
           sleeper_player_id: string;
         }[];
       };
+      member_role_set: {
+        Args: {
+          p_actor: string;
+          p_grant: boolean;
+          p_role: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
+      mock_draft_change_pick: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_entry: Json;
+          p_pick_no: number;
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_claim_seat: {
+        Args: {
+          p_badge_label?: string;
+          p_badge_role_name?: string;
+          p_badge_style?: string;
+          p_display_name: string;
+          p_member_id: string;
+          p_room_id: string;
+          p_seat: number;
+          p_team_name?: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_commit_pick: {
+        Args: {
+          p_actor_id?: string;
+          p_actor_name?: string;
+          p_actor_seat?: number;
+          p_entry: Json;
+          p_expected_pick_no: number;
+          p_force?: boolean;
+          p_made_by: string;
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_create_room: {
+        Args: {
+          p_cpu_plans: string[];
+          p_max_open: number;
+          p_owner_id: string;
+          p_settings: Json;
+          p_share_code: string;
+        };
+        Returns: string;
+      };
+      mock_draft_edit_lobby: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_room_id: string;
+          p_settings: Json;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_edit_seat: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_changes: Json;
+          p_room_id: string;
+          p_seat: number;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_heartbeat: {
+        Args: { p_member_id: string; p_room_id: string };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_int_chat_closes_at: {
+        Args: {
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_clock_ms: {
+        Args: {
+          p_pick_no: number;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
+      mock_draft_int_entry_id: {
+        Args: { p_class_year: number; p_player_id: string };
+        Returns: string;
+      };
+      mock_draft_int_entry_refusal: {
+        Args: {
+          p_entry: Json;
+          p_except_pick?: number;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_hand_over: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_options: Json;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_is_owner: {
+        Args: {
+          p_actor_id: string;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: boolean;
+      };
+      mock_draft_int_is_removed: {
+        Args: { p_member_id: string; p_room_id: string };
+        Returns: boolean;
+      };
+      mock_draft_int_last_pick: {
+        Args: { p_room_id: string };
+        Returns: number;
+      };
+      mock_draft_int_lock_room: {
+        Args: { p_room_id: string };
+        Returns: {
+          chat: boolean;
+          closed_at: string | null;
+          completed_at: string | null;
+          cpu_autopick: boolean;
+          cpu_pick_speed_seconds: number;
+          cpu_weights: Json | null;
+          created_at: string;
+          created_by: string | null;
+          current_pick_no: number | null;
+          draft_kind: string;
+          draft_order: string;
+          format_slug: string;
+          id: string;
+          last_activity_at: string;
+          lease_expires_at: string | null;
+          lease_token: string | null;
+          lineup: NonNullable<Json>;
+          name: string;
+          owner_id: string | null;
+          paused_remaining_ms: number | null;
+          pick_deadline_at: string | null;
+          pick_seq: number;
+          pick_timer_seconds: number | null;
+          projection_source: string | null;
+          results: Json | null;
+          rookie_class_year: number | null;
+          rookie_pick_values: number[] | null;
+          rookie_picks: boolean;
+          rookie_rounds: number;
+          rounds: number;
+          seat_order: string;
+          share_code: string;
+          started_at: string | null;
+          status: string;
+          teams: number;
+          updated_at: string;
+          version: number;
+          watch: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_rooms";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_int_log: {
+        Args: {
+          p_action: string;
+          p_actor_id: string;
+          p_detail?: Json;
+          p_room_id: string;
+        };
+        Returns: undefined;
+      };
+      mock_draft_int_move_seats: {
+        Args: { p_from: number[]; p_room_id: string };
+        Returns: undefined;
+      };
+      mock_draft_int_next_pick: {
+        Args: {
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: number;
+      };
+      mock_draft_int_pause: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_automatic?: boolean;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: undefined;
+      };
+      mock_draft_int_refusal: {
+        Args: {
+          p_allowed: string[];
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_restart_clock: {
+        Args: { p_room_id: string };
+        Returns: undefined;
+      };
+      mock_draft_int_result: {
+        Args: { p_room_id: string; p_status: string };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_int_resume: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_seat_clock: {
+        Args: { p_actor_name: string; p_room_id: string; p_seat: number };
+        Returns: undefined;
+      };
+      mock_draft_int_seat_for_pick: {
+        Args: { p_order: string; p_pick_no: number; p_teams: number };
+        Returns: number;
+      };
+      mock_draft_int_send: {
+        Args: { p_event: string; p_payload: Json; p_room_id: string };
+        Returns: undefined;
+      };
+      mock_draft_int_send_seat: {
+        Args: {
+          p_action: string;
+          p_actor_name?: string;
+          p_room_id: string;
+          p_seat: number;
+        };
+        Returns: undefined;
+      };
+      mock_draft_int_send_state: {
+        Args: {
+          p_actor_name?: string;
+          p_automatic?: boolean;
+          p_new_owner_seat?: number;
+          p_room_id: string;
+          p_settings?: Json;
+        };
+        Returns: undefined;
+      };
+      mock_draft_int_settings: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_options: Json;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_int_start: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name: string;
+          p_options: Json;
+          p_room: Omit<
+            Database["public"]["Tables"]["mock_draft_rooms"]["Row"],
+            Database["public"]["Tables"]["mock_draft_rooms"]["ComputedFields"]
+          >;
+        };
+        Returns: string;
+      };
+      mock_draft_order_seats: {
+        Args: {
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_from: number[];
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_post_message: {
+        Args: {
+          p_badge_label?: string;
+          p_badge_role_name?: string;
+          p_badge_style?: string;
+          p_body: string;
+          p_message_id: string;
+          p_room_id: string;
+          p_sender_id?: string;
+          p_sender_name?: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_remove_message: {
+        Args: { p_actor_id: string; p_message_id: string; p_room_id: string };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_remove_picks: {
+        Args: {
+          p_action: string;
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_pick_no: number;
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_set_autopick: {
+        Args: {
+          p_action: string;
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_autopick: boolean;
+          p_room_id: string;
+          p_seat: number;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_set_mute: {
+        Args: {
+          p_actor_id: string;
+          p_member_key?: string;
+          p_message_id: string;
+          p_muted: boolean;
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_set_state: {
+        Args: {
+          p_action: string;
+          p_actor_id?: string;
+          p_actor_name?: string;
+          p_automatic?: boolean;
+          p_options?: Json;
+          p_room_id: string;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      mock_draft_topic_open: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      mock_draft_vacate_seat: {
+        Args: {
+          p_action: string;
+          p_actor_id: string;
+          p_actor_name?: string;
+          p_expected_member_id?: string;
+          p_room_id: string;
+          p_seat: number;
+        };
+        Returns: Database["public"]["CompositeTypes"]["mock_draft_result"];
+        SetofOptions: {
+          from: "*";
+          to: "mock_draft_result";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       move_source: {
         Args: { move_up: boolean; target_slug: string };
         Returns: undefined;
@@ -10618,6 +12061,10 @@ export type Database = {
         Args: { p_holder: string };
         Returns: undefined;
       };
+      release_mock_draft_lease: {
+        Args: { p_room_id: string; p_token: string };
+        Returns: boolean;
+      };
       release_on_the_clock_sync: {
         Args: { p_draft_id: string; p_token?: string };
         Returns: undefined;
@@ -10639,6 +12086,37 @@ export type Database = {
       reset_sleeper_account: {
         Args: { p_admin_id: string; p_clear: boolean; p_user_id: string };
         Returns: boolean;
+      };
+      role_create: {
+        Args: {
+          p_actor: string;
+          p_badge_label: string;
+          p_badge_style: string;
+          p_description: string;
+          p_name: string;
+          p_permissions: string[];
+          p_slug: string;
+          p_sort_order: number;
+        };
+        Returns: string;
+      };
+      role_delete: {
+        Args: { p_actor: string; p_confirmed_members: number; p_role: string };
+        Returns: number;
+      };
+      role_update: {
+        Args: {
+          p_actor: string;
+          p_badge_label: string;
+          p_badge_style: string;
+          p_description: string;
+          p_name: string;
+          p_permissions: string[];
+          p_role: string;
+          p_slug: string;
+          p_sort_order: number;
+        };
+        Returns: undefined;
       };
       save_sleeper_account: {
         Args: {
@@ -10674,6 +12152,10 @@ export type Database = {
       try_acquire_league_sync_lease: {
         Args: { p_holder: string; p_seconds: number };
         Returns: boolean;
+      };
+      try_acquire_mock_draft_lease: {
+        Args: { p_room_id: string; p_seconds?: number; p_token?: string };
+        Returns: string;
       };
       try_claim_donation_receipt: {
         Args: {
@@ -10825,7 +12307,19 @@ export type Database = {
       [_ in never]: never;
     };
     CompositeTypes: {
-      [_ in never]: never;
+      mock_draft_result: {
+        status: string | null;
+        version: number | null;
+        room_status: string | null;
+        current_pick_no: number | null;
+        deadline_at: string | null;
+        paused_remaining_ms: number | null;
+        pick_no: number | null;
+        seq: number | null;
+        picked_at: string | null;
+        seat: number | null;
+        member_key: string | null;
+      };
     };
   };
 };
@@ -10841,12 +12335,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10868,13 +12362,12 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10893,13 +12386,12 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10918,13 +12410,12 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }
@@ -10937,11 +12428,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals;
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals;
 }

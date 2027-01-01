@@ -98,6 +98,12 @@ export const TOOLS_NAV: NavChild[] = [
     description: "Live Sleeper draft helper",
   },
   {
+    // Every reader drops this while the mock draft switch is off (lib/listed-tools.ts).
+    label: "Mock Draft",
+    href: "/tools/mock-draft",
+    description: "Live dynasty startup drafts",
+  },
+  {
     // The job in the label, the brand in the hint, the Trade Calculator split.
     label: "Rankings Builder",
     href: "/tools/custom-rankings",
@@ -195,6 +201,12 @@ export const SEARCHABLE_TOOLS: SearchableTool[] = [
     href: "/tools/on-the-clock",
     description: "Live Sleeper draft helper",
     keywords: ["draft", "sleeper", "board", "pick", "live"],
+  },
+  {
+    label: "Mock Draft",
+    href: "/tools/mock-draft",
+    description: "Live dynasty startup drafts",
+    keywords: ["mock", "mock draft", "startup", "practice draft"],
   },
   {
     label: "Rankings Builder (Beacon Ranker)",

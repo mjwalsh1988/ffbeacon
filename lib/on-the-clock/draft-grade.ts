@@ -34,6 +34,21 @@
  * because every sentence here has to be traceable to a number above it.
  */
 
+import {
+  averageSentence,
+  bestPickSentence,
+  futurePicksSentence,
+  placeContradicts,
+  ordinalWord,
+  roomSide,
+  tradesSentence,
+  tradesSide,
+  ungradedNoteOf,
+  valueSentence,
+  withoutRawValue,
+  worstPickSentence,
+} from "@/lib/draft-grading/room-words";
+import { letterFor, gradeText } from "@/lib/draft-grading/scale";
 import { OFFENSE_POSITIONS, isDefender, positionNoun, positionNounMap } from "@/lib/site";
 import type { ShapedPick } from "./types";
 import { round, zScores, zToDisplay } from "@/lib/power-pulse/math";
@@ -42,8 +57,13 @@ import type { TeamRollup } from "./rosters";
 import { surplusByRoster, type PickSurplus } from "./surplus";
 import type { GradeSettings } from "./types";
 
-/** Bump when a change alters what a grade means, so old snapshots stay readable. */
-export const GRADE_VERSION = 1;
+/**
+ * Bump when a change alters what a grade means, so old snapshots stay readable.
+ *   1  the first letter scale, where an average team got a D plus
+ *   2  the scale in lib/draft-grading/scale.ts, where an average team gets a C
+ * Scores mean the same in both, and readers work the letter out from the score.
+ */
+export const GRADE_VERSION = 2;
 
 export type GradeComponentKey =
   "market" | "lineup" | "construction" | "reliability" | "future" | "trades";
@@ -99,6 +119,14 @@ export interface DraftGradeInput {
    * picks without saying so.
    */
   picks?: ShapedPick[];
+}
+
+/**
+ * All that a list of drafts takes from one team's grade. `mark` goes straight to
+ * components/draft-grading/grade-letter.tsx, so the list itself never reads a letter.
+ */
+export function listedGrade({ letter, rank }: DraftGrade): { mark: { letter: string }; rank: number } {
+  return { mark: { letter }, rank };
 }
 
 /** Made, non-keeper picks of individual defensive players, per roster. */
@@ -160,7 +188,7 @@ const LABELS: Record<GradeComponentKey, string> = {
  *   LINEUP_REFERENCE   projected points per starting slot per week
  *   FUTURE_REFERENCE   share of a roster's value held in picks and young players
  */
-const MARKET_REFERENCE = 350;
+export const MARKET_REFERENCE = 350;
 const LINEUP_REFERENCE = 14;
 const FUTURE_REFERENCE = 0.45;
 
@@ -176,23 +204,6 @@ function curveScores(values: number[]): number[] {
   return zScores(values).map((z) =>
     zToDisplay(z, { min: 0, max: 100, sharpness: 1 }),
   );
-}
-
-/** Letter for a 0 to 100 composite. */
-export function letterFor(score: number): string {
-  if (score >= 93) return "A+";
-  if (score >= 88) return "A";
-  if (score >= 83) return "A-";
-  if (score >= 78) return "B+";
-  if (score >= 73) return "B";
-  if (score >= 68) return "B-";
-  if (score >= 63) return "C+";
-  if (score >= 58) return "C";
-  if (score >= 53) return "C-";
-  if (score >= 48) return "D+";
-  if (score >= 43) return "D";
-  if (score >= 38) return "D-";
-  return "F";
 }
 
 interface RawComponent {
@@ -240,12 +251,10 @@ function spreadOf(values: number[]): number {
   return Math.max(...values) - Math.min(...values);
 }
 
-function fmt(n: number): string {
-  return Math.round(n).toLocaleString();
-}
-
 /**
- * Grade every team. Returns them ranked, best first.
+ * Grade every team. Returns them ranked, best first. Called only by gradeDraft in
+ * lib/draft-grading/grade-draft.ts, which puts the inputs together the same way for
+ * every feature.
  */
 export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
   const { rollups, pulseTeams, pickSurpluses, settings } = input;
@@ -277,17 +286,14 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
       id,
       50 + 50 * Math.max(-1, Math.min(1, perPick / MARKET_REFERENCE)),
     );
-    const defensiveNote = ungradedPicksNote(
-      entry.count,
-      input.picks ? (madeCounts.get(id) ?? 0) : undefined,
-      defensiveCounts.get(id) ?? 0,
-    );
+    // Only the note. withRoomWords puts the sentence in front, once every team has a score.
     market.evidence.set(
       id,
-      (entry.total >= 0
-        ? `Picked up ${fmt(entry.total)} points of value over the market price of their ${entry.count} priced picks.`
-        : `Paid ${fmt(Math.abs(entry.total))} points over the market price of their ${entry.count} priced picks.`) +
-        defensiveNote,
+      ungradedPicksNote(
+        entry.count,
+        input.picks ? (madeCounts.get(id) ?? 0) : undefined,
+        defensiveCounts.get(id) ?? 0,
+      ),
     );
   }
 
@@ -329,7 +335,7 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
     lineup.anchor.set(id, 100 * clamp01(perSlot / LINEUP_REFERENCE));
     lineup.evidence.set(
       id,
-      `Projects ${t.meanStartingPoints.toFixed(1)} points a week from their starting lineup, ${ordinalish(t.rank)} in the league.`,
+      `Projects ${t.meanStartingPoints.toFixed(1)} points a week from their starting lineup, ${ordinalWord(t.rank)} in the league.`,
     );
   }
 
@@ -435,9 +441,7 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
       future.anchor.set(r.rosterId, 100 * clamp01(share / FUTURE_REFERENCE));
       future.evidence.set(
         r.rosterId,
-        r.futurePicks.length > 0
-          ? `Holds ${r.futurePicks.length} future ${r.futurePicks.length === 1 ? "pick" : "picks"} worth ${fmt(r.futurePicksValue)}, ${Math.round(share * 100)}% of everything they own.`
-          : "Holds no future picks.",
+        futurePicksSentence(r.futurePicks.length, Math.round(share * 100)),
       );
     }
   }
@@ -458,12 +462,7 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
       rosterId,
       50 + 50 * Math.max(-1, Math.min(1, perTrade / MARKET_REFERENCE)),
     );
-    trades.evidence.set(
-      rosterId,
-      entry.total >= 0
-        ? `Came out ${fmt(entry.total)} points ahead across ${entry.trades} ${entry.trades === 1 ? "trade" : "trades"}.`
-        : `Came out ${fmt(Math.abs(entry.total))} points behind across ${entry.trades} ${entry.trades === 1 ? "trade" : "trades"}.`,
-    );
+    trades.evidence.set(rosterId, tradesSentence(entry.total, entry.trades));
   }
 
   const components: RawComponent[] = [
@@ -574,6 +573,9 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
       totalWeight > 0
         ? present.reduce((sum, c) => sum + c.score * c.weight, 0)
         : 50;
+    // The letter comes from the rounded score, so a stored score always gives
+    // back its own letter.
+    const score = round(composite, 1);
 
     const pulse = pulseById.get(r.rosterId) ?? null;
     const best = bestByRoster.get(r.rosterId) ?? null;
@@ -584,8 +586,8 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
       ownerName: r.ownerName,
       teamName: r.teamName,
       isYou: r.isYou,
-      score: round(composite, 1),
-      letter: letterFor(composite),
+      score,
+      letter: letterFor(score),
       rank: 0,
       components: present,
       omitted,
@@ -617,19 +619,54 @@ export function computeDraftGrades(input: DraftGradeInput): DraftGrade[] {
   grades.sort((a, b) => b.score - a.score || a.rosterId - b.rosterId);
   grades.forEach((g, i) => {
     g.rank = i + 1;
-    g.review = buildReview(g, grades.length, input);
   });
-  return grades;
+  return withRoomWords(grades, input.inProgress);
 }
 
-function ordinalish(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
-  if (mod10 === 1) return `${n}st`;
-  if (mod10 === 2) return `${n}nd`;
-  if (mod10 === 3) return `${n}rd`;
-  return `${n}th`;
+/** What one team's review is worded against. */
+interface Room {
+  /** Every team's score, graded or not. */
+  allScores: number[];
+  /** Only the teams with something graded. The rest hold a placeholder score. */
+  scores: number[];
+  /** Each part's scores across the teams that have it. */
+  partScores: Map<GradeComponentKey, number[]>;
+}
+
+/**
+ * Every team with its value sentence and its review worded against the room. New grades
+ * and stored ones both get their words here. Everything it needs is stored with a grade,
+ * so an old draft reads like a new one and its scores never change. `grades` is the whole
+ * room. Teams with the same score share one place. A stored grade with no `components`
+ * at all is left alone, and one with none graded is not compared with anyone.
+ */
+export function withRoomWords(grades: DraftGrade[], inProgress = false): DraftGrade[] {
+  const room: Room = { allScores: grades.map((grade) => grade.score), scores: [], partScores: new Map() };
+  for (const grade of grades) {
+    if (!grade.components?.length) continue;
+    room.scores.push(grade.score);
+    for (const part of grade.components) {
+      const list = room.partScores.get(part.key);
+      if (list) list.push(part.score);
+      else room.partScores.set(part.key, [part.score]);
+    }
+  }
+  return grades.map((grade) => {
+    if (!grade.components) return grade;
+    const components = grade.components.map((part) =>
+      part.key === "market"
+        ? {
+            ...part,
+            evidence: [valueSentence(part.score, room.partScores.get("market")!), ungradedNoteOf(part.evidence)]
+              .filter(Boolean)
+              .join(" "),
+          }
+        : { ...part, evidence: withoutRawValue(part.evidence) },
+    );
+    const rank = 1 + room.allScores.filter((score) => score > grade.score).length;
+    const worded = { ...grade, rank, components };
+    return { ...worded, review: buildReview(worded, room, inProgress) };
+  });
 }
 
 const SLOT_WORDS: Record<string, string> = {
@@ -651,45 +688,63 @@ const SLOT_WORDS: Record<string, string> = {
  */
 function buildReview(
   grade: DraftGrade,
-  teamCount: number,
-  input: DraftGradeInput,
+  room: Room,
+  inProgress: boolean,
 ): string {
   const parts: string[] = [];
-  const where = `${ordinalish(grade.rank)} of ${teamCount}`;
+  const tied = room.allScores.filter((score) => score === grade.score).length > 1;
+  const where = `${tied ? "tied for " : ""}${ordinalWord(grade.rank)} of ${room.allScores.length}`;
 
-  const opening = input.inProgress
-    ? `${grade.letter} so far, ${where} in the room with the draft still running.`
-    : `${grade.letter}, ${where} in the room.`;
+  // withCurrentLetter in lib/draft-grading/scale.ts reads this opening back.
+  const shown = gradeText(grade.letter);
+  const opening = inProgress
+    ? `${shown} so far, ${where} in the room with the draft still running.`
+    : `${shown}, ${where} in the room.`;
   parts.push(opening);
+  const graded = grade.components.length > 0;
+  if (!graded) parts.push(inProgress ? "Nothing to grade yet." : "Nothing to grade.");
+  const average = graded ? averageSentence(grade.score, room.scores) : "";
+  if (average) parts.push(average);
 
   // Lead with whichever component was furthest from average, in either direction,
   // because that is the thing that actually decided the letter.
+  // When the whole draft is above or below the room, a part that takes the other side
+  // by its own scores, or states a place in the other half, is left to the list of
+  // parts. A draft that is close or takes no side leaves nothing out.
+  const side = graded ? roomSide(grade.score, room.scores) : null;
+  const agrees = (part: GradeComponent) => {
+    if (side !== "above" && side !== "below") return true;
+    const own =
+      part.key === "trades"
+        ? tradesSide(part.evidence)
+        : roomSide(part.score, room.partScores.get(part.key)!);
+    if (own !== null && own !== "close" && own !== side) return false;
+    return !placeContradicts(part.evidence, side, room.allScores.length);
+  };
   const sorted = grade.components
-    .slice()
+    .filter(agrees)
     .sort(
       (a, b) =>
         Math.abs(b.score - 50) * b.weight - Math.abs(a.score - 50) * a.weight,
     );
-  const driver = sorted[0];
-  if (driver?.evidence) parts.push(driver.evidence);
-  const second = sorted[1];
-  if (second?.evidence) parts.push(second.evidence);
+  // With value the only part, its place is the place already said. Only its note is new.
+  const onlyValue = average !== "" && grade.components.length === 1;
+  for (const part of sorted.slice(0, 2)) {
+    const said = onlyValue && part.key === "market" ? ungradedNoteOf(part.evidence) : part.evidence;
+    if (said) parts.push(said);
+  }
 
   if (grade.bestPick) {
-    parts.push(
-      `Their best moment was ${grade.bestPick.playerName} at pick ${grade.bestPick.pickNo}, worth ${fmt(grade.bestPick.surplus)} more than that slot usually costs.`,
-    );
+    parts.push(bestPickSentence(grade.bestPick));
   }
   if (grade.worstPick) {
-    parts.push(
-      `The one to argue about is ${grade.worstPick.playerName} at pick ${grade.worstPick.pickNo}, ${fmt(Math.abs(grade.worstPick.surplus))} over the going rate.`,
-    );
+    parts.push(worstPickSentence(grade.worstPick));
   }
 
   if (grade.biggestHole) {
     const word = SLOT_WORDS[grade.biggestHole] ?? grade.biggestHole;
     parts.push(
-      input.inProgress
+      inProgress
         ? `The ${word} spot is still costing them the most, so that is where the next pick pays.`
         : `The ${word} spot is where this roster loses the most points on an average week.`,
     );

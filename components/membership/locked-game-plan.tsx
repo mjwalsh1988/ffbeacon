@@ -9,9 +9,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Route } from "next";
-import { boardBenefitSentence } from "@/lib/membership/copy";
+import { boardBenefitSentence, mockBoardsSentence } from "@/lib/membership/copy";
 import type { LoadedGrade } from "@/lib/membership/locked-grade";
 import type { LockedNotice } from "@/lib/membership/locked-notice";
+import type { PlusPageModel } from "@/lib/membership/plus-page";
 import { ExampleGamePlan } from "./example-game-plan";
 import { GamePlanIncludes } from "./game-plan-includes";
 import { LockedGradeText } from "./locked-grade-text";
@@ -48,6 +49,7 @@ export function LockedGamePlan({
   draftLine,
   member = null,
   boardLimit = null,
+  mockBoards = null,
 }: {
   teamName: string;
   leagueName: string;
@@ -63,6 +65,8 @@ export function LockedGamePlan({
   member?: MemberLock | null;
   /** A member's ranking board limit. Null while every account has the same limit. */
   boardLimit?: number | null;
+  /** Ranking boards in mock drafts, when they are sold. */
+  mockBoards?: PlusPageModel["mockBoards"];
 }) {
   const picking = grade.kind === "pick";
   const about = { teamName, leagueName, teamCount, own };
@@ -172,6 +176,7 @@ export function LockedGamePlan({
                   ? `Beacon Plus is ${monthlyPrice} a month by card or bank and renews until you cancel. It covers every team you run, in every league.`
                   : "Beacon Plus covers every team you run, in every league."}
                 {boardLimit === null ? "" : ` ${boardBenefitSentence(boardLimit)}`}
+                {mockBoards ? ` ${mockBoardsSentence(mockBoards.from)}` : ""}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                 {notice?.kind === "between" ? (

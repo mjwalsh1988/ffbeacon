@@ -1,7 +1,7 @@
 /**
  * Barrel for the On The Clock engines that answer questions about a view other
  * than the room's default "Who to pick" screen: the trade catalog, team
- * rollups, awards, grades, pick surplus, trade margins, and the recap text.
+ * rollups, awards, grades, trade margins, and the recap text.
  *
  * PERF-T031 (docs/performance/site-speed-audit-and-plan.md 4.10). None of this
  * is needed on the first paint of a live draft: on-the-clock-client.tsx loads
@@ -14,7 +14,6 @@
 export { buildTradeCatalog, buildPickValueLookup, lookupPickValue } from "./trade-analyzer";
 export { buildTeamRollups } from "./rosters";
 export { computeDraftAwards } from "./awards";
-export { computeDraftGrades } from "./draft-grade";
-export { computePickSurplus, buildMarketCurve } from "./surplus";
+export { gradeDraft } from "@/lib/draft-grading/grade-draft";
 export { tradeMarginsFor } from "./trade-margins";
 export { computePassedOn, buildRecapText } from "./draft-recap";

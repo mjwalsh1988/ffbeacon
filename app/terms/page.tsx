@@ -9,6 +9,7 @@ import {
 } from "@/lib/nfl-weather";
 import { loadMembershipFacts } from "@/lib/legal/membership-facts";
 import { FIRST_CHARGE_MAX_DAYS } from "@/lib/membership/first-charge";
+import { isMockDraftEnabled } from "@/lib/mock-draft/settings-store";
 import { SHARE_PICTURE_DAYS } from "@/lib/membership/share-picture-token";
 import { pageShareMetadata } from "@/lib/page-og";
 import { POLICY_NOTICE_DAYS } from "@/lib/legal/policy-notice";
@@ -84,7 +85,11 @@ const CONTACT = SITE.legalContactEmail;
  * are left to the checkout.
  */
 export default async function TermsPage() {
-  const facts = await loadMembershipFacts();
+  const [facts, mockDrafts] = await Promise.all([
+    loadMembershipFacts(),
+    // A switch that cannot be read says nothing about mock drafts.
+    isMockDraftEnabled().catch(() => false),
+  ]);
 
   return (
     <main id="main">
@@ -292,6 +297,15 @@ export default async function TermsPage() {
               but we may remove anything at our discretion, particularly where it
               breaches section 4.
             </p>
+            {mockDrafts && (
+              <p className="mt-3">
+                A public draft card for your mock draft team is off until you turn it on. Then anyone
+                with the link can see the name you typed for the card, your grade, place, projected
+                points, awards, steals and your team&apos;s picks, with the draft&apos;s size, format
+                and finish date. It never shows the room or the other people in it. Turning it off
+                removes the public address.
+              </p>
+            )}
           </section>
 
           <section className="ss-section" aria-labelledby="copyright">
@@ -349,6 +363,32 @@ export default async function TermsPage() {
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
               .
+            </p>
+            {/* CC BY 4.0 requires the credit, the license link and a note that
+                the data was changed. Loaded by
+                lib/injury-history/backfill-reports.ts. */}
+            <p className="mt-3">
+              Injury reports and roster status for the 2024 and 2025 seasons come from{" "}
+              <a
+                href="https://github.com/nflverse/nflverse-data"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK}
+              >
+                nflverse
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              , licensed under{" "}
+              <a
+                href="https://creativecommons.org/licenses/by/4.0/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK}
+              >
+                CC BY 4.0
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              . We changed the data by counting the games each player missed to injury.
             </p>
             <p className="mt-3">
               {SITE.name} is an independent project. It is not affiliated with,
@@ -518,6 +558,15 @@ export default async function TermsPage() {
             {facts?.rankingBoards && <p className="mt-2">{facts.rankingBoards}</p>}
             {!facts && (
               <p className="mt-2">There is a limit on how many ranking boards one account can have.</p>
+            )}
+            {mockDrafts && facts?.mockBoards && (
+              <>
+                <p className="mt-2">{facts.mockBoards}</p>
+                <p className="mt-2">
+                  If your membership ends during a mock draft, the rankings you already chose stay in
+                  that draft until it ends.
+                </p>
+              </>
             )}
             <p className="mt-2">
               A member can share a picture of their own team&apos;s Game Plan and of no other

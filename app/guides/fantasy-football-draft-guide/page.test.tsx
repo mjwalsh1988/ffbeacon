@@ -1,8 +1,10 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-const state = { failed: false };
+const state = { failed: false, barOn: false };
 
+vi.mock("@/lib/mock-draft/listed", () => ({ isMockDraftListed: async () => state.barOn }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("@/lib/preferences", () => ({
   resolveFormatSlug: async () => ({ slug: "redraft-ppr-std", origin: "default" }),
@@ -26,8 +28,15 @@ vi.mock("@/lib/draft-value/guide-data", async (importOriginal) => ({
 
 import Page from "./page";
 
-const render = async () =>
-  renderToStaticMarkup(await Page({ searchParams: Promise.resolve({}) }));
+const render = async () => draw(await Page({ searchParams: Promise.resolve({}) }));
+
+/** The bar is async, so the page is drawn as a stream. */
+async function draw(node: ReactNode) {
+  const stream = await renderToReadableStream(node);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
 
 /** The page without its link addresses and scripts, which may carry slugs. */
 const readable = (html: string) =>
@@ -50,5 +59,18 @@ describe("draft guide failed reads", () => {
     const text = readable(await render());
     expect(text).toContain("That is a real answer");
     expect(text).not.toContain("could not be loaded");
+  });
+});
+
+describe("draft guide mock draft bar", () => {
+  const barHeadings = (html: string) => html.split('id="mock-draft-bar-guide-draft-heading"').length - 1;
+
+  it("draws none while off and one while on", async () => {
+    state.barOn = false;
+    const off = await render();
+    expect(barHeadings(off)).toBe(0);
+    expect(off).not.toContain('href="/tools/mock-draft"');
+    state.barOn = true;
+    expect(barHeadings(await render())).toBe(1);
   });
 });

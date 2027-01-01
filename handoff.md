@@ -1,4 +1,327 @@
-# Current work: audit fix phase (started 2026-12-25)
+# Current work: Mock Draft Rooms build (started 2026-12-30)
+
+Plan: docs/mock-draft/mock-draft-plan.md (task prefix MD-T, stages 0 to 7;
+stage 8 is separately approved and NOT part of this build). Task lines:
+progress.md, heading "Mock Draft Rooms build". Read the plan, this section and
+that progress heading first when resuming.
+
+## BUILD RULES FROM THE OWNER (2026-12-30). DO NOT REMOVE OR EDIT THESE RULES UNTIL THE WHOLE MOCK DRAFT BUILD IS DONE (every MD-T task complete, stage 7 finished, final report given).
+
+1. The lead session is the orchestrator and project manager. It hands out
+   tasks and does not build features itself.
+2. Sonnet sub-agents do execution, build and code tasks. Opus sub-agents do
+   complex code tasks, reviews, audits and research. Never a Fable sub-agent,
+   never a named agent, never team_name.
+3. Every task has three sub tasks: build, review, review fixes. After each
+   build task an Opus sub-agent reviews that work. When the reviewer comes
+   back, a NEW sub-agent resolves the findings. Only when the fixes are in is
+   the task marked done. If the review has no findings, the fixes sub task is
+   marked "none needed".
+4. progress.md is updated after every sub task (build, review, fixes), so it
+   is always current if the connection drops or a session limit is reached.
+   One atomic task per entry.
+5. handoff.md (this section) is updated whenever the state a new session
+   needs has changed: what is running, what is next, what waits on the owner.
+6. Destructive SQL (drop, delete, truncate, destructive alter, removing a
+   policy) and destructive migrations are NOT run by the lead or any agent.
+   They are saved in the "Waiting for the owner at the computer" list below
+   and run only when the owner is present. Additive migrations (create
+   table, create function, create policy, add column) may be applied.
+7. Do not message the owner after each sub-agent finishes. Message the owner
+   ONLY with questions, or with the final report when the build is done.
+8. Run the full gate (typecheck, lint, npm test --silent, build) as few
+   times as possible. Wait until the task or stage in hand is ready and its
+   browser checks and their fixes are done, then run the gate once. During
+   iteration use targeted checks only (tsc, eslint on touched files, the
+   touched test files). Never the dot reporter.
+9. Be efficient with the owner's time, tokens and context: small focused
+   agents, briefs that point at files, no repeated reads, no redundant runs.
+10. Standing project rules still apply (CLAUDE.md): one shell command per
+    call, ASCII punctuation, American English, Signal Sheet tokens, WCAG 2.2
+    AA, no hidden data on phones, Eastern time through lib/datetime.ts,
+    source and format resolution, guard tests never edited to pass, design
+    spec (Opus) before a new visual build, clean up test rows only with the
+    owner present, commit at the end of a stage on main, never push, never
+    create a branch, no Claude attribution in commits.
+11. Only the lead runs the full gate, npm run build and git commit. Agents
+    share one working tree, so parallel agents get disjoint files.
+12. Added by the owner 2026-12-31. The owner is often away from the
+    computer, and a sub-agent request that needs approval (most often a
+    database call that writes, even inside begin and rollback) waits and
+    then expires after about 10 minutes. Every sub-agent brief must carry
+    this rule (it is also in docs/mock-draft/agent-rules.md): if a request
+    does not return or did not apply, send it again ONCE; if it still does
+    not return, do not wait or loop: finish everything else and list that
+    check in the report as unverified with the exact SQL, so the lead can
+    run it later. The lead watches for an agent that runs far longer than
+    its peers, messages it to resend and hand back, and replaces it with a
+    fresh agent if it stays silent.
+
+## Mock draft: decisions
+
+ANSWERED by the owner 2026-12-30: D1, D2, D3, D4, D6, D8 and D9 as the plan
+recommends. D5 per plan 12.19. D7 changed: picks, seats and room settings are
+kept forever (they feed a future FF Beacon ADP), the results page stays as
+long as the picks do, chat is deleted after 30 days, the pool snapshot at the
+end of the draft, and only rooms with no pick at all are removed after 24
+hours. Plan section 21.2 has the full text and overrides 12.7 and the
+retention line in section 15. The owner also confirmed: names on old results are kept, and a
+deleted account has its name removed from old seats.
+
+Task id clash fixed: plan sections 12.16 and 12.17 reused MD-T070 to MD-T073,
+which stage 5 (chat) also uses. Injury history is now MD-T100 (derived table
+and script) and MD-T101 (flag levels and card section). Computer team plans
+are MD-T102 (weights and tests) and MD-T103 (lobby control and tags).
+
+Migration numbers: the plan says 0432, but the audit used up to 0453. Mock
+draft migrations start at 0454.
+
+BUILD RULE 13 (owner, 2026-12-31, in force until the owner says they are
+back): the owner is away overnight. No migration is applied and no SQL
+that writes is sent, by the lead or by any agent, because the approval
+request would sit unanswered. Migrations are written as numbered files in
+supabase/migrations/ and collected in the list below; code is built
+against them with hand typed stand-ins marked REMOVE WHEN TYPES ARE
+REGENERATED. Get as far as possible, and when the only work left needs a
+migration applied, STOP and wait. In the morning, with the owner present:
+apply the saved migrations in order, regenerate lib/database.types.ts,
+remove the stand-ins, run the held writes, then carry on. The same text is
+in docs/mock-draft/agent-rules.md.
+
+Saved for the morning (keep this list current):
+- A later additive migration must correct the seed in 0456 (it seeds the
+  High risk total as 12; the live row already holds 16) and the 24 hour
+  comment from 0467 (the rule is 72 hours). Never edit 0456 or 0467.
+- 0468 (room functions) and 0469 (Realtime policy) ARE applied. Saved, not
+  applied: supabase/migrations/0471_mock_draft_undo_order.sql. Then run the
+  rolled-back behavior test at the end of
+  docs/mock-draft/reports/MD-T038-039-build.md, then
+  scripts/mock-draft-race-check.ts (it leaves one finished room; delete it
+  with the owner present using the two statements it prints).
+- Being written 2026-12-31 night (fix agent for MD-T038): 0471 is edited
+  and supabase/migrations/0472_mock_draft_function_fixes.sql is new (owner
+  check on computer picks, recheck under the lock, pick number on a pick,
+  the lobby settings function, the 0456 seed and 0467 comment
+  corrections). Neither is applied. The full run list is the Morning run
+  list in docs/mock-draft/reports/MD-T038-039-fix.md (or -review.md if the
+  fix report is missing). 0473 is reserved for the room service agent.
+- The room service types changed functions by hand in one file under
+  lib/mock-draft/server/ marked REMOVE WHEN TYPES ARE REGENERATED.
+- After 0471 and 0472 are applied and types regenerated: delete
+  lib/mock-draft/server/pending-types.ts and its use in results.ts. Do not
+  turn on the worker or the cleanup job before 0472 is applied.
+- After 0471 and 0472 are live, add the mock draft rooms step to
+  lib/account-deletion/delete-account.ts (exact edit in
+  docs/mock-draft/reports/MD-T041-042-review.md), then run the 13 morning
+  checks listed there.
+- After 0471 and 0472 are live, schedule the two cron routes (exact
+  entries in docs/mock-draft/reports/MD-T044-045-build.md); they are built
+  but not in vercel.json.
+- 0473 is now taken: saved results (grades and lineups stored when a
+  draft completes), being written by the MD-T059 fix agent, not applied.
+- 0474 is taken: the chat event change (senderKey) and chat functions,
+  being written by the MD-T070 agent, not applied.
+- RELEASE ORDER: all four saved migrations are applied BEFORE any of this
+  code is pushed or deployed (0474 first or room owners get a 503). After
+  0474 run the NEW 133 row text and the 43 row chat test from
+  MD-T070-fix.md, not the 31 row one.
+- MORNING ORDER: apply 0471, 0472; run the 133 row behavior test from
+  MD-T038-039-fix.md (it must run BEFORE 0474); apply 0473, then 0474;
+  regenerate types; remove the stand-ins in
+  lib/mock-draft/server/pending-types.ts; run the 31 row chat test from
+  MD-T070-build.md; then the lock proof, the race check, the
+  account deletion step and the cron schedules. Check each fix report for
+  later edits to a saved migration before applying it.
+- Next free migration number: 0475.
+- (add each further saved migration file here)
+
+## Mock draft: owner back 2027-01-01
+
+The owner is back and approved applying 0471 to 0474 now. Build rule 13
+(overnight) is LIFTED; rules 1 to 12 stay. Owner decisions are in plan
+section 21.4. New work from them: MD-T110 re-center grades, MD-T111 public
+share card (design spec first), MD-T112 terms sentences and profile bio
+line, MD-T113 tools registration, entry points and ad bars, MD-T114 Run it
+again carries every setting. Setup from a league is dropped (future idea).
+Goal: finish the build today.
+
+MIGRATIONS 0471 to 0474 ARE LIVE (2027-01-01), types regenerated, stand-ins
+removed. 0475 mock_draft_shares is also LIVE. 0476 (seat mode format check) is also LIVE. 0478 (chat closes 30 minutes after the finish) is LIVE; 0477 belongs to the auto pick round 3 agent (check progress.md). Next free migration number: 0479.
+Still owed: lock proof, race check, cron schedules, real room browser and
+screen reader passes, the one gate, the commit. The switch is still OFF.
+
+OWNER RULE 2027-01-01: finish with every mock draft switch ON and both cron
+jobs scheduled, so the push launches the feature. Turn the feature switch
+on in admin (never by SQL, so caches refresh) before the browser pass, and
+leave it on. This replaces the earlier keep the switch off notes.
+
+REMIND THE OWNER AFTER THE PUSH (their tasks, do not do them): move Mock
+Draft after On The Clock in /admin/site-layout (all three lists); publish a
+staff ranking board.
+
+OWNER PRIORITY 2027-01-01 (plan 21.4 item 13): the computer auto pick must
+build logical teams, respect injuries, make each mode (rebuilder, balanced,
+competitor) behave as named, and keep modes modular so new ones (redraft,
+chopped, rookie) load as profiles. Audit task MD-T115; the browser pass and
+final reviews must include it, used as a real user would.
+
+THE FEATURE SWITCH IS ON (set in admin 2027-01-01). Test rooms in the live
+database to delete with the owner before the push: 956mb5u3nd, n13ex1wjg5,
+8jvdom1o3s, qgqfpguiiw, 8m54xgkgf1, 2j5mwcfurv, k97z7gwk84, cypxczknn8,
+wktjqy3982 (plus any from later browser passes, listed in
+progress.md under MD-T091).
+
+STATE 2027-01-01 evening: migrations 0471 to 0483 are all LIVE (next free 0484; MD-T128 may take it). Built, reviewed, fixed since the owner returned: shared grading
+(MD-T110, grades shown C- and spoken C minus, MD-T116), public share card
+(MD-T111), legal copy (MD-T112), tools registry and ad bars (MD-T113), Run
+it again (MD-T114), chat lobby to 30 minutes after the finish (MD-T117),
+computer auto pick profiles and three fix rounds (MD-T115). Both cron jobs
+are scheduled in vercel.json. STILL OWED, in order: browser pass 2 (running;
+check speed of computer picks, chat between two browsers, everything fixed
+since pass 1), fixes from it, final reviews MD-T093 (implementation,
+accessibility, security; include MD-T115 round 3 loosened bounds, MD-T114,
+MD-T116), MD-T063 bundle and disk measurement, the lock proof and race
+check, ONE full gate (typecheck, lint, npm test --silent, build), delete
+test rooms with the owner, commit on main (no push, no attribution), final
+report with the owner reminders. Owner decisions are in plan 21.4 items 1
+to 18.
+
+ADDED 2027-01-01 late: owner approved premium visuals (plan 21.4 items 25
+and 26): build every idea in docs/mock-draft/design-spec-3.md plus the lead
+list in item 26, before launch, each reviewed and fixed, THEN the last
+browser check, the full gate, test room deletion with the owner, commit.
+Other owner rulings today are plan 21.4 items 19 to 24 (accepted auto pick
+shortfalls, rebuilder 1 to 3, autopick ends only on a pick or Take back
+control, muted Draft buttons off the clock, permanent removal MD-T119,
+blocked words saved MD-T122).
+
+VISUALS BUILD ORDER (see progress.md MD-T123 to MD-T127): spec is
+docs/mock-draft/design-spec-3.md. MD-T124 results side, MD-T125 live room,
+MD-T126 three new features, MD-T127 other pages; each gets an Opus review
+and a fix agent; then the last browser check, measurements, full gate.
+Test rooms qawv0a6c3k and so9tfr1p9w added to the delete list (the admin
+account is at the 3 open rooms cap until rooms are closed). Migrations 0471
+to 0485 are LIVE (next free 0486). Gate note: tsc needs more than 4 GB.
+
+STATE 2027-01-01 night: built, reviewed and fixed: MD-T119 permanent removal,
+MD-T124 results visuals, MD-T125 live room visuals, MD-T126A and B nine
+new features, MD-T128 grade sentence and pick facts, MD-T129 loading page.
+RUNNING: MD-T127 other pages, browser pass 3. OPEN OWNER QUESTIONS: make
+room creation one save (L9 in MD-T129-fix2.md, lead pick yes, migration
+0485); Queue or Target (lead pick Queue, code keeps Queue). THEN: fixes
+from pass 3, MD-T063 measurements, lock proof and race check, ONE full
+gate (npm run typecheck now has 8192 MB), delete test rooms with the
+owner, commit on main (no push, no attribution), final report with owner
+reminders (site layout order, staff board, practice drafts in the draft
+value model, stray file named nothing in the Git folder).
+
+## Mock draft: state
+
+Updated 2027-01-01 early morning (overnight run). progress.md has every
+task line; this is the summary. Build rule 13 is in force: no migration
+and no SQL write until the owner says they are back.
+
+- Stages 0, 1, 2: done.
+- Stage 3 (server): tables done. Functions 0468 and Realtime policy 0469
+  applied. Saved, NOT applied: 0471, 0472 (function fixes, lobby settings),
+  0473 (stored results), 0474 (chat). Room service (MD-T041, T042), routes
+  (MD-T043, 34 routes plus 5 chat routes), worker and cleanup crons
+  (MD-T044, T045, built, NOT scheduled), settings page (MD-T046): built,
+  reviewed, fixed. None of it has run against a real room.
+- Stage 4 (room screens): ALL BUILT, reviewed and fixed, including
+  MD-T052 the room shell, /mock-draft/[code], /mock-draft/new, and
+  MD-T052B and T052C: the results page, /tools/mock-draft with Your mock
+  drafts, the share picture (members only), the gated listings.
+- Stage 5 (chat): MD-T070 server, T071 panel, T073 reports admin page:
+  done. Stage 6: done, MD-T077B included.
+- Injury history: MD-T100 and MD-T104 done and live.
+- Cross-check with no file mid-edit (2027-01-01): tsc clean, 3,528 mock
+  draft, guard and naming tests pass, eslint clean on the six folders.
+- NOT BUILT, needs owner answers: setup from a league (odd lineups,
+  rounds, redraft leagues). Entry points that can wait: home card,
+  footer, search, Draft Room and On The Clock buttons.
+- NOT STARTED, all need the saved migrations applied first: MD-T063 disk
+  and bundle measurement (needs the production build), Stage 7 (load
+  test, browser pass, screen reader pass, final reviews, delete test
+  rows with the owner).
+
+Nothing has run in a browser or against a real room. STOPPED here on
+2027-01-01: no agent is running. Wait for the owner (build rule 13), then
+follow the morning order below.
+
+Owner notes to raise in the final report: the grading scale (an average
+team is a D plus, about 1 in 4 an F); people in a room can see a member
+bio and join month; terms and legal copy for mock drafts (sentences in
+MD-T075-077-review.md section 3); who may see the share picture
+(MD-T052B-fix.md); a staff board must be offered at launch or the Plus
+page sentence about staff boards is untrue; setup from a league.
+
+No gate has been run and nothing is committed. Run one gate (typecheck,
+lint, npm test --silent, build) at a quiet point with no agent mid-edit,
+after removing lib/mock-draft/zz-measure.test.ts if it still exists.
+Never push.
+
+## Mock draft: waiting for the owner at the computer
+
+- ANSWERED 2026-12-31, choice A: High risk means all three seasons, or two
+  seasons with 16 or more games missed in total (plan 21.3 item 10). The 2024 and 2025 history is loaded
+  (21,095 rows) and the levels were rebuilt live on 2026-12-31 with the
+  new rule.
+- Otherwise no open question as of 2026-12-31. The owner answered nine decisions
+  that day; they are in plan section 21.3 (nflverse history for 2024 and
+  2025 approved as MD-T104; a completed draft is final; a paused room
+  closes after 72 hours, not 24; publish_board holders get ranking boards
+  without Beacon Plus; the Plus switch stays on by default; rookie pick
+  limits; no confirm step when the owner fills an empty team; chat spoken
+  by default; a failed injury rebuild does not alert).
+- Migration 0467 has a column comment that says 24 hours for the paused
+  room close. The rule is 72 hours and lives in settings; correct the
+  comment in a later additive migration (comment on column).
+- Injury tables were filled on 2026-12-30 (2,520 players, 2026 only).
+
+## Mock draft: notes for the next session
+
+- Realtime research is in docs/mock-draft/research/realtime-and-limits.md.
+  Three changes to the plan come from it and every later brief must carry
+  them: (1) the Realtime policy helper keeps EXECUTE for authenticated, or
+  every join fails with 42501; this is the one exception to the revoke rule
+  (MD-T039). (2) realtime.send swallows its own errors, so a pick can commit
+  with no event: the room also runs a slow version check every 20 to 30 s
+  besides the gap check (MD-T052). (3) access is checked only at join, so
+  closing a room sends a closed state event and the browser leaves
+  (MD-T041, MD-T052). Leave Allow public access on in Realtime settings,
+  On The Clock needs it.
+- A closed room is closed_at timestamptz on mock_draft_rooms (null means
+  open); the rooms migration must add it. Status values stay lobby, live,
+  paused, complete.
+- Rookie picks: a pick row stores only the class year and a commit sequence
+  (seq); the number shown is derived by ordering rookie picks by seq. The
+  browser sends the token r:{classYear} to take the next one.
+- Tables are applied: migrations 0456 to 0463. The schema contract is in
+  docs/mock-draft/reports/MD-T030-037-build.md. 0464 (projection_source on
+  draft_value_targets) is applied too. 0465 (injury history tables) is
+  applied too. 0466 (role change
+  functions) and 0467 (table fixes) follow; 0468 and 0469 are reserved for
+  MD-T038 and MD-T039. Next free number after those: 0470.
+- Owner edits (change, remove, roll back) stop when a draft completes. A
+  completed draft is final, which also protects the future ADP.
+- Worker must also catch a computer team left on the clock with no deadline
+  (a member deleted their account in a no-timer room).
+- The design spec is final: docs/mock-draft/design-spec.md. Section 23 is
+  the UI build order, section 20 the file owners, section 21 the data gaps
+  server tasks must cover (why a room paused itself, a Shift and R setting
+  column on mock_draft_member_views, a watcher member key in the types and
+  chat event, projected week count, player slug and results photo id).
+- Agents stall when the owner is away: an execute_sql call that writes
+  (even inside begin and rollback) can wait for approval and expire after
+  10 minutes. Briefs must say: if a database request does not return, do
+  not wait or loop; finish the rest and list the check as unverified.
+- Not yet proven: a real member websocket join on a private channel, live
+  presence, token refresh. Test in MD-T039 with the owner signed in.
+- Lead ruling for MD-T012: is_admin counts as holding the Admin system
+  role, so the owner shows the Admin badge.
+
+# Earlier work: audit fix phase (started 2026-12-25)
 
 The live handoff for the code base audit fixes is audit/HANDOFF.md. Read it
 first when resuming. It holds what is done, what is running, what waits on the

@@ -29,6 +29,7 @@
 export type ToolHref =
   | "/tools/league-pulse"
   | "/tools/on-the-clock"
+  | "/tools/mock-draft"
   | "/tools/manager-pulse"
   | "/tools/who-should-i-start"
   | "/tools/trade-calculator"
@@ -134,6 +135,20 @@ export const TOOL_CATALOG: ToolCatalogEntry[] = [
       "Live power rankings, startup draft grades, and awards",
     ],
     cta: "Open the draft room",
+  },
+  // Listed only while its switch is on (lib/listed-tools.ts).
+  {
+    href: "/tools/mock-draft",
+    eyebrow: "Mock drafts",
+    title: "Mock Draft Room",
+    pitch:
+      "Practice a dynasty startup draft with friends in a live room. The computer drafts for any team nobody takes.",
+    bullets: [
+      "Invite friends with one link",
+      "Practice on your own against computer teams",
+      "A grade for every team when the draft ends",
+    ],
+    cta: "Start a mock draft",
   },
   {
     href: "/tools/custom-rankings",

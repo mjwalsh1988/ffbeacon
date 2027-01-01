@@ -20,7 +20,9 @@
  * from the resolved map defensively falls back to scoutFallbackLabel(), a deterministic
  * "Scout-XXXX" derived from the user id. Raw auth user ids never leave this
  * module: every row returned carries only rank, display name, a signed
- * avatar URL, isYou, and stats.
+ * avatar URL, isYou, the member's badge (its style and label, never the role
+ * name), and stats. Badges are read on every request, outside the 60 second
+ * cache.
  *
  * Hidden/admin exclusion: rows for users flagged hidden_from_leaderboards,
  * and (when hideAdminUsers is on) admins, are excluded. The daily board
@@ -42,6 +44,8 @@ import {
   scoutFallbackLabel,
   type ResolvedUserIdentity,
 } from "@/lib/user-identity";
+import type { MemberBadge } from "@/lib/permissions/badge-styles";
+import { resolveMemberBadges } from "@/lib/permissions/check";
 
 export type Client = SupabaseClient<Database>;
 export type Board = "daily" | "all_time" | "streak";
@@ -303,6 +307,7 @@ interface BoardRowBase {
   scout: string;
   avatarUrl: string | null;
   isYou: boolean;
+  badge: MemberBadge | null;
 }
 
 export interface DailyBoardRow extends BoardRowBase {
@@ -336,9 +341,11 @@ export function mapRows(
   page: number,
   meId: string | null,
   identities: Map<string, ResolvedUserIdentity>,
-  firstRank: number = (page - 1) * PAGE_SIZE + 1,
+  firstRank: number | undefined,
+  badges: ReadonlyMap<string, MemberBadge>,
 ): LeaderboardRow[] {
-  const ranks = sharedRanks(headlineFigures(board, rawRows), (page - 1) * PAGE_SIZE, firstRank);
+  const offset = (page - 1) * PAGE_SIZE;
+  const ranks = sharedRanks(headlineFigures(board, rawRows), offset, firstRank ?? offset + 1);
 
   if (board === "daily") {
     return (rawRows as RawDaily[]).map((row, index): DailyBoardRow => {
@@ -348,6 +355,7 @@ export function mapRows(
         scout: identity.displayName,
         avatarUrl: identity.avatarUrl,
         isYou: meId !== null && row.user_id === meId,
+        badge: badges.get(row.user_id) ?? null,
         points: row.points,
         rounds: row.rounds,
         accuracy: row.rounds === 0 ? null : round1((row.wins / row.rounds) * 100),
@@ -363,6 +371,7 @@ export function mapRows(
         scout: identity.displayName,
         avatarUrl: identity.avatarUrl,
         isYou: meId !== null && row.user_id === meId,
+        badge: badges.get(row.user_id) ?? null,
         totalPoints: row.total_points,
         wins: row.rounds_won,
         winRate:
@@ -379,6 +388,7 @@ export function mapRows(
       scout: identity.displayName,
       avatarUrl: identity.avatarUrl,
       isYou: meId !== null && row.user_id === meId,
+      badge: badges.get(row.user_id) ?? null,
       bestStreak: row.best_signal_streak,
       currentStreak: row.current_signal_streak,
       totalPoints: row.total_points,
@@ -399,8 +409,10 @@ export async function computeYourRank(
   exclusionIds: string[],
   etDate: string,
   identities: Map<string, ResolvedUserIdentity>,
+  badges: ReadonlyMap<string, MemberBadge>,
 ): Promise<LeaderboardRow | null> {
   const myIdentity = identityFor(identities, meId);
+  const myBadge = badges.get(meId) ?? null;
 
   if (board === "daily") {
     const { data: own, error } = await admin
@@ -417,6 +429,7 @@ export async function computeYourRank(
       scout: myIdentity.displayName,
       avatarUrl: myIdentity.avatarUrl,
       isYou: true,
+      badge: myBadge,
       points: own.points,
       rounds: own.rounds,
       accuracy: own.rounds === 0 ? null : round1((own.wins / own.rounds) * 100),
@@ -438,6 +451,7 @@ export async function computeYourRank(
       scout: myIdentity.displayName,
       avatarUrl: myIdentity.avatarUrl,
       isYou: true,
+      badge: myBadge,
       totalPoints: own.total_points,
       wins: own.rounds_won,
       winRate: own.rounds_played === 0 ? null : round1((own.rounds_won / own.rounds_played) * 100),
@@ -459,6 +473,7 @@ export async function computeYourRank(
     scout: myIdentity.displayName,
     avatarUrl: myIdentity.avatarUrl,
     isYou: true,
+    badge: myBadge,
     bestStreak: own.best_signal_streak,
     currentStreak: own.current_signal_streak,
     totalPoints: own.total_points,
@@ -507,12 +522,15 @@ export async function loadLeaderboardView(
   // auth admin lookup fan-out on every leaderboard view.
   const identityIds = new Set(rawRows.map((row) => row.user_id));
   if (meId) identityIds.add(meId);
-  const identities = await cachedResolveIdentities(admin, [...identityIds]);
+  const [identities, badges] = await Promise.all([
+    cachedResolveIdentities(admin, [...identityIds]),
+    resolveMemberBadges([...identityIds]),
+  ]);
 
-  const rows = mapRows(board, rawRows, page, meId, identities, firstRank);
+  const rows = mapRows(board, rawRows, page, meId, identities, firstRank, badges);
 
   const yourRank = meId
-    ? await computeYourRank(admin, board, meId, exclusionIds, etDate, identities)
+    ? await computeYourRank(admin, board, meId, exclusionIds, etDate, identities, badges)
     : null;
 
   // The total-pages count runs OUTSIDE the 60-second cache (unlike the board
@@ -559,7 +577,8 @@ export async function loadLeaderboardPreview(
     if (meId) identityIds.add(meId);
     const identities = await cachedResolveIdentities(admin, [...identityIds]);
 
-    return mapRows("daily", rawRows, 1, meId, identities) as DailyBoardRow[];
+    // No caller draws badges on the preview, so it passes none.
+    return mapRows("daily", rawRows, 1, meId, identities, undefined, new Map()) as DailyBoardRow[];
   } catch (err) {
     console.error("[signal-scout]", err);
     return [];

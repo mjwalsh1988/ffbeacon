@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { isTopDialog, lockPageScroll } from "@/lib/dialog-layer";
 
 /**
  * What the focus trap counts as tabbable. Form fields are in the list because
@@ -78,6 +79,8 @@ export function BottomSheet({
   hideAboveClass = "md:hidden",
   showClose = true,
   closeLabel = "Close",
+  title,
+  titleRef,
   children,
 }: {
   open: boolean;
@@ -105,6 +108,12 @@ export function BottomSheet({
   showClose?: boolean;
   /** Accessible name for the built-in close button. */
   closeLabel?: string;
+  /**
+   * Draws the sheet's h2 in the strip beside the close button and names the dialog with
+   * it, so the strip is not empty. `labelledBy` is not needed with it.
+   */
+  title?: string;
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -161,10 +170,7 @@ export function BottomSheet({
 
     const onKey = (event: KeyboardEvent) => {
       // A dialog opened over the sheet is the top layer and takes its own keys.
-      const own = sheetRef.current?.parentNode;
-      for (let node: Node | null = document.activeElement; node; node = node.parentNode) {
-        if (node !== own && (node as Element).getAttribute?.("aria-modal") === "true") return;
-      }
+      if (!isTopDialog(sheetRef.current?.parentNode ?? null)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -183,12 +189,11 @@ export function BottomSheet({
       }
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      unlock();
       // Only if it is still in the document. When a breakpoint change unmounts
       // the sheet and its trigger together, focusing the removed node silently
       // dumps focus on <body> and the reader loses their place entirely.
@@ -215,7 +220,7 @@ export function BottomSheet({
       aria-labelledby={labelledBy ?? labelId}
       className={`fixed inset-0 z-50 flex items-end justify-center ${hideAboveClass}`}
     >
-      {!labelledBy && (
+      {!labelledBy && !title && (
         <span id={labelId} className="sr-only">
           {label}
         </span>
@@ -243,11 +248,24 @@ export function BottomSheet({
         <div
           className={`flex shrink-0 items-center pt-2 ${showClose ? "gap-2 px-2 pb-2" : "justify-center"}`}
         >
-          {showClose && <span aria-hidden="true" className="h-11 w-11 shrink-0" />}
-          <span
-            aria-hidden="true"
-            className={`h-1.5 w-12 bg-ink ${showClose ? "mx-auto" : ""}`}
-          />
+          {title ? (
+            <h2
+              id={labelId}
+              ref={titleRef}
+              tabIndex={-1}
+              className="ss-display mr-auto min-w-0 break-words pl-2 text-[32px] text-ink"
+            >
+              {title}
+            </h2>
+          ) : (
+            <>
+              {showClose && <span aria-hidden="true" className="h-11 w-11 shrink-0" />}
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-12 bg-ink ${showClose ? "mx-auto" : ""}`}
+              />
+            </>
+          )}
           {showClose && (
             <button
               type="button"

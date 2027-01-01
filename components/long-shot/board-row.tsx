@@ -6,11 +6,8 @@
  */
 
 import { ImageWithFallback } from "@/components/image-with-fallback";
+import { MemberName } from "@/components/member-name";
 import type { BoardRow as Row } from "@/lib/long-shot/leaderboards";
-
-export function BoardName({ row }: { row: Pick<Row, "name"> }) {
-  return <span className="font-semibold text-ink">{row.name}</span>;
-}
 
 export function BoardAvatar({ url, size }: { url: string | null; size: number }) {
   return <ImageWithFallback src={url} alt="" size={size} className="shrink-0" />;
@@ -34,7 +31,7 @@ export function BoardRowItem({
       <BoardAvatar url={row.avatarUrl} size={32} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <BoardName row={row} />
+          <MemberName name={row.name} badge={row.badge} />
           {row.isYou && (
             <span className="ss-tag ss-tag-lamp">
               You

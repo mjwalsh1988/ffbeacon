@@ -20,6 +20,7 @@ import { DiscordCtaSection } from "@/components/discord-cta-section";
 import { MemberHeroCta } from "@/components/member-hero-cta";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import {
   DecisionValuesNotice,
   decisionValuesSentence,
@@ -296,6 +297,8 @@ export default async function SignalCheckPage({
             How FF Beacon's values and projections are built, site-wide
           </Link>
         </p>
+
+        <MockDraftBar placement="trade-calculator" className="mt-12" />
       </PageBody>
       <DiscordCtaSection
         eyebrow="Not sure about the verdict?"

@@ -3,6 +3,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, type LucideIcon } from "lucide-react";
+import { isTopDialog, lockPageScroll } from "@/lib/dialog-layer";
+
+/** The slide up, with a little to spare. */
+const ENTER_MS = 250;
 
 /**
  * Accessible confirmation dialog. On desktop it pops as a centered modal; on
@@ -13,7 +17,9 @@ import { X, type LucideIcon } from "lucide-react";
  *
  * Render it only when you want it shown (parent controls `open` via state).
  * Entrance and exit are animated; the exit runs before `onCancel`/`onConfirm`
- * fire so the parent can unmount after the animation.
+ * fire so the parent can unmount after the animation. Only the first answer counts,
+ * and the backdrop takes none until the entrance is over: a second press on the
+ * button that opened this, or one on a box still sliding up, would cancel unseen.
  */
 export function ConfirmDialog({
   title,
@@ -25,6 +31,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   focusCancel = false,
+  announcer,
 }: {
   title: string;
   description: React.ReactNode;
@@ -36,6 +43,8 @@ export function ConfirmDialog({
   onCancel: () => void;
   /** First focus on Cancel, so a repeated Enter does not confirm. */
   focusCancel?: boolean;
+  /** Live regions that must sit inside this modal dialog to be heard. */
+  announcer?: React.ReactNode;
 }) {
   const titleId = useId();
   const descId = useId();
@@ -44,6 +53,8 @@ export function ConfirmDialog({
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
+  const answered = useRef(false);
+  const settled = useRef(false);
 
   // Portal needs a document; only available after hydration.
   useEffect(() => setMounted(true), []);
@@ -53,10 +64,15 @@ export function ConfirmDialog({
     if (!mounted) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const raf = requestAnimationFrame(() => setShown(true));
+    const entering = setTimeout(() => {
+      settled.current = true;
+    }, ENTER_MS);
     (focusCancel ? cancelRef : confirmRef).current?.focus();
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
 
     const onKey = (event: KeyboardEvent) => {
+      // A dialog opened over this one is the top layer and takes its own keys.
+      if (!isTopDialog(dialogRef.current?.parentNode ?? null)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close(onCancel);
@@ -80,8 +96,9 @@ export function ConfirmDialog({
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(entering);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
+      unlock();
       previouslyFocused?.focus();
     };
     // We intentionally only run this on mount; close() is stable enough here.
@@ -90,6 +107,8 @@ export function ConfirmDialog({
 
   // Play the exit animation, then invoke the chosen callback.
   const close = (cb: () => void) => {
+    if (answered.current) return;
+    answered.current = true;
     setShown(false);
     window.setTimeout(cb, 180);
   };
@@ -112,7 +131,9 @@ export function ConfirmDialog({
       <button
         type="button"
         aria-label="Dismiss dialog"
-        onClick={() => close(onCancel)}
+        onClick={() => {
+          if (settled.current) close(onCancel);
+        }}
         className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 ${
           shown ? "opacity-100" : "opacity-0"
         }`}
@@ -141,6 +162,9 @@ export function ConfirmDialog({
             <div id={descId} className="mt-2 text-sm leading-relaxed text-ink-muted">
               {description}
             </div>
+            {/* Beside the description, not inside it: status text must not
+                become part of the dialog's description. */}
+            {announcer}
           </div>
           {/* Corner close, same as every other dialog on the site. It cancels,
               which is what Escape and a backdrop tap already do; this is the

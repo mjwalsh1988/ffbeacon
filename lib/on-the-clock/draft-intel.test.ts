@@ -3,7 +3,8 @@ import { orderByAdp, simulateRemainingDraft, survivorsAt, goneBefore, nextPickFo
 import { buildMarketCurve, computePickSurplus, marketValueAt, surplusByRoster } from "./surplus";
 import { detectRun, detectTierCliffs, turnAlert } from "./draft-alerts";
 import { computeDraftPulse, fallbackSlotsFromDraftSettings } from "./draft-pulse";
-import { computeDraftGrades, letterFor } from "./draft-grade";
+import { letterFor } from "@/lib/draft-grading/scale";
+import { computeDraftGrades } from "./draft-grade";
 import { DEFAULT_ON_THE_CLOCK_SETTINGS } from "./default-settings";
 import type { RankedPlayer } from "./board-types";
 import type { CurrentDraftPick } from "./pick-ownership";

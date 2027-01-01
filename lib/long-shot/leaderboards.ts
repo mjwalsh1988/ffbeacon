@@ -15,6 +15,7 @@
  * your-rank strip does; daily is ranked on finish time too, so it has no ties. The exclusion set is read outside the cache and
  * passed as an argument, which puts it in the key and makes a hide take
  * effect within the TTL. Raw user ids never leave this module.
+ * A row's badge is its style and label only, read outside the cache.
  */
 
 import { unstable_cache } from "next/cache";
@@ -23,6 +24,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { resolveUserIdentities, scoutFallbackLabel, type ResolvedUserIdentity } from "@/lib/user-identity";
 import { sharedRanks } from "@/lib/leaderboard-ranks";
+import type { MemberBadge } from "@/lib/permissions/badge-styles";
+import { resolveMemberBadges } from "@/lib/permissions/check";
 import { dailyRank, inList, loadExclusionSet } from "./rank";
 import type { LongShotSettings } from "./types";
 
@@ -40,6 +43,7 @@ export interface BoardRow {
   name: string;
   avatarUrl: string | null;
   isYou: boolean;
+  badge: MemberBadge | null;
   /** The board's headline figure: points for daily and all_time, the current streak for streak. */
   figure: number;
   /** A second figure: days played (all_time), best streak (streak), bonus points (daily). */
@@ -203,6 +207,7 @@ export function mapRows(
   ranks: readonly number[],
   meId: string | null,
   identities: ReadonlyMap<string, ResolvedUserIdentity>,
+  badges: ReadonlyMap<string, MemberBadge>,
 ): BoardRow[] {
   return raw.map((r, i) => {
     const identity = identities.get(r.user_id) ?? { displayName: scoutFallbackLabel(r.user_id), avatarUrl: null };
@@ -211,6 +216,7 @@ export function mapRows(
       name: identity.displayName,
       avatarUrl: identity.avatarUrl,
       isYou: meId !== null && r.user_id === meId,
+      badge: badges.get(r.user_id) ?? null,
       figure: r.figure,
       secondary: r.secondary,
     };
@@ -273,13 +279,14 @@ export async function loadLeaderboardView(
   const { raw, ranks } = await cachedBoard(page, excluded);
   const ids = raw.map((r) => r.user_id);
   if (meId) ids.push(meId);
-  const [identities, mine, total] = await Promise.all([
+  const [identities, badges, mine, total] = await Promise.all([
     cachedResolveIdentities(admin, ids),
+    resolveMemberBadges(ids),
     meId ? yourRow(admin, board, requestedDate, meId, excluded) : Promise.resolve(null),
     countBoardRows(admin, board, requestedDate, excluded),
   ]);
-  const rows = mapRows(raw, ranks, meId, identities);
-  const yourRank = mine ? mapRows([mine], [mine.rank], meId, identities)[0] : null;
+  const rows = mapRows(raw, ranks, meId, identities, badges);
+  const yourRank = mine ? mapRows([mine], [mine.rank], meId, identities, badges)[0] : null;
   return {
     board,
     page,

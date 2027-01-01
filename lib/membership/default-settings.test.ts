@@ -8,7 +8,11 @@ describe("DEFAULT_MEMBERSHIP_SETTINGS", () => {
     expect(d).toEqual({
       sales: { enabled: false },
       programStartsOn: "2027-02-01",
-      features: { "game-plan": { premium: true }, "ranking-boards": { premium: false } },
+      features: {
+        "game-plan": { premium: true },
+        "ranking-boards": { premium: false },
+        "mock-draft-boards": { premium: true },
+      },
       rankingBoards: { freeLimit: 2, memberLimit: 25 },
       season: {
         startMonth: 8,
@@ -64,6 +68,24 @@ describe("mergeMembershipSettings", () => {
     const merged = mergeMembershipSettings({ sales: { enabled: true }, programStartsOn: "2027-02-01" });
     expect(merged.features["ranking-boards"].premium).toBe(false);
     expect(merged.rankingBoards).toEqual({ freeLimit: 2, memberLimit: 25 });
+  });
+
+  it("gives a row saved before mock draft boards existed their default, keeping its switches", () => {
+    const merged = mergeMembershipSettings({
+      sales: { enabled: true },
+      features: { "game-plan": { premium: false }, "ranking-boards": { premium: true } },
+    });
+    expect(merged.features).toEqual({
+      "game-plan": { premium: false },
+      "ranking-boards": { premium: true },
+      "mock-draft-boards": { premium: true },
+    });
+    expect(merged.sales.enabled).toBe(true);
+  });
+
+  it("keeps a stored mock draft boards switch that is off", () => {
+    const merged = mergeMembershipSettings({ features: { "mock-draft-boards": { premium: false } } });
+    expect(merged.features["mock-draft-boards"].premium).toBe(false);
   });
 
   it("drops keys it does not know", () => {

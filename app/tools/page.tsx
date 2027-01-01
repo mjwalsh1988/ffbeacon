@@ -9,6 +9,7 @@ import {
   Search,
   Swords,
   Timer,
+  Users,
   UserSearch,
   ArrowRight,
   Gamepad2,
@@ -27,8 +28,10 @@ import {
   type ToolCatalogEntry,
   type ToolHref,
 } from "@/lib/tools-catalog";
+import { listedTools } from "@/lib/listed-tools";
 import { applyOrder } from "@/lib/site-layout/order";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/tools" },
@@ -48,14 +51,21 @@ export default async function ToolsPage() {
   // Confirmed Discord members are already in the community, and linking them
   // back to /tools from the tools page is circular, so we point them at the
   // newly launched free games instead.
-  const [isMember, layout] = await Promise.all([isDiscordMember(), loadSiteLayout()]);
+  const [isMember, layout, mockDraftOn] = await Promise.all([
+    isDiscordMember(),
+    loadSiteLayout(),
+    isMockDraftListed(),
+  ]);
   // The section order is the admin-edited layout (/admin/site-layout); the
   // catalog's own order is only the fallback.
-  const tools = applyOrder(TOOLS, layout.toolsPage.toolOrder, (tool) => tool.href);
+  const tools = listedTools(
+    applyOrder(TOOLS, layout.toolsPage.toolOrder, (tool) => tool.href),
+    mockDraftOn,
+  );
   return (
     <main id="main">
       <PageBody>
-        <Masthead isMember={isMember} />
+        <Masthead isMember={isMember} count={tools.length} />
         {/* Each tool after the first opens on a soft rule. */}
         <div className="mt-8">
           {tools.map((tool) => (
@@ -71,13 +81,13 @@ export default async function ToolsPage() {
 
 /* ---------- Masthead ---------- */
 
-function Masthead({ isMember }: { isMember: boolean }) {
+function Masthead({ isMember, count }: { isMember: boolean; count: number }) {
   return (
     <PageMasthead
       eyebrow="Tools"
       title="Every tool you need, none of the noise."
       description="Real Sleeper league sync, live draft help, trade grades, and confident waiver bids in one place. All built to work the same by eye or by ear."
-      stats={[{ label: "Tools", value: String(TOOLS.length), accent: "cyan" }]}
+      stats={[{ label: "Tools", value: String(count), accent: "cyan" }]}
       actions={
         <>
           <MemberHeroCta
@@ -111,6 +121,7 @@ type Tool = ToolCatalogEntry & { icon: LucideIcon };
 const TOOL_ICONS: Record<ToolHref, LucideIcon> = {
   "/tools/league-pulse": Workflow,
   "/tools/on-the-clock": Timer,
+  "/tools/mock-draft": Users,
   "/tools/manager-pulse": UserSearch,
   "/tools/who-should-i-start": Swords,
   "/tools/trade-calculator": Scale,

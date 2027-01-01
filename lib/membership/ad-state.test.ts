@@ -9,6 +9,13 @@ const strict = vi.fn();
 const h = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof import("./test-db").fakeDb>,
   access: {} as Record<string, unknown>,
+  mockDraft: false as boolean | "fails",
+}));
+vi.mock("@/lib/mock-draft/settings-store", () => ({
+  isMockDraftEnabled: async () => {
+    if (h.mockDraft === "fails") throw new Error("down");
+    return h.mockDraft;
+  },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("./settings", () => ({
@@ -24,7 +31,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => h.db.client,
 }));
 
-import { loadAdReader, loadAdWindow, loadBoardBenefit, loadHomeAd, loadHomeStrip, loadMembershipCost, loadMembershipCostOrNull } from "./ad-state";
+import { loadAdReader, loadAdWindow, loadBoardBenefit, loadHomeAd, loadHomeStrip, loadMembershipCost, loadMockBoardCost, loadMockBoards, loadMembershipCostOrNull } from "./ad-state";
 
 const settings = (sales: boolean, premium = true, programStartsOn = "2027-02-01", boards = false) => ({
   ...structuredClone(DEFAULT_MEMBERSHIP_SETTINGS),
@@ -52,6 +59,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.db = fakeDb({ products: [monthlyRow] });
   h.access = { signedIn: true, userId: "u", isAdmin: false, isMember: false };
+  h.mockDraft = false;
 });
 
 describe("loadAdWindow", () => {
@@ -88,6 +96,39 @@ describe("loadMembershipCost", () => {
     expect(await loadMembershipCostOrNull()).toBeNull();
     strict.mockResolvedValueOnce(settings(true, false));
     expect(await loadMembershipCostOrNull()).toBe("The Game Plan is free with an account.");
+  });
+});
+
+describe("ranking boards in mock drafts", () => {
+  const mock = (premium = true) => {
+    const base = settings(true);
+    return { ...base, features: { ...base.features, "mock-draft-boards": { premium } } };
+  };
+
+  it("is not mentioned while mock drafts are off or the switch cannot be read", async () => {
+    load.mockResolvedValue(mock());
+    for (const off of [false, "fails"] as const) {
+      h.mockDraft = off;
+      expect(await loadMembershipCost(BEFORE)).not.toMatch(/mock draft/i);
+      expect(await loadMembershipCost(AFTER)).not.toMatch(/mock draft/i);
+    }
+  });
+
+  it("is priced for both sides of the paywall date while mock drafts are on", async () => {
+    load.mockResolvedValue(mock());
+    h.mockDraft = true;
+    expect(await loadMembershipCost(BEFORE)).toContain(
+      "Mock drafts are free with an account. Until February 1, 2027, everyone can use their own rankings, or a staff member's, in them. From that date you need Beacon Plus to do that.",
+    );
+    expect(await loadMembershipCost(AFTER)).toContain(
+      "Mock drafts are free with an account. You need Beacon Plus to use your own rankings, or a staff member's, in them.",
+    );
+  });
+
+  it("is not sold while its own switch is off", async () => {
+    load.mockResolvedValue(mock(false));
+    h.mockDraft = true;
+    expect(await loadMembershipCost(AFTER)).not.toMatch(/mock draft/i);
   });
 });
 
@@ -218,5 +259,64 @@ describe("equal board limits", () => {
     load.mockResolvedValue(equal);
     expect(await loadBoardBenefit()).toBeNull();
     expect(await loadMembershipCost(AFTER)).not.toContain("ranking board");
+  });
+});
+
+describe("the mock draft line in the ads", () => {
+  const mock = (premium = true) => {
+    const base = settings(true);
+    return { ...base, features: { ...base.features, "mock-draft-boards": { premium } } };
+  };
+
+  it("is empty while mock drafts are off or the switch cannot be read", async () => {
+    load.mockResolvedValue(mock());
+    for (const off of [false, "fails"] as const) {
+      h.mockDraft = off;
+      expect(await loadMockBoards(BEFORE)).toBeNull();
+      expect(await loadMockBoards(AFTER)).toBeNull();
+      expect(await loadMockBoardCost(BEFORE)).toBeNull();
+      expect(await loadHomeAd()).toMatchObject({ mockDraft: false, mockBoards: null });
+    }
+  });
+
+  it("carries the paywall date from the settings while it is ahead", async () => {
+    load.mockResolvedValue(mock());
+    h.mockDraft = true;
+    expect(await loadMockBoards(BEFORE)).toEqual({ from: "February 1, 2027" });
+    expect(await loadMockBoards(AFTER)).toEqual({ from: null });
+    expect(await loadMockBoardCost(BEFORE)).toContain("Mock drafts are free with an account. Until February 1, 2027,");
+    expect(await loadHomeAd()).toMatchObject({ mockDraft: true });
+  });
+
+  it("is passed to the home offer on both sides of the paywall date", async () => {
+    load.mockResolvedValue(mock());
+    h.mockDraft = true;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(BEFORE);
+      expect(await loadHomeAd()).toMatchObject({ mockBoards: { from: "February 1, 2027" } });
+      vi.setSystemTime(AFTER);
+      expect(await loadHomeAd()).toMatchObject({ mockBoards: { from: null } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sells nothing while its own switch is off", async () => {
+    h.mockDraft = true;
+    load.mockResolvedValue(mock(false));
+    expect(await loadMockBoards(AFTER)).toBeNull();
+    expect(await loadMockBoardCost(BEFORE)).toBeNull();
+    expect(await loadHomeAd()).toMatchObject({ mockDraft: true, mockBoards: null });
+  });
+
+  it("follows the gate's own fallback when the settings cannot be read", async () => {
+    h.mockDraft = true;
+    const real = await vi.importActual<typeof import("./settings")>("./settings");
+    const broken = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { message: "down" } }) }) }) }) };
+    bustMemo("settings:membership");
+    load.mockImplementation(() => real.loadMembershipSettings(broken as never));
+    // No good copy: the defaults, with the paywall already started, as the lock beside the sentence uses.
+    expect(await loadMockBoards()).toEqual({ from: null });
   });
 });

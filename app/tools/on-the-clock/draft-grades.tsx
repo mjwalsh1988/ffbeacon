@@ -16,6 +16,10 @@
  */
 
 import { GraduationCap } from "lucide-react";
+import { GradeLetter } from "@/components/draft-grading/grade-letter";
+import { GradeReview } from "@/components/draft-grading/grade-review";
+import { AVERAGE_TEAM_SENTENCE, shownScore } from "@/lib/draft-grading/scale";
+import { ordinal } from "@/lib/league-team-status";
 import type { DraftGrade } from "@/lib/on-the-clock/draft-grade";
 import { EmptyCard, LoadingCard, NotStartedCard } from "./states";
 
@@ -97,7 +101,7 @@ export function DraftGrades({
         <p className="mt-2 max-w-3xl text-base text-ink-muted">
           Curved against the {grades.length - 1} other{" "}
           {grades.length === 2 ? "draft" : "drafts"} in this room, not against every draft on the
-          site. Everyone here picks from the same pool.
+          site. {AVERAGE_TEAM_SENTENCE} Everyone here picks from the same pool.
           {inProgress && " The draft is still running, so these move with every pick."}
         </p>
         {!pulseAvailable && (
@@ -114,24 +118,23 @@ export function DraftGrades({
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 py-3">
                 <span
-                  aria-hidden="true"
                   className={`ss-display w-16 shrink-0 text-5xl ${letterTone(grade.letter)}`}
                 >
-                  {grade.letter}
-                </span>
+                  <GradeLetter letter={grade.letter} />
+                  <span className="sr-only"> grade</span>
+                </span>{" "}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-base font-bold text-ink">
+                  <span className="block break-words text-base font-bold text-ink">
                     {grade.ownerName}
                     {grade.isYou && (
                       <span className="ss-tag ss-tag-violet ml-2">(You)</span>
                     )}
                   </span>
                   {grade.teamName && (
-                    <span className="block truncate text-sm text-ink-subtle">{grade.teamName}</span>
+                    <span className="block break-words text-sm text-ink-subtle">{grade.teamName}</span>
                   )}
                   <span className="mt-0.5 block text-sm text-ink-muted">
-                    Grade {grade.letter}, {grade.score.toFixed(0)} out of 100, ranked{" "}
-                    {grade.rank} of {grades.length} in this draft.
+                    {`${shownScore(grade.score)} out of 100, ${ordinal(grade.rank)} of ${grades.length} in this draft.`}
                   </span>
                 </span>
                 <span
@@ -143,7 +146,7 @@ export function DraftGrades({
               </summary>
 
               <div className="space-y-4 pb-4">
-                <p className="text-base leading-relaxed text-ink">{grade.review}</p>
+                <p className="text-base leading-relaxed text-ink"><GradeReview review={grade.review} /></p>
 
                 <div>
                   <h3 className="ss-kicker">

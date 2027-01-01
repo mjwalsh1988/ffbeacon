@@ -61,7 +61,6 @@ import { trackEvent } from "@/lib/analytics";
 import type { TeamRollup } from "@/lib/on-the-clock/rosters";
 import type { Award } from "@/lib/on-the-clock/awards";
 import type { DraftGrade } from "@/lib/on-the-clock/draft-grade";
-import type { PickSurplus } from "@/lib/on-the-clock/surplus";
 import type { PassedOn } from "@/lib/on-the-clock/draft-recap";
 import type { TradeItemGroup } from "@/lib/on-the-clock/trade-analyzer";
 import type { CurrentDraftPick } from "@/lib/on-the-clock/pick-ownership";
@@ -133,9 +132,9 @@ import {
 import { turnPhase, waitingSentence } from "@/lib/on-the-clock/turn-state";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 // NOTE: no static imports here for buildTradeCatalog, buildTeamRollups,
-// computeDraftAwards, computeDraftGrades, computePickSurplus, buildMarketCurve,
-// tradeMarginsFor, computePassedOn, buildRecapText, buildPickValueLookup, or
-// lookupPickValue. None of them answer anything the default "pick" view shows,
+// computeDraftAwards, gradeDraft, tradeMarginsFor, computePassedOn,
+// buildRecapText, buildPickValueLookup, or lookupPickValue. None of them answer
+// anything the default "pick" view shows,
 // and together they are about 3,000 lines (awards.ts alone is 1,285). They are
 // loaded as a group through lib/on-the-clock/heavy-engines.ts, dynamically,
 // the first time a view besides "pick" needs them; see the `heavyEngines`
@@ -214,7 +213,7 @@ import {
   readWatchlist,
   writeWatchlist,
 } from "./draft-prefs";
-import { LoadingCard, ErrorCard, EmptyCard } from "./states";
+import { LoadingCard, ErrorCard, EmptyCard, NEVER_REGRADED } from "./states";
 
 /**
  * Reserved-height, `aria-busy` fallback for a view panel while its chunk
@@ -442,7 +441,6 @@ const NO_GONE: GoneBeforeEntry[] = [];
 const NO_ROLLUPS: TeamRollup[] = [];
 const NO_AWARDS: Award[] = [];
 const NO_GRADES: DraftGrade[] = [];
-const NO_SURPLUS: PickSurplus[] = [];
 const NO_PASSED_ON: PassedOn[] = [];
 const NO_TRADE_GROUPS: TradeItemGroup[] = [];
 const NO_PULSE_TEAMS: DraftPulseTeam[] = [];
@@ -2941,7 +2939,7 @@ export function OnTheClockClient({
   // used to sit above the board and has been removed; nothing on the board reads
   // a rollup now, so building them there was work thrown away on every pick.
   //
-  // GRADES BELONGS IN THIS LIST. It was missing, and computeDraftGrades returns
+  // GRADES BELONGS IN THIS LIST. It was missing, and gradeDraft returns
   // an empty array for empty rollups, so every LIVE draft showed no grades at
   // all: the tab rendered its "nothing to grade yet" state forever. Snapshot
   // mode hid it, because a version 2 snapshot serves frozen grades and never
@@ -2996,9 +2994,8 @@ export function OnTheClockClient({
   // never drift). Live mode recomputes on every sync from the rollups, the
   // league's trades, the made picks, the ADP map, and the league's slot model.
   // Only while that tab is open (and the board is ready) so other tabs stay cheap.
-  const pulseTeams = snapshotMode
-    ? (snapshot.pulse?.teams ?? NO_PULSE_TEAMS)
-    : (pulse?.teams ?? NO_PULSE_TEAMS);
+  const shownPulse = snapshotMode ? snapshot.pulse : pulse;
+  const pulseTeams = shownPulse?.teams ?? NO_PULSE_TEAMS;
 
   // Has anything actually happened? Awards, grades, and Draft Pulse all answer
   // questions about picks, and before the first one they produced a full page of
@@ -3032,56 +3029,37 @@ export function OnTheClockClient({
 
   // ---- Draft grades. Frozen in snapshot mode; live mode recomputes while the
   // tab is open so the rest of the room stays cheap on every realtime pick. ----
-  // A version 2 snapshot serves frozen grades and never reads this, so computing
-  // it there walked the whole board and every pick on every render of a
-  // completed draft and threw the result away.
-  // `draftStarted` too: with no picks, DraftGrades renders its not-started card
-  // and throws this away, after sorting the whole 800-player board to build a
-  // market curve for nothing.
-  const gradesNeedSurplus =
-    gradesNeeded &&
-    draftStarted &&
-    !(snapshotMode && snapshot.snapshotVersion >= 2);
-  const gradesContext =
-    heavyEngines && gradesNeedSurplus && tradeReady
-      ? (() => {
-          const valueByPlayerId = new Map<string, number>();
-          const valueBySleeperId = new Map<string, number>();
-          for (const p of boardPlayers) {
-            valueByPlayerId.set(p.playerId, p.value);
-            if (p.sleeperId) valueBySleeperId.set(p.sleeperId, p.value);
-          }
-          return heavyEngines.computePickSurplus({
-            picks: draftCache.picks,
-            valueByPlayerId,
-            valueBySleeperId,
-            curve: heavyEngines.buildMarketCurve(boardPlayers),
-          });
-        })()
-      : NO_SURPLUS;
-
+  // A saved draft serves its saved grades. A version 1 copy has none and is never
+  // regraded, on the Grades tab or on the completion screen.
+  // `draftStarted` too: with no picks, DraftGrades renders its not-started card,
+  // and grading would sort the whole 800-player board for nothing.
+  const neverGraded = snapshotMode && snapshot.snapshotVersion < 2;
   const grades =
-    snapshotMode && snapshot.snapshotVersion >= 2
+    snapshotMode
       ? snapshot.grades
       : // Gated on tradeReady, so it never grades a half-loaded room.
         heavyEngines &&
           gradesNeeded &&
+          draftStarted &&
           tradeReady &&
           settings.grades.enabled
-        ? heavyEngines.computeDraftGrades({
+        ? heavyEngines.gradeDraft({
             rollups: teamRollups,
-            pulseTeams,
-            pickSurpluses: gradesContext,
+            // Teams and slots from one pulse, as the snapshot finalizer does.
+            pulse: {
+              teams: pulseTeams,
+              slotCount: shownPulse?.slots.length ?? 0,
+            },
+            picks: draftCache.picks,
+            board: boardPlayers,
             tradeMarginByRoster: heavyEngines.tradeMarginsFor(
               tradeHistory ?? [],
               tradeHistoryContext,
             ),
-            startingSlotCount: pulse?.slots.length ?? 0,
             isDynasty,
             settings: settings.grades,
-            picks: draftCache.picks,
             inProgress: draftInProgress,
-          })
+          }).grades
         : NO_GRADES;
 
   // What each of your picks cost you against the board. Only computed on the
@@ -3530,12 +3508,13 @@ export function OnTheClockClient({
                   season={draftCache.draft.season}
                   sleeperLeagueId={draftCache.draft.sleeperLeagueId}
                   // Same signal as the other five heavy-engines panels: the
-                  // grade shown here comes from heavyEngines.computeDraftGrades,
+                  // grade shown here comes from heavyEngines.gradeDraft,
                   // so a room opened directly on an already-finished draft can
                   // reach this screen before that chunk has loaded. Without
                   // this, the grade, best pick, worst pick and biggest hole
                   // tiles used to pop in with no warning once it arrived.
                   enginesLoading={!heavyEngines || tradeHistoryLoading}
+                  gradesFrozen={neverGraded}
                   gradesUnavailable={
                     heavyEngines !== null &&
                     !tradeHistoryLoading &&
@@ -4036,10 +4015,10 @@ export function OnTheClockClient({
               <h2 id="otc-view-grades-title" className="sr-only">
                 {viewLabels.grades}
               </h2>
-              {snapshotMode && snapshot.snapshotVersion < 2 ? (
+              {neverGraded ? (
                 <EmptyCard
                   title="This draft was locked before grades existed."
-                  body="Its results are frozen as computed, so it will not be regraded. New drafts are graded automatically."
+                  body={NEVER_REGRADED}
                 />
               ) : (
                 <div className="space-y-6">

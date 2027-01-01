@@ -58,6 +58,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/guides/fantasy-football-playoffs": "Playoff Guide",
   "/join": "Join the Discord",
   "/login": "Sign in",
+  "/mock-draft": "Mock Draft",
   "/my-beacon": "My Beacon",
   "/my-beacon/account": "Account",
   "/my-beacon/bookmarks": "Bookmarks",
@@ -78,6 +79,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/tools/faab/guillotine": "Guillotine Calculator",
   "/tools/free-agent-finder": "Free Agent Finder",
   "/tools/league-pulse": "League Pulse",
+  "/tools/mock-draft": "Mock Draft",
   "/tools/on-the-clock": "On The Clock",
   "/tools/trade-calculator": "Signal Check Trade Calculator",
   "/tools/trade-calculator/v": "Shared Verdict",
@@ -108,7 +110,7 @@ const NON_NAVIGABLE = new Set([
  * Steps left out of the trail altogether: parts of an address that are not
  * places, so "Auth" and "Callback" are never read out before a page's name.
  */
-const HIDDEN_PARENTS = new Set(["/auth", "/auth/callback"]);
+const HIDDEN_PARENTS = new Set(["/auth", "/auth/callback", "/draft-card"]);
 
 /**
  * Route trees that draw their own breadcrumb inside their own chrome, so the
@@ -143,6 +145,18 @@ const ALL_CAPS = new Set([
  * until then, and when the order cannot be read, the crumb is the plain word.
  */
 const ORDER_PATH = /^\/(?:my-beacon|admin)\/orders\/[0-9a-f-]{36}$/;
+
+/**
+ * A public draft card's address ends in a random token. The page names itself by the
+ * card's name (SetBreadcrumbLabel); until then the crumb is the plain words.
+ */
+const DRAFT_CARD_PATH = /^\/draft-card\/[^/]+$/;
+
+/**
+ * A mock draft room's address ends in its code. The room names itself by its own name
+ * (SetBreadcrumbLabel); on its results page, and until then, the crumb is the plain words.
+ */
+const MOCK_ROOM_PATH = /^\/mock-draft\/(?!new$)[^/]+$/;
 
 /**
  * A slug turned back into something readable: hyphens become spaces, each word
@@ -215,7 +229,13 @@ export function buildBreadcrumbs(pathname: string): Crumb[] {
       index === 1 && segments[0] === "rankings"
         ? formatPhraseFromSlug(segment)
         : null;
-    const orderLabel = ORDER_PATH.test(prefix) ? "Order" : null;
+    const orderLabel = ORDER_PATH.test(prefix)
+      ? "Order"
+      : DRAFT_CARD_PATH.test(prefix)
+        ? "Draft card"
+        : MOCK_ROOM_PATH.test(prefix)
+          ? "Draft room"
+          : null;
     const label = ROUTE_LABELS[prefix] ?? formatLabel ?? orderLabel ?? humanizeSegment(segment);
     crumbs.push({
       label,
@@ -241,6 +261,8 @@ export function buildBreadcrumbs(pathname: string): Crumb[] {
  */
 const CRUMB_HREF_OVERRIDES: Record<string, string> = {
   "/rankings": RANKINGS_HUB_HREF,
+  // Rooms live under /mock-draft, which has no page of its own. The tool page is its home.
+  "/mock-draft": "/tools/mock-draft",
 };
 
 /**

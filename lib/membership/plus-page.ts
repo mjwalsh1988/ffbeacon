@@ -50,6 +50,11 @@ export interface PlusPageInput {
    * quote it to them. "failed" when it could not be read.
    */
   account?: PlusAccount | "failed" | null;
+  /**
+   * The mock draft feature switch. Nothing about mock drafts is said unless it is
+   * true.
+   */
+  mockDraft?: boolean;
 }
 
 export interface PlusPlanRow {
@@ -90,6 +95,11 @@ export interface PlusPageModel {
    * date they start, set only while it is still ahead.
    */
   boards: (BoardLimits & { from: string | null }) | null;
+  /**
+   * Ranking boards in mock drafts, or null while they are not sold or mock drafts
+   * are off. `from` is as for boards.
+   */
+  mockBoards: { from: string | null } | null;
   faq: { question: string; answer: string }[];
   close: { text: string } | null;
   firstMonth: number;
@@ -129,6 +139,9 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     boardState === "free" || !boardLimitsDiffer(settings.rankingBoards)
       ? null
       : { ...settings.rankingBoards, from: boardState === "before" ? paywallDate : null };
+  const mockDraft = input.mockDraft === true;
+  const mockState = mockDraft ? featureState(settings, "mock-draft-boards", now) : "free";
+  const mockBoards = mockState === "free" ? null : { from: mockState === "before" ? paywallDate : null };
 
   const manualWords = [payments.paypal ? "PayPal" : null, payments.venmo ? "Venmo" : null]
     .filter((w): w is string => w !== null)
@@ -340,6 +353,9 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
     boards?.from
       ? `Every account can have up to ${settings.rankingBoards.memberLimit} ranking boards until ${paywallDate}.`
       : null,
+    mockBoards?.from
+      ? `Everyone can use their own rankings, or a staff member's, in mock drafts until ${paywallDate}.`
+      : null,
   ].filter(Boolean);
   const notice = freeUntil.length > 0 ? `${freeUntil.join(" ")}${joining}` : null;
 
@@ -448,12 +464,18 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
       : []),
     {
       question: "What stays free?",
-      answer: `Rankings, the trade calculator, the draft room, the other league pages, the games and the guides. Beacon Plus covers the Game Plan${
+      answer: `Rankings, the trade calculator, the draft room,${mockDraft ? " mock drafts," : ""} the other league pages, the games and the guides. Beacon Plus covers the Game Plan${
         !boards
           ? "."
           : boards.from
             ? `. From ${boards.from} it also raises the limit on ranking boards from ${boards.freeLimit} to ${boards.memberLimit}.`
             : ` and raises the limit on ranking boards from ${boards.freeLimit} to ${boards.memberLimit}.`
+      }${
+        !mockBoards
+          ? ""
+          : mockBoards.from
+            ? ` From ${mockBoards.from} you need Beacon Plus to use your own rankings, or a staff member's, in a mock draft.`
+            : " You need Beacon Plus to use your own rankings, or a staff member's, in a mock draft."
       }`,
     },
     ...(boards
@@ -505,6 +527,7 @@ export function buildPlusPage(input: PlusPageInput): PlusPageModel {
         : null,
     reviewIncluded,
     boards,
+    mockBoards,
     faq,
     close:
       monthly?.control && !member && !holds

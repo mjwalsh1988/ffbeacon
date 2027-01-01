@@ -62,11 +62,7 @@ const TABS: Tab[] = [
 const TAB =
   "flex min-h-[56px] flex-1 items-center justify-center border-t-4 text-[13px] font-bold no-underline";
 
-export function MobileTabBar({
-  homeLabel = HOME_NAV_LABEL,
-  leagueJobs = false,
-  guest = false,
-}: {
+type MobileTabBarProps = {
   /** The Home tab's label. Defaults to "Home". */
   homeLabel?: string;
   /** The admin switch layout.cockpit.leagueJobs. Inside a league it swaps the
@@ -75,7 +71,20 @@ export function MobileTabBar({
   leagueJobs?: boolean;
   /** A signed-out reader: job labels that open a locked page say so. */
   guest?: boolean;
-}) {
+};
+
+/** The site bar, except in a mock draft room that draws its own. */
+export function MobileTabBar(props: MobileTabBarProps) {
+  const { tabsReplaced } = useMobileNav();
+  const inRoom = (usePathname() ?? "/").startsWith("/mock-draft/");
+  return tabsReplaced && inRoom ? null : <SiteTabBar {...props} />;
+}
+
+function SiteTabBar({
+  homeLabel = HOME_NAV_LABEL,
+  leagueJobs = false,
+  guest = false,
+}: MobileTabBarProps) {
   const pathname = usePathname() ?? "/";
   const { mobileOpen, setMobileOpen, menuTriggerRef } = useMobileNav();
   const jobMode = leagueJobs && jobForLeaguePath(pathname, null) !== null;

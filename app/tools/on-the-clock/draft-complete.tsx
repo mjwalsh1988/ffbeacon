@@ -58,6 +58,10 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
+import { GradeLetter } from "@/components/draft-grading/grade-letter";
+import { GradeReview } from "@/components/draft-grading/grade-review";
+import { shownScore } from "@/lib/draft-grading/scale";
+import { NEVER_REGRADED } from "./states";
 import type { DraftGrade } from "@/lib/on-the-clock/draft-grade";
 import type { DraftPulseTeam } from "@/lib/on-the-clock/draft-pulse";
 import type { PublicOffer } from "@/lib/commerce/public-offer";
@@ -103,6 +107,8 @@ export interface DraftCompleteProps {
   enginesLoading?: boolean;
   /** True once loading is over and no team in the room could be graded. */
   gradesUnavailable?: boolean;
+  /** A saved draft from before grades existed. It says so and never waits for one. */
+  gradesFrozen?: boolean;
   /**
    * The Personal Team Review, offered between the look-back and the League
    * Pulse handoff. Null when the store is closed or the placement is off, and
@@ -299,6 +305,7 @@ export function DraftComplete({
   changedSinceDraft,
   enginesLoading = false,
   gradesUnavailable = false,
+  gradesFrozen = false,
   reviewOffer = null,
   myRosterId = null,
   linkUsername = null,
@@ -315,7 +322,7 @@ export function DraftComplete({
    * indicator on the whole screen: the record, the roster and the League
    * Pulse handoff below never wait on it, and it does not gate them.
    */
-  const gradePending = enginesLoading && !myGrade;
+  const gradePending = enginesLoading && !myGrade && !gradesFrozen;
 
   /* Anything we do not know is left out rather than shown as a dash: a missing
      grade means the room could not be graded, and a placeholder would imply a
@@ -330,7 +337,7 @@ export function DraftComplete({
         key="score"
         icon={Award}
         label="Composite score"
-        value={String(Math.round(myGrade.score))}
+        value={String(shownScore(myGrade.score))}
         detail={`Out of 100, curved inside this league. ${ordinal(myGrade.rank)} of ${teamCount}.`}
         accent="purple"
       />,
@@ -433,9 +440,9 @@ export function DraftComplete({
               {leagueName}, {season}, {teamCount} teams. There is nobody left to
               pick, so here is how it went.
             </p>
-            {gradesUnavailable ? (
+            {gradesFrozen || gradesUnavailable ? (
               <p className="mt-2 text-base leading-relaxed text-ink">
-                This draft could not be graded yet.
+                {gradesFrozen ? NEVER_REGRADED : "This draft could not be graded yet."}
               </p>
             ) : null}
           </div>
@@ -445,10 +452,8 @@ export function DraftComplete({
               <p className="ss-kicker">
                 Your draft grade
               </p>
-              <p
-                className="ss-display mt-1 text-[clamp(88px,14vw,140px)] text-ink"
-              >
-                {myGrade.letter}
+              <p className="ss-display mt-1 text-[clamp(88px,14vw,140px)] text-ink">
+                <GradeLetter letter={myGrade.letter} />
               </p>
               <p className="mt-2 text-sm text-ink-muted">
                 {ordinal(myGrade.rank)} of {teamCount} in the room
@@ -497,7 +502,7 @@ export function DraftComplete({
                 The read on your draft
               </p>
               <p className="mt-3 text-base leading-relaxed text-ink">
-                {myGrade.review}
+                <GradeReview review={myGrade.review} />
               </p>
             </div>
           ) : null}

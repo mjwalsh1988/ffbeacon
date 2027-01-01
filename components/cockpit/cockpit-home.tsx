@@ -20,6 +20,7 @@ import { CockpitLeagues } from "@/components/cockpit/cockpit-leagues";
 import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-note";
 import { CockpitSaveHandle } from "@/components/cockpit/cockpit-save-handle";
 import { PlusCockpitLine } from "@/components/membership/plus-cockpit-line";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 
 /**
  * The member home on "/" (CK-T132): what a signed-in member gets in place of
@@ -134,6 +135,8 @@ export async function CockpitHome({
           ))}
         </ul>
       </section>
+
+      <MockDraftBar placement="my-signal" className="mt-12" />
 
       {data && (
         <Suspense fallback={null}>

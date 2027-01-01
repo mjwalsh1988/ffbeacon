@@ -1,4 +1,5 @@
 import { suspendedPage } from "@/lib/account-tracking/reader-access";
+import { isMockDraftEnabled } from "@/lib/mock-draft/settings-store";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { loadSavedSleeperHandle } from "@/lib/sleeper-handle/resolve";
@@ -33,9 +34,10 @@ export default async function ProfilePage() {
 
   // The saved handle comes through the one module allowed to read it (D1).
   let accountUnread = false;
-  const [savedHandle, limit] = await Promise.all([
+  const [savedHandle, limit, mockDrafts] = await Promise.all([
     loadSavedSleeperHandle(supabase, { onReadFailed: () => void (accountUnread = true) }),
     loadSleeperSaveLimit(user!.id),
+    isMockDraftEnabled().catch(() => false),
   ]);
   const displayName =
     typeof user!.user_metadata?.display_name === "string"
@@ -100,6 +102,7 @@ export default async function ProfilePage() {
               initialLastName={prefs?.last_name ?? ""}
               initialDisplayName={displayName}
               initialBio={prefs?.bio ?? ""}
+              mockDrafts={mockDrafts}
             />
           )}
         </div>

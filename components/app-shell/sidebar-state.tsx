@@ -24,6 +24,9 @@ type MobileNavState = {
   setMobileOpen: (next: boolean) => void;
   /** The Menu tab. The drawer returns focus here when it closes. */
   menuTriggerRef: RefObject<HTMLButtonElement | null>;
+  /** A mock draft room draws its own bottom bar, so the site's is left out. */
+  tabsReplaced: boolean;
+  setTabsReplaced: (next: boolean) => void;
 };
 
 const MobileNavContext = createContext<MobileNavState | null>(null);
@@ -31,9 +34,10 @@ const MobileNavContext = createContext<MobileNavState | null>(null);
 export function MobileNavProvider({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const menuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [tabsReplaced, setTabsReplaced] = useState(false);
   const value = useMemo(
-    () => ({ mobileOpen, setMobileOpen, menuTriggerRef }),
-    [mobileOpen],
+    () => ({ mobileOpen, setMobileOpen, menuTriggerRef, tabsReplaced, setTabsReplaced }),
+    [mobileOpen, tabsReplaced],
   );
   return <MobileNavContext.Provider value={value}>{children}</MobileNavContext.Provider>;
 }

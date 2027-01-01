@@ -4,7 +4,10 @@ import { gamePlanCostSentence } from "@/lib/membership/copy";
 
 const sales = vi.hoisted(() => ({ enabled: false }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
-vi.mock("@/lib/membership/settings", () => ({ loadMembershipSettings: async () => ({ sales }) }));
+vi.mock("@/lib/membership/settings", () => ({
+  loadMembershipSettings: async () => ({ sales }),
+  MEMBERSHIP_SETTINGS_MEMO_KEY: "settings:membership",
+}));
 vi.mock("@/lib/llms/data", async (original) => ({
   ...(await original<object>()),
   loadLlmsData: async () => ({ formats: [], sources: [], categories: [], articles: [], articleCount: 0 }),
@@ -14,6 +17,8 @@ const FREE = "The Game Plan is free with an account.";
 const boards = vi.hoisted(() => ({ cost: null as string | null }));
 const gamePlan = vi.hoisted(() => ({ cost: "The Game Plan is free with an account." as string | null }));
 vi.mock("@/lib/membership/ad-state", () => ({
+  loadMockBoards: async () => null,
+  loadAdWindow: async () => null,
   loadBoardCost: async () => boards.cost,
   loadMembershipCostOrNull: async () =>
     gamePlan.cost === null ? null : [gamePlan.cost, boards.cost].filter(Boolean).join(" "),
@@ -42,6 +47,12 @@ describe("/llms.txt", () => {
       expect(states.filter((s) => text.includes(s))).toEqual([]);
     }
     gamePlan.cost = FREE;
+  });
+
+  it("lets no cache outside Next keep a copy, which revalidatePath could not clear", async () => {
+    for (const get of [GET, getFull]) {
+      expect((await get()).headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
+    }
   });
 
   it("gives the ranking board limits, there and in the full text, only while they are sold", async () => {

@@ -1,6 +1,9 @@
 import { ARTICLE_INDEX_LIMIT, buildLlmsFullTxt } from "@/lib/llms/llms-full-txt";
 import { loadLlmsData } from "@/lib/llms/data";
 import { loadMembershipCostOrNull } from "@/lib/membership/ad-state";
+import { MEMBERSHIP_SETTINGS_MEMO_KEY } from "@/lib/membership/settings";
+import { bustMemo } from "@/lib/memo-ttl";
+import { isMockDraftEnabled } from "@/lib/mock-draft/settings-store";
 
 /**
  * /llms-full.txt, the companion to /llms.txt.
@@ -24,15 +27,18 @@ import { loadMembershipCostOrNull } from "@/lib/membership/ad-state";
 export const revalidate = 3600;
 
 export async function GET() {
-  const [data, membershipCost] = await Promise.all([
+  // As /llms.txt: a rebuild reads the settings fresh, not this server's copy.
+  bustMemo(MEMBERSHIP_SETTINGS_MEMO_KEY);
+  const [data, membershipCost, mockDraftOn] = await Promise.all([
     loadLlmsData(ARTICLE_INDEX_LIMIT),
     loadMembershipCostOrNull(),
+    isMockDraftEnabled().catch(() => false),
   ]);
 
-  return new Response(buildLlmsFullTxt(data, { membershipCost }), {
+  return new Response(buildLlmsFullTxt(data, { membershipCost, mockDraftOn }), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=0, must-revalidate",
       "X-Robots-Tag": "all",
     },
   });

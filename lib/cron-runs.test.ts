@@ -92,6 +92,15 @@ describe("CRON_JOBS registry", () => {
   });
 });
 
+describe("the mock draft jobs", () => {
+  it.each([
+    ["mock-draft-advance", "* * * * *"],
+    ["mock-draft-cleanup", "20 11 * * *"],
+  ])("registers %s on %s", (name, schedule) => {
+    expect(CRON_JOBS.find((job) => job.name === name)).toMatchObject({ schedule, addedOn: "2027-01-01" });
+  });
+});
+
 describe("failedStepsOf", () => {
   it("reads a non-empty failedSteps list and ignores anything else", () => {
     expect(failedStepsOf({ failedSteps: ["defenseSplits: timeout"] })).toEqual(["defenseSplits: timeout"]);

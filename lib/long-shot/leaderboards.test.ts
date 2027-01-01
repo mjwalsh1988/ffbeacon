@@ -1,5 +1,41 @@
-import { describe, expect, it } from "vitest";
-import { boardCacheKey, mapRows, queryBoardPage, queryBoardRows, type Board } from "./leaderboards";
+import { describe, expect, it, vi } from "vitest";
+import {
+  boardCacheKey,
+  loadLeaderboardView,
+  mapRows,
+  queryBoardPage,
+  queryBoardRows,
+  type Board,
+} from "./leaderboards";
+import type { LongShotSettings } from "./types";
+
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
+
+const roleRead = vi.hoisted(() => ({ failing: false }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    from: (table: string) => ({
+      select: () => ({
+        in: () => {
+          if (table !== "user_roles") return { eq: async () => ({ data: [], error: null }) };
+          const role = {
+            slug: "mods",
+            name: "Moderators",
+            badge_style: "tag_lamp",
+            badge_label: "Mod",
+            sort_order: 1,
+            role_permissions: [{ permission_key: "members.show_badge" }],
+          };
+          return Promise.resolve(
+            roleRead.failing
+              ? { data: null, error: { message: "down" } }
+              : { data: [{ user_id: "me", roles: role }], error: null },
+          );
+        },
+      }),
+    }),
+  }),
+}));
 
 /** A recording query builder: captures order and filters, returns no rows. */
 function recorder() {
@@ -67,6 +103,7 @@ describe("mapRows", () => {
     [26, 27],
     "u1",
     identities,
+    new Map(),
   );
 
   it("carries the ranks it is given and marks the reader", () => {
@@ -115,6 +152,59 @@ describe("queryBoardPage ranks", () => {
 
   it("numbers the daily board in order, since finish time already splits its ties", async () => {
     expect(await ranks("daily", 2, [90, 90])).toEqual([26, 27]);
+  });
+});
+
+describe("loadLeaderboardView member badges", () => {
+  const admin = () => {
+    const row = {
+      user_id: "me",
+      total_points: 300,
+      bonus_points: 0,
+      completed_at: "2026-11-08T10:00:00.000Z",
+    };
+    return {
+      from: (table: string) => {
+        const data = table === "long_shot_attempts" ? [row] : [];
+        const api: Record<string, unknown> = {
+          range: async () => ({ data, error: null }),
+          maybeSingle: async () => ({ data: data[0] ?? null, error: null }),
+          then: (resolve: (v: unknown) => unknown) =>
+            Promise.resolve({ data, count: 0, error: null }).then(resolve),
+        };
+        for (const op of ["select", "eq", "gt", "lt", "in", "not", "or", "order"]) api[op] = () => api;
+        return api;
+      },
+      auth: { admin: { getUserById: async () => ({ data: { user: null }, error: null }) } },
+    } as never;
+  };
+  const load = () =>
+    loadLeaderboardView(
+      admin(),
+      { leaderboards: { hide_admin_users: false } } as LongShotSettings,
+      "daily",
+      1,
+      "2026-11-08",
+      "2026-11-08",
+      "me",
+    );
+
+  it("puts the badge on the listed row and the your-rank row", async () => {
+    roleRead.failing = false;
+    const view = await load();
+    const badge = { style: "tag_lamp", label: "Mod" };
+    expect(view.rows[0].badge).toEqual(badge);
+    expect(view.yourRank?.badge).toEqual(badge);
+  });
+
+  it("still loads the board, without badges, when the roles cannot be read", async () => {
+    roleRead.failing = true;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = await load();
+    expect(view.rows).toHaveLength(1);
+    expect(view.rows[0].badge).toBeNull();
+    expect(view.yourRank?.badge).toBeNull();
+    errorSpy.mockRestore();
   });
 });
 

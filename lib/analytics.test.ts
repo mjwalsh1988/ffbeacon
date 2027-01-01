@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   isAdminPath,
   isGoogleAnalyticsEnabled,
+  isUnmeasuredPath,
   parseAuthEventCookie,
   sectionOf,
   trackEvent,
@@ -66,5 +67,22 @@ describe("isGoogleAnalyticsEnabled", () => {
     expect(isGoogleAnalyticsEnabled()).toBe(false);
     vi.stubEnv("VERCEL_ENV", "");
     expect(isGoogleAnalyticsEnabled()).toBe(false);
+  });
+});
+
+describe("isUnmeasuredPath", () => {
+  it("covers admin and the draft cards, whose address is the only key to them", () => {
+    expect(isUnmeasuredPath("/admin/orders")).toBe(true);
+    expect(isUnmeasuredPath(`/draft-card/${"a".repeat(32)}`)).toBe(true);
+    expect(isUnmeasuredPath("/draft-cards")).toBe(false);
+    expect(isUnmeasuredPath("/tools/mock-draft")).toBe(false);
+  });
+
+  it("sends no event from a draft card", () => {
+    const gtag = vi.fn();
+    vi.stubGlobal("window", { gtag, location: { pathname: "/draft-card/abc" } });
+    trackEvent("login", { method: "email" });
+    expect(gtag).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 });

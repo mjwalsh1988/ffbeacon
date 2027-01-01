@@ -1,3 +1,4 @@
+import { requireMockDraftSettings } from "@/lib/mock-draft/settings-store";
 import { renderHeadlineCard } from "@/lib/og/headline-card";
 import { redirectToCanonical, refuseOverPictureLimit } from "@/lib/og/picture-request";
 
@@ -379,6 +380,17 @@ const PAGE_CARDS: Record<string, PageCard> = {
     path: "/donate",
     badge: "Donate",
   },
+  // Drawn only while the mock draft switch is on (see GET).
+  "mock-draft": {
+    eyebrow: "Mock draft room",
+    headlineTop: "Draft together,",
+    headlineBottom: "or on your own",
+    subhead:
+      "A live dynasty startup mock draft. The computer drafts for any team nobody takes.",
+    facts: ["Free account", "Up to 16 teams", "Works with screen readers"],
+    path: "/tools/mock-draft",
+    badge: "Mock Draft",
+  },
   plus: {
     eyebrow: "Beacon Plus",
     headlineTop: "A Game Plan for",
@@ -404,7 +416,9 @@ const PAGE_CARDS: Record<string, PageCard> = {
  *
  * 1200x630 Open Graph and Twitter card for one of the site's fixed pages.
  * Static per key, so it caches hard at the edge and reads no content from the
- * database. A draw that misses the edge cache is rate limited.
+ * database. A draw that misses the edge cache is rate limited. The mock draft
+ * card is the exception: no cache keeps it, so it stops with its switch. When the
+ * switch cannot be read it answers 503, which no cache keeps either.
  */
 export async function GET(
   request: Request,
@@ -412,15 +426,21 @@ export async function GET(
 ) {
   const { key } = await params;
   const card = Object.hasOwn(PAGE_CARDS, key) ? PAGE_CARDS[key] : undefined;
-  if (!card) {
-    return new Response("Not found", { status: 404 });
+  if (!card) return new Response("Not found", { status: 404 });
+  if (key === "mock-draft") {
+    const settings = await requireMockDraftSettings().catch(() => null);
+    if (!settings) return new Response("Try again", { status: 503, headers: { "Cache-Control": "no-store" } });
+    if (!settings.feature.enabled) return new Response("Not found", { status: 404 });
   }
   const elsewhere = redirectToCanonical(request, "");
   if (elsewhere) return elsewhere;
   const refused = await refuseOverPictureLimit(request);
   if (refused) return refused;
-  return renderHeadlineCard({
-    ...card,
-    footerLeft: card.path === "/" ? "ffbeacon.com" : `ffbeacon.com${card.path}`,
-  });
+  return renderHeadlineCard(
+    {
+      ...card,
+      footerLeft: card.path === "/" ? "ffbeacon.com" : `ffbeacon.com${card.path}`,
+    },
+    key === "mock-draft" ? "public, max-age=0, must-revalidate" : undefined,
+  );
 }

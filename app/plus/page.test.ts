@@ -41,4 +41,9 @@ describe("the Beacon Plus page robots rule", () => {
     lastGood.mockReturnValue(null);
     expect((await generateMetadata()).robots).toBeUndefined();
   });
+
+  it("leaves mock drafts out of the description, which outlives the switch in search results", async () => {
+    load.mockResolvedValue(sales(true));
+    expect((await generateMetadata()).description).not.toMatch(/mock draft/i);
+  });
 });

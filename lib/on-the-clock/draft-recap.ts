@@ -15,6 +15,7 @@
  * Pure and deterministic.
  */
 
+import { gradeText } from "@/lib/draft-grading/scale";
 import type { RankedPlayer } from "./board-types";
 import type { Award } from "./awards";
 import type { DraftGrade } from "./draft-grade";
@@ -116,7 +117,7 @@ export function buildRecapText(input: RecapInput): string {
     lines.push("Grades");
     for (const g of input.grades) {
       const name = g.teamName ? `${g.ownerName} (${g.teamName})` : g.ownerName;
-      lines.push(`  ${g.letter}  ${name}`);
+      lines.push(`  ${gradeText(g.letter)}: ${name}`);
     }
     lines.push("");
   }

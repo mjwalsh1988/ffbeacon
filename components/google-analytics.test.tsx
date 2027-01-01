@@ -103,6 +103,10 @@ describe("the head script", () => {
     expect(load({ path: "/admin/orders" }).disabled()).toBe(true);
   });
 
+  it("measures nothing on a draft card", () => {
+    expect(load({ path: "/draft-card/abc" }).disabled()).toBe(true);
+  });
+
   it("answers for the switch where the site is not measured, with no Google command", () => {
     const page = load({ id: null });
     expect(page.window.ffAnalyticsOn?.()).toBe(true);

@@ -8,6 +8,10 @@ vi.mock("@/lib/stripe/client", () => ({
   retrieveCheckoutSession: stripe.session,
   stripeMode: (live: boolean | null) => (live === false ? "other" : "same"),
 }));
+const mockDraft = vi.hoisted(() => ({
+  leaveAllRooms: vi.fn(async (_admin: unknown, _userId: string): Promise<void> => {}),
+}));
+vi.mock("@/lib/mock-draft/server/leave-rooms", () => mockDraft);
 
 import {
   DELETION_ERRORS,
@@ -210,6 +214,7 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubGlobal("setTimeout", (fn: () => void) => fn());
   stripe.session.mockReset().mockResolvedValue({ ok: false });
+  mockDraft.leaveAllRooms.mockReset().mockResolvedValue();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -246,6 +251,26 @@ describe("deleteAccount", () => {
     const db = full();
     await go(db);
     expect(db.log.indexOf("remove user-avatars")).toBeLessThan(db.log.indexOf("delete account"));
+  });
+
+  it("leaves mock draft rooms once, before the account goes", async () => {
+    const db = full();
+    mockDraft.leaveAllRooms.mockImplementation(async () => {
+      expect(db.users[USER]).toBeDefined();
+      db.log.push("leave rooms");
+    });
+    expect(await go(db)).toEqual(done);
+    expect(mockDraft.leaveAllRooms.mock.calls).toEqual([[db.admin, USER]]);
+    expect(db.log.indexOf("leave rooms")).toBeLessThan(db.log.indexOf("delete account"));
+  });
+
+  it("keeps the account when the mock draft rooms cannot be left, and finishes on a second run", async () => {
+    const db = full();
+    mockDraft.leaveAllRooms.mockRejectedValueOnce(new Error("down"));
+    expect(await go(db)).toEqual({ ok: false, error: DELETION_ERRORS.partial });
+    expect(db.users[USER]).toBeDefined();
+    expect(db.tables.account_deletions[0].failed_step).toBe("mock draft rooms");
+    expect(await go(db)).toEqual(done);
   });
 
   it("leaves messages alone when the address was never confirmed", async () => {
@@ -504,6 +529,8 @@ describe("what an order or a donation stops", () => {
     expect(await go(db)).toEqual({ ok: false, error: DELETION_ERRORS.partial });
     expect(db.users[USER]).toBeDefined();
     expect(db.tables.account_deletions[0].failed_step).toBe("orders changed during the deletion");
+    // The account stays, so its teams and rooms stay with it.
+    expect(mockDraft.leaveAllRooms).not.toHaveBeenCalled();
     db.afterRecord(() => {});
     db.tables.orders.find((o) => o.id === change.id)!.payment_status = "paid";
     db.tables.order_admin_snapshots.push({ order_id: change.id });

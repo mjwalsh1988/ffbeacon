@@ -17,16 +17,20 @@ import {
   type AccountScope,
   type LoginEventPage,
 } from "@/lib/account-tracking/store";
+import type { RoleOption } from "@/lib/permissions/role-input";
+import { listMemberRoleIds, listRoles } from "@/lib/permissions/roles-store";
 import { AccountsTable } from "./accounts-table";
 import { BackfillForm } from "./backfill-form";
 import { SleeperAccountReset } from "./sleeper-account-reset";
 import { LoginEventsTable } from "./login-events-table";
+import { OneAccount } from "./one-account";
 import { countLabel } from "./labels";
 
 export const metadata: Metadata = { title: "Accounts" };
 export const dynamic = "force-dynamic";
 
 const PAGE = "/admin/system/accounts";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type View = "suspicious" | "signups" | "logins";
 
@@ -55,10 +59,15 @@ export default async function AccountsPage({
     view?: string | string[];
     page?: string | string[];
     older?: string | string[];
+    account?: string | string[];
   }>;
 }) {
   await requireAdmin(PAGE);
   const sp = await searchParams;
+  // A link from another admin page opens one account, on its own.
+  if (typeof sp.account === "string" && UUID.test(sp.account)) {
+    return <OneAccount userId={sp.account} />;
+  }
   const requestedView = typeof sp.view === "string" ? sp.view : "";
   const view: View = VIEWS.some((v) => v.id === requestedView)
     ? (requestedView as View)
@@ -94,6 +103,22 @@ export default async function AccountsPage({
     failed = true;
   }
 
+  let roles: { options: RoleOption[]; held: Record<string, string[]> } | null = null;
+  if (accounts) {
+    try {
+      const [all, held] = await Promise.all([
+        listRoles(admin),
+        listMemberRoleIds(
+          admin,
+          accounts.entries.map((entry) => entry.record.user_id),
+        ),
+      ]);
+      roles = { options: all.map(({ id, name }) => ({ id, name })), held };
+    } catch (err) {
+      console.error("[admin/accounts] roles read failed", err);
+    }
+  }
+
   const result = accounts ?? logins;
   const extraParams: Record<string, string> = {};
   if (view !== "suspicious") extraParams.view = view;
@@ -109,8 +134,8 @@ export default async function AccountsPage({
         <p className="mt-4 max-w-3xl text-sm text-ink-muted">
           What the site saw when each account signed up, how it has used league pages since, and
           the signals that make an account look fake or abusive. The signals are advisory: nothing
-          blocks an account because of them. Suspending an account closes league pages for it and
-          nothing else. It stays signed in and the rest of the site works as before. No address is
+          blocks an account because of them. Suspending an account closes league pages and mock
+          drafts for it. It stays signed in and the rest of the site works as before. No address is
           stored, only a salted hash of one.
         </p>
       </div>
@@ -256,6 +281,7 @@ export default async function AccountsPage({
               ) : (
                 <AccountsTable
                   entries={accounts.entries}
+                  roles={roles}
                   caption={`${active.heading}, ${
                     older ? "all accounts" : `signed up since ${trackingStarted}`
                   }, page ${accounts.page} of ${accounts.totalPages}.`}

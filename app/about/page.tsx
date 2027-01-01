@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { TOOLS_NAV } from "@/lib/site";
+import { listedTools } from "@/lib/listed-tools";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 import { AuthorPortrait } from "@/components/author-portrait";
 import { ContactPanel } from "@/components/contact-panel";
 import { DiscordCtaSection } from "@/components/discord-cta-section";
@@ -125,16 +127,17 @@ function listSentence(items: string[]): string {
 export default async function AboutPage() {
   // Confirmed Discord members already have the community; point the closing CTA
   // at the product instead of the invite.
-  const [isMember, counts, membershipCost] = await Promise.all([
+  const [isMember, counts, membershipCost, mockDraftOn] = await Promise.all([
     isDiscordMember(),
     loadSiteCounts(),
     loadMembershipCost(),
+    isMockDraftListed(),
   ]);
 
   const stats: MastheadStat[] = [
     {
       label: "Free tools",
-      value: String(TOOLS_NAV.length),
+      value: String(listedTools(TOOLS_NAV, mockDraftOn).length),
       detail: "Some need a free account",
       accent: "cyan",
     },

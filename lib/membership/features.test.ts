@@ -5,10 +5,11 @@ import { featureState, isFeaturePremium, PREMIUM_FEATURES, programStart } from "
 const settings = DEFAULT_MEMBERSHIP_SETTINGS;
 
 describe("PREMIUM_FEATURES", () => {
-  it("is Game Plan and ranking boards, each with its switch in the settings", () => {
+  it("lists the three features, each with its switch in the settings", () => {
     expect(PREMIUM_FEATURES.map((f) => [f.key, f.name])).toEqual([
       ["game-plan", "Game Plan"],
       ["ranking-boards", "Ranking boards"],
+      ["mock-draft-boards", "Mock draft ranking boards"],
     ]);
     expect(Object.keys(settings.features)).toEqual(PREMIUM_FEATURES.map((f) => f.key));
     for (const f of PREMIUM_FEATURES) expect(f.summary.length).toBeGreaterThan(0);

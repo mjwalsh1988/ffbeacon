@@ -4,6 +4,7 @@
  */
 
 import { BlueprintPreview } from "@/components/blueprint-feature-strip";
+import type { PlusPageModel } from "@/lib/membership/plus-page";
 import { PlusHomeStrip } from "./plus-home-strip";
 import { ReviewRow } from "./review-row";
 
@@ -16,6 +17,8 @@ export function PlusHomeOffer({
   monthlyCents,
   reviewCents,
   boardLimit,
+  mockDraft,
+  mockBoards,
 }: {
   variant: "before" | "after";
   startDate: string;
@@ -24,6 +27,10 @@ export function PlusHomeOffer({
   reviewCents: number | null;
   /** A member's ranking board limit. Null while every account has the same limit. */
   boardLimit: number | null;
+  /** The mock draft switch is on. */
+  mockDraft?: boolean;
+  /** Ranking boards in mock drafts, when they are sold. */
+  mockBoards?: PlusPageModel["mockBoards"];
 }) {
   return (
     <div className="ss-page py-8 sm:py-12">
@@ -32,6 +39,8 @@ export function PlusHomeOffer({
         startDate={startDate}
         monthlyCents={monthlyCents}
         boardLimit={boardLimit}
+        mockDraft={mockDraft}
+        mockBoards={mockBoards}
         preview={<BlueprintPreview grades={EXAMPLE_GRADES} overall="6.1" />}
       />
       {reviewCents !== null && <ReviewRow basicPriceCents={reviewCents} href="/tools/league-pulse" findLeague />}

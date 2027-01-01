@@ -12,6 +12,7 @@ import { loadOfferState } from "@/lib/commerce/offer";
 import { loadMonthlyPriceCents } from "@/lib/commerce/products";
 import type { Product } from "@/lib/commerce/types";
 import { formatEasternLongDate } from "@/lib/datetime";
+import { isMockDraftEnabled } from "@/lib/mock-draft/settings-store";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getMembershipAccess } from "./access";
 import { boardCostSentence, boardLimitsDiffer, gamePlanCostSentence } from "./copy";
@@ -49,6 +50,50 @@ const startDateOf = (settings: MembershipSettings) =>
 const boardCost = (settings: MembershipSettings, now: Date) =>
   boardCostSentence(featureState(settings, "ranking-boards", now), startDateOf(settings), settings.rankingBoards);
 
+/** The mock draft feature switch. A failed read is off, so nothing is said about mock drafts. */
+async function mockDraftOn(): Promise<boolean> {
+  try {
+    return await isMockDraftEnabled();
+  } catch {
+    return false;
+  }
+}
+
+/** What ranking boards in mock drafts cost, or null while they are free or mock drafts are off. */
+async function mockBoardCost(settings: MembershipSettings, now: Date): Promise<string | null> {
+  const state = featureState(settings, "mock-draft-boards", now);
+  if (state === "free" || !(await mockDraftOn())) return null;
+  return state === "before"
+    ? `Mock drafts are free with an account. Until ${startDateOf(settings)}, everyone can use their own rankings, or a staff member's, in them. From that date you need Beacon Plus to do that.`
+    : "Mock drafts are free with an account. You need Beacon Plus to use your own rankings, or a staff member's, in them.";
+}
+
+/**
+ * Ranking boards in mock drafts for a place that lists what Beacon Plus has.
+ * `from` is the paywall date while it is ahead. Null while they are free, or mock
+ * drafts are off or their switch cannot be read. A failed settings read follows
+ * the gate's own fallback (loadMembershipSettings).
+ */
+export async function loadMockBoards(now: Date = new Date()): Promise<{ from: string | null } | null> {
+  try {
+    const settings = await loadMembershipSettings(createAdminClient());
+    const state = featureState(settings, "mock-draft-boards", now);
+    if (state === "free" || !(await mockDraftOn())) return null;
+    return { from: state === "before" ? startDateOf(settings) : null };
+  } catch {
+    return null;
+  }
+}
+
+/** The same as the cost sentence, for an ad shown before the paywall date. */
+export async function loadMockBoardCost(now: Date = new Date()): Promise<string | null> {
+  try {
+    return await mockBoardCost(await loadMembershipSettings(createAdminClient()), now);
+  } catch {
+    return null;
+  }
+}
+
 /** What the premium features cost today, in sentences that follow the settings. */
 export async function loadMembershipCost(
   now: Date = new Date(),
@@ -58,6 +103,7 @@ export async function loadMembershipCost(
   return [
     gamePlanCostSentence(featureState(settings, "game-plan", now), startDateOf(settings)),
     boardCost(settings, now),
+    await mockBoardCost(settings, now),
   ]
     .filter(Boolean)
     .join(" ");
@@ -148,6 +194,9 @@ export interface HomeAd {
   monthlyCents: number;
   reviewCents: number | null;
   boardLimit: number | null;
+  /** The mock draft switch, for the line that says what stays free. */
+  mockDraft?: boolean;
+  mockBoards?: { from: string | null } | null;
 }
 
 /** What the home page offer needs, or null when it cannot be shown. */
@@ -155,10 +204,12 @@ export async function loadHomeAd(): Promise<HomeAd | null> {
   const adWindow = await loadAdWindow();
   if (!adWindow) return null;
   // Only the "after" strip prints a price, so only it reads one.
-  const [monthlyCents, review, boardLimit] = await Promise.all([
+  const [monthlyCents, review, boardLimit, mockDraft, mockBoards] = await Promise.all([
     adWindow.state === "on" ? loadMonthlyCents() : null,
     loadCheapestReview(),
     loadBoardBenefit(),
+    mockDraftOn(),
+    loadMockBoards(),
   ]);
   if (monthlyCents === null && adWindow.state === "on") return null;
   return {
@@ -167,6 +218,8 @@ export async function loadHomeAd(): Promise<HomeAd | null> {
     monthlyCents: monthlyCents ?? 0,
     reviewCents: review?.price_cents ?? null,
     boardLimit,
+    mockDraft,
+    mockBoards,
   };
 }
 

@@ -23,7 +23,13 @@ const SHIPPED_ORDER_2026_09_14 = [
 
 /** 2026-09-26: Beacon Ranker (/tools/custom-rankings) joins last, which is
  * where normalizeOrder puts it in a stored row that predates it. */
-const SHIPPED_ORDER = [...SHIPPED_ORDER_2026_09_14, "/tools/custom-rankings", "/tools/free-agent-finder"];
+/** 2026-12-31: the mock draft (/tools/mock-draft) joins after On The Clock. */
+const SHIPPED_ORDER = [
+  ...SHIPPED_ORDER_2026_09_14,
+  "/tools/mock-draft",
+  "/tools/custom-rankings",
+  "/tools/free-agent-finder",
+];
 
 /** The layout the site carried on 2026-09-14, frozen. What migration 0282 seeds. */
 const LAYOUT_2026_09_14 = {
@@ -96,6 +102,7 @@ const LAYOUT_TODAY = {
     blueprintStrip: { enabled: true },
     cards: [
       ...LAYOUT_2026_09_14.homepage.cards,
+      { href: "/tools/mock-draft", width: 1, badge: "new-tool", highlight: "cyan" },
       { href: "/tools/custom-rankings", width: 1, badge: "new-tool", highlight: "cyan" },
       { href: "/tools/free-agent-finder", width: 1, badge: null, highlight: null },
     ],
@@ -136,6 +143,7 @@ describe("the defaults", () => {
       ["/tools/league-pulse", "new-features", "green"],
       ["/tools/who-should-i-start", "new-features", "green"],
       ["/tools/manager-pulse", "new-tool", "cyan"],
+      ["/tools/mock-draft", "new-tool", "cyan"],
       ["/tools/custom-rankings", "new-tool", "cyan"],
     ]);
     expect(DEFAULT_SITE_LAYOUT.homepage.cards.every((c) => c.width === 1)).toBe(true);

@@ -11,6 +11,7 @@ import {
   Scale,
   Timer,
   Trophy,
+  Users,
   Workflow,
 } from "lucide-react";
 import { Panel } from "@/components/dashboard-panel";
@@ -18,6 +19,8 @@ import { LinkTile } from "@/components/link-tile";
 import { OfferView } from "@/components/commerce/offer-view";
 import { loadCommerceSettings } from "@/lib/commerce/settings";
 import { createAdminClient } from "@/lib/supabase/server";
+import { listedTools } from "@/lib/listed-tools";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 
 /** The layout's title template does not reach this page, which shares its segment. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -103,6 +106,12 @@ const TOOLS: Destination[] = [
     icon: Timer,
   },
   {
+    href: "/tools/mock-draft",
+    title: "Mock Draft Room",
+    body: "Practice a startup draft",
+    icon: Users,
+  },
+  {
     href: "/tools/trade-calculator",
     title: "Signal Check Trade Calculator",
     body: "Grade a trade and see the margin, the shape, and how confident the read is.",
@@ -143,7 +152,10 @@ export default async function MyBeaconDashboardPage() {
   const blocked = await suspendedPage();
   if (blocked) return blocked;
 
-  const settings = await loadCommerceSettings(createAdminClient());
+  const [settings, mockDraftOn] = await Promise.all([
+    loadCommerceSettings(createAdminClient()),
+    isMockDraftListed(),
+  ]);
   const showOrders = settings.placements.myBeaconTile;
   const yours = showOrders ? [...YOURS, ORDERS_TILE] : YOURS;
   return (
@@ -167,7 +179,7 @@ export default async function MyBeaconDashboardPage() {
         helper="Every one of these follows the format and source in your rail."
       >
         <div className="grid gap-x-8 lg:grid-cols-2">
-          {TOOLS.map((item) => (
+          {listedTools(TOOLS, mockDraftOn).map((item) => (
             <LinkTile key={item.href} {...item} />
           ))}
         </div>

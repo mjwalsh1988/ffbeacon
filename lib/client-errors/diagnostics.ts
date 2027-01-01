@@ -122,11 +122,21 @@ function cut(text: string, length: number): string {
 }
 
 /**
+ * A public draft card's address opens the card, and a mock draft room's is its
+ * invite link, so a report never carries the token or the code.
+ */
+function maskAddressKeys(text: string): string {
+  return text
+    .replace(/\/draft-card\/[^\s/?#"'()<>:]+/g, "/draft-card/[token]")
+    .replace(/\/mock-draft\/[0-9a-z]{10}(?![0-9a-z])/g, "/mock-draft/[code]");
+}
+
+/**
  * Cut query strings, fragments and email addresses out of free text. React's
  * own error page link keeps its arguments: they say what did not match.
  */
 export function scrubText(text: string): string {
-  return printable(text)
+  return maskAddressKeys(printable(text))
     .replace(/[^\s"'()<>]+/g, (token) => {
       if (token.startsWith("https://react.dev/errors/")) return token;
       const at = token.search(/[?#]/);
@@ -336,7 +346,7 @@ export function buildClientReport(
     kind: error.kind,
     message: capMessage(error.message) || "Unknown error",
     stack: capStack(error.stack),
-    path: (page.pathname.split(/[?#]/)[0] || "/").slice(0, REPORT_CAPS.path),
+    path: maskAddressKeys(page.pathname.split(/[?#]/)[0] || "/").slice(0, REPORT_CAPS.path),
     extension: {
       detected: page.extensionUrls.some((url) => EXTENSION_URL.test(url)),
       ids: extensionIds(page.extensionUrls),

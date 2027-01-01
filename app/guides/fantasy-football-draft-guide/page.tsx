@@ -6,6 +6,7 @@ import { SITE } from "@/lib/site";
 import { authorJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { formatEastern, formatEasternDate } from "@/lib/datetime";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
@@ -325,6 +326,7 @@ export default async function DraftGuidePage({
             <Tiers />
             <Strategy />
             <FaqSection />
+            <MockDraftBar placement="guide-draft" className="mt-12" />
             <Closing />
           </div>
         </article>

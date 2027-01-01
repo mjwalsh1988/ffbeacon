@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SITE } from "@/lib/site";
 import { playableGames } from "@/lib/games-catalog";
 import { TOOL_CATALOG } from "@/lib/tools-catalog";
+import { listedTools } from "@/lib/listed-tools";
 import { PUBLISHED_GUIDES } from "@/lib/guides/published";
 import { buildLlmsTxt } from "./llms-txt";
 import { buildLlmsFullTxt } from "./llms-full-txt";
@@ -231,7 +232,8 @@ describe("llms.txt structure", () => {
   });
 
   it("links every tool, guide and game exactly once", () => {
-    for (const tool of TOOL_CATALOG) {
+    // The mock draft has a switch of its own, off by default (lib/listed-tools.test.ts).
+    for (const tool of listedTools(TOOL_CATALOG, false)) {
       expect(doc).toContain(`(${SITE.url}${tool.href})`);
     }
     for (const guide of PUBLISHED_GUIDES) {

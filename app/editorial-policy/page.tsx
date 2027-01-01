@@ -215,9 +215,10 @@ export default function EditorialPolicyPage() {
               from Sleeper or from {SITE.name}&apos;s own model, and the page names
               which one it is showing. Projections are rescored under each
               format&apos;s own rules, and inside a synced league under that
-              league&apos;s own scoring settings. Historical rosters in the games
-              come from the nflverse data releases, and the game lines in a weekly
-              edition come from a betting odds data feed. The league models and how
+              league&apos;s own scoring settings. Historical rosters in the games,
+              and injury history for the 2024 and 2025 seasons, come from the
+              nflverse data releases, and the game lines in a weekly edition come
+              from a betting odds data feed. The league models and how
               each is calculated are set out in{" "}
               <PageLink href="/guides/how-ff-beacon-works">
                 How {SITE.name} Works

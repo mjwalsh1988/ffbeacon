@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { isTopDialog, lockPageScroll } from "@/lib/dialog-layer";
 
 /**
  * The house dialog. Mobile slides UP from the bottom edge (full width, square
@@ -65,7 +66,7 @@ import { X } from "lucide-react";
  * becomes unreachable.
  */
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], summary, button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function SlideUpDialog({
   open,
@@ -76,6 +77,8 @@ export function SlideUpDialog({
   showClose = true,
   closeLabel = "Close",
   desktopPlacement = "right",
+  title,
+  titleRef,
   children,
 }: {
   open: boolean;
@@ -117,6 +120,13 @@ export function SlideUpDialog({
    * Below `sm` this has no effect at all: every dialog is a bottom sheet.
    */
   desktopPlacement?: "right" | "center";
+  /**
+   * Draws the dialog's h2 in the strip beside the close button and names the dialog with
+   * it, so the strip is not empty. `labelledBy` is not needed with it. Without the close
+   * button there is no strip, and `label` names the dialog.
+   */
+  title?: string;
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -156,6 +166,8 @@ export function SlideUpDialog({
     }, 80);
 
     const onKey = (event: KeyboardEvent) => {
+      // A dialog opened over this one is the top layer and takes its own keys.
+      if (!isTopDialog(sheetRef.current?.parentNode ?? null)) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -166,7 +178,13 @@ export function SlideUpDialog({
         if (focusables.length === 0) return;
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        // Anything at or before the first item, such as a title that takes focus from code.
+        const at = document.activeElement;
+        const before =
+          at === first ||
+          !sheetRef.current.contains(at) ||
+          Boolean(at && at.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+        if (event.shiftKey && before) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -176,12 +194,11 @@ export function SlideUpDialog({
       }
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockPageScroll();
     return () => {
       window.clearTimeout(focusTimer);
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      unlock();
       previouslyFocused?.focus?.();
     };
   }, [open]);
@@ -226,7 +243,8 @@ export function SlideUpDialog({
       aria-describedby={describedBy}
       className={shellClass}
     >
-      {!labelledBy && (
+      {/* The title is drawn in the strip with the close button, so without that strip the name is here. */}
+      {!labelledBy && !(title && showClose) && (
         <span id={labelId} className="sr-only">
           {label}
         </span>
@@ -234,6 +252,8 @@ export function SlideUpDialog({
       <button
         type="button"
         aria-label="Close dialog"
+        // For a tap or a click. The keyboard has Escape and the close button.
+        tabIndex={-1}
         onClick={onClose}
         className={`absolute inset-0 bg-ground/80 transition-opacity duration-200 motion-reduce:transition-none ${
           entered ? "opacity-100" : "opacity-0"
@@ -251,11 +271,24 @@ export function SlideUpDialog({
             centered against the button's width without absolute positioning. */}
         {showClose ? (
           <div className="flex shrink-0 items-center gap-2 px-2 pb-1 pt-2">
-            <span aria-hidden="true" className="h-11 w-11 shrink-0 sm:hidden" />
-            <span
-              aria-hidden="true"
-              className="mx-auto h-1.5 w-12 bg-violet opacity-60 sm:hidden"
-            />
+            {title ? (
+              <h2
+                id={labelId}
+                ref={titleRef}
+                tabIndex={-1}
+                className="ss-display mr-auto min-w-0 break-words pl-4 text-[36px] text-ink"
+              >
+                {title}
+              </h2>
+            ) : (
+              <>
+                <span aria-hidden="true" className="h-11 w-11 shrink-0 sm:hidden" />
+                <span
+                  aria-hidden="true"
+                  className="mx-auto h-1.5 w-12 bg-violet opacity-60 sm:hidden"
+                />
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -276,7 +309,7 @@ export function SlideUpDialog({
         {/* Scroll content that outgrows the capped panel height. Callers that
             manage their own internal scroll (fixed header + scrollable body)
             still work: their region caps smaller, so this wrapper stays put. */}
-        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">
+        <div className="ss-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-6 data-[titled]:pt-3" data-titled={title ? "" : undefined}>
           {children}
         </div>
       </div>

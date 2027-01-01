@@ -21846,3 +21846,1718 @@ AUDIT-L1-POSTDEPLOY | completed | Low wave 1 dashboard steps and live check (202
      | Signal Scout round, link previews in Discord and X.
      | files: audit/HANDOFF.md, progress.md
      | verified: each dashboard value read back after saving.
+
+## Mock Draft Rooms build (started 2026-12-30)
+
+Plan: docs/mock-draft/mock-draft-plan.md. Build rules: handoff.md, top
+section. Each task has three sub lines: build, review, fixes. A task is
+completed only when all three are closed.
+
+MD-T001 | completed | Owner decisions recorded in the plan (2026-12-30)
+     | build: lead. The owner said to build the plan in its entirety without
+     | answering D1 to D9 one by one, so the plan's recommended choice is
+     | taken for each (D5 was answered in 12.19). Clashing task ids in 12.16
+     | and 12.17 renumbered to MD-T100 to MD-T103. Migrations start at 0454.
+     | review: not applicable (document only). fixes: none needed.
+     | files: docs/mock-draft/mock-draft-plan.md, handoff.md
+MD-T002 | completed | Realtime docs, plan limits and a private channel proof
+     | build: done (Opus research). review: done (Opus), 4 high, 5 medium, 7
+     | low, all corrections to the document. fixes: done (Sonnet), all 16
+     | applied; a Rules every builder must follow list leads the document. A
+     | closed room is closed_at on mock_draft_rooms (null means open).
+     | NOT proven on a live socket: member join, presence, token refresh, the
+     | rewritten sample hook. Test in MD-T039 and MD-T052 with a real member.
+     | files: docs/mock-draft/research/realtime-and-limits.md,
+     | docs/mock-draft/reports/MD-T002-*.md
+MD-T003 | completed | Vercel function time and cron limits in use
+     | build: done. Worker maxDuration 300, crons every minute. review: done
+     | (Opus), facts confirmed. fixes: none needed.
+MD-T010 | completed | Migration 0454: roles, role_permissions, user_roles, role_audit
+     | build: done (Sonnet). 0454 applied to the live database; types
+     | regenerated. review: done (Opus), 2 medium, 2 low. fixes: done
+     | (Sonnet): migration 0455 applied (system roles cannot be deleted or
+     | re-slugged, updated_at trigger, custom roles sort_order 1 or higher),
+     | each rule proven in a rolled-back call; BADGE_STYLES moved to
+     | lib/permissions/badge-styles.ts.
+     | files: supabase/migrations/0454_roles_and_permissions.sql,
+     | 0455_roles_system_role_guard.sql, lib/database.types.ts,
+     | lib/permissions/badge-styles.ts and test.
+     | Reports: docs/mock-draft/reports/MD-T010-012-*.md
+     | verified: tsc, eslint, 23 tests in lib/permissions. Full gate not run.
+MD-T011 | completed | lib/permissions/keys.ts and its naming test
+     | build: done (Sonnet). review: done (Opus), no findings. fixes: none
+     | needed.
+     | files: lib/permissions/keys.ts, keys.test.ts
+MD-T012 | completed | lib/permissions/check.ts with tests
+     | build: done (Sonnet). review: done (Opus), 2 medium, 2 low. fixes: done
+     | (Sonnet): is_admin counts as the Admin role so the owner shows the
+     | Admin badge, tests now throw and check the user filter, admin client
+     | import corrected.
+     | files: lib/permissions/check.ts, check.test.ts
+     | verified: tsc, eslint, 23 tests. Full gate not run.
+MD-T020 | completed | Shared types, kind definition type and the dynasty startup kind
+     | build: done (Sonnet). review: done (Opus), 1 high, 13 medium, 10 low
+     | across MD-T020, T022, T024. fixes: done (Opus), all 24 resolved.
+     | Validation moved to lib/mock-draft/settings.ts; RoomPick carries seq,
+     | pickedAt, saved name, position, team, rank and value, and a changed
+     | flag; buildPool returns a PoolSnapshot. The type contract for later
+     | builders is in docs/mock-draft/reports/MD-T020-024-fix.md.
+     | files: lib/mock-draft/types.ts, settings.ts, kinds/ and tests
+     | verified: tsc, eslint, 94 tests in lib/mock-draft. Full gate not run.
+MD-T022 | completed | nextRookieClassYear with tests
+     | build: done (Sonnet). review: done (Opus). fixes: done (Opus): a rookie
+     | pick is the token r:{classYear}; its number is derived from seq.
+     | files: lib/mock-draft/rookie-picks.ts and test
+MD-T024 | completed | Pick order and roster slot model for a room
+     | build: done (Sonnet). review: done (Opus). fixes: done (Opus): next pick
+     | skips picks already made after a removal; SUPER_FLEX prefers a QB.
+     | files: lib/mock-draft/order.ts, roster.ts and tests
+MD-DESIGN | completed | Design spec for every mock draft screen (Opus), required before any visual build
+     | build: done (Opus). review: done (Opus), 58 findings, 7 high. fixes:
+     | done (Opus), all 58 applied. Section 23 is the UI build order in
+     | seven steps; section 21 lists data gaps for server tasks. Nothing
+     | rendered; sizes, sticky behavior and speech wait for MD-T091 and
+     | MD-T092.
+     | files: docs/mock-draft/design-spec.md. Reports:
+     | docs/mock-draft/reports/MD-DESIGN-*.md
+MD-T001B | completed | Owner answers recorded (2026-12-30)
+     | D1 to D4, D6, D8, D9 confirmed as recommended. D7 changed: picks kept
+     | forever for a future ADP, chat 30 days. Plan section 21.2.
+     | files: docs/mock-draft/mock-draft-plan.md, handoff.md
+MD-T013 | completed | Admin roles screen
+     | build: done (Sonnet). review: done (Opus), 3 medium, 9 low across
+     | MD-T013 and T014, security pass clean. fixes: done (Sonnet), all 12.
+     | Migration 0466 applied (four SECURITY INVOKER functions that make a
+     | change and its audit row in one transaction, service role only; a
+     | unique index on role name); rolled-back trial passed; types
+     | regenerated. NOT verified: browser and screen reader pass (MD-T091,
+     | MD-T092); no component test for the focus moves or the double-press
+     | guard.
+     | files: lib/permissions/role-input.ts, roles-store.ts and test,
+     | app/admin/system/roles/, app/admin/system/page.tsx,
+     | supabase/migrations/0466_role_change_functions.sql,
+     | lib/database.types.ts. Reports: docs/mock-draft/reports/MD-T013-014-*.md
+     | verified: tsc, eslint, 471 tests including guards. Full gate not run.
+MD-T014 | completed | Role assignment on the accounts screen
+     | build, review, fixes: done, see MD-T013.
+     | files: app/admin/system/accounts/member-roles.tsx, role-actions.ts and
+     | test, page.tsx, accounts-table.tsx
+MD-T021 | completed | Pool builder: players, values, ADP, production figures, drafter stats
+     | build: done (Sonnet). review: done (Opus), 3 medium, 5 low. fixes: done
+     | (Sonnet), all 8. Migration 0464 applied (nullable projection_source on
+     | draft_value_targets, no backfill; filled by the next nightly build,
+     | unverified until then). Pool build 4.1 s and 58 requests down to 1.8 s
+     | first run and about 0.9 s after, 46 requests. Snapshot 459 kB to 350
+     | kB. PlayerEntry lost projectedPoints and recentFinishes (the player
+     | card route MD-T065 reads past seasons itself).
+     | files: lib/mock-draft/pool-build.ts, pool-loader.ts, types.ts and
+     | tests, lib/draft-value/build.ts,
+     | supabase/migrations/0464_draft_value_targets_projection_source.sql,
+     | lib/database.types.ts. Reports: docs/mock-draft/reports/MD-T021-023-*.md
+     | verified: tsc and eslint on its files, tests. Full gate not run.
+     | Before the gate: remove the stray lib/mock-draft/zz-measure.test.ts.
+MD-T023 | completed | Rookie pick sequence and smoothed values
+     | build: done (Sonnet). review: done (Opus). fixes: done (Sonnet): a
+     | too-low early bucket no longer drags later picks down.
+     | files: lib/mock-draft/rookie-picks.ts and test
+MD-T025 | completed | chooseCpuPick with unit tests for each rule in 9.3
+     | build: done (Opus). review: done (Opus), 2 medium, 7 low across the
+     | three tasks. fixes: done (Opus), all 9, except that storing the frozen
+     | weights needs a cpu_weights column on mock_draft_rooms (goes into the
+     | tables fix migration). Rookie picks capped at 30 percent of a roster
+     | and 3 in a row. chooseCpuPick can return null when only K, DEF or
+     | over-limit rookie picks remain; callers must handle it. 60 mixed
+     | drafts per format on the synthetic pool: lineups full by round 13.
+     | Not run on a live board (MD-T026 does).
+     | files: lib/mock-draft/cpu.ts, seed.ts, test-fixtures.ts and tests.
+     | API: docs/mock-draft/reports/MD-T025-028-102-fix.md
+     | verified: tsc, eslint, 50 tests. Full gate not run.
+MD-T028 | completed | Admin-tunable CPU weights with code defaults
+     | build, review, fixes: done, see MD-T025. resolveRoomCpu resolves the
+     | weights and plans once at room start.
+     | files: lib/mock-draft/cpu-weights.ts and test
+MD-T102 | completed | Computer team plan weights and tests (plan 12.17)
+     | build, review, fixes: done, see MD-T025. Rookie picks per team in mixed
+     | drafts: rebuild 5.9, balanced 5.0, win now 0.3.
+     | files: lib/mock-draft/cpu-plans.ts and test
+MD-T027 | completed | Orderings: rankings, ADP, A to Z, imported board with fallback
+     | build: done (Sonnet). review: done (Opus), 3 medium, 4 low. fixes: done
+     | (Sonnet), all 7: the All list shows one rookie pick, Order numbers
+     | count players only, a pick carries an approximate place, a missing
+     | board is an explicit fallback flag. Known edge: on a board near
+     | reverse value order a rookie pick can land at the very top.
+     | files: lib/mock-draft/orderings.ts, orderings.test.ts. API for UI
+     | builders: docs/mock-draft/reports/MD-T027-fix.md
+     | verified: tsc, eslint, 31 tests. Full gate not run.
+MD-T030 | completed | Migrations for the mock draft tables (MD-T030 to MD-T037, one per table group)
+     | Covers MD-T030 to MD-T037. build: done (Opus), migrations 0456 to 0463
+     | applied, 11 tables, service role only, feature switch off. review:
+     | done (Opus), 4 medium, 5 low, security pass clean. fixes: done
+     | (Sonnet), migration 0467 applied (cpu_weights on rooms,
+     | announce_shortcut on member views, staff name cleared from imported
+     | labels on account deletion, worker index, strict lineup check,
+     | pick_seq never lowered, wall clock picked_at). Rolled-back check: bad
+     | lineup, missing weights and lowered counters refused.
+     | App rules carried to MD-T038 onward (column comments and the schema
+     | contract): start locks seat rows; system chat lines name seats; clear
+     | expired deadlines with autopick off; owner edits stop at the last
+     | pick; a paused room idle 24 hours is closed, not deleted.
+     | Not tested: two-session races (MD-T038), deletion through the auth
+     | service itself.
+     | files: supabase/migrations/0456 to 0463 and 0467,
+     | lib/database.types.ts. Schema contract (current):
+     | docs/mock-draft/reports/MD-T030-037-build.md
+     | verified: tsc clean. Full gate not run.
+MD-T015 | completed | Badge assets and components/member-name.tsx
+     | build: done (Sonnet). review: done (Opus), 2 medium, 5 low across
+     | MD-T015 to T018. fixes: done (Sonnet), all 7: the internal role name
+     | no longer reaches the browser, a long badge wraps, name and role read
+     | as one phrase. NOT verified: browser and NVDA (one-line reading, a 20
+     | character label and a long name at 360 px); owed in MD-T091, MD-T092.
+     | files: components/member-name.tsx and test, lib/permissions/check.ts
+     | and test, docs/mock-draft/design-spec.md section 1.
+     | Reports: docs/mock-draft/reports/MD-T015-018-*.md
+     | verified: tsc, eslint, 619 tests in touched areas. Full gate not run.
+MD-T016 | completed | Member name and badge on the Signal Scout board
+     | build, review, fixes: done, see MD-T015.
+     | files: lib/signal-scout/leaderboards.ts and test,
+     | app/games/signal-scout/leaderboard-panel.tsx
+MD-T017 | completed | Member name and badge on the Long Shot board row
+     | build, review, fixes: done, see MD-T015.
+     | files: lib/long-shot/leaderboards.ts and test,
+     | components/long-shot/board-row.tsx
+MD-T018 | completed | Member name and badge on the Long Shot podium
+     | build, review, fixes: done, see MD-T015.
+     | files: components/long-shot/podium.tsx
+MD-T072 | completed | Toast component
+     | build: done (Sonnet). review: done (Opus). fixes: done (Opus). Toast
+     | text is spoken once, by the announcer. Not browser checked.
+     | files: components/toast.tsx, components/mock-draft/chat/use-chat-toasts.ts
+     | and tests. Reports: docs/mock-draft/reports/MD-T072-057-*.md
+     | verified: tsc, eslint, 1,012 tests in files that import the dialogs,
+     | toast or announcer. Full gate not run.
+MD-T057 | in progress | Announcers, announcement settings and Read the room
+     | part 1 (provider, line builder, Read the room text, settings dialog,
+     | dialog stack): build done (Sonnet), review done (Opus, 24 findings, 5
+     | high), fixes done (Opus, all 24). Speech comes only from room events.
+     | New lib/dialog-layer.ts (top dialog check, counted scroll lock) used
+     | by slide-up-dialog, confirm-dialog and bottom-sheet.
+     | part 2 (mounting, Shift and R wiring, linesForSnapshot after every
+     | state re-read): pending, done inside MD-T052. This task closes then.
+     | Open: no database column for the Shift and R setting (tables fix).
+     | NOT verified: browser and screen reader (an urgent line followed by a
+     | polite one; a line spoken as a dialog closes).
+     | For the server builders (event fields, chat message ids):
+     | docs/mock-draft/reports/MD-T072-057-fix.md
+     | files: components/mock-draft/room-announcer.tsx, read-the-room.tsx,
+     | announce-settings-dialog.tsx, lib/mock-draft/announce-*.ts,
+     | clock-words.ts, room-summary-text.ts, types.ts (event payloads),
+     | lib/dialog-layer.ts, components/slide-up-dialog.tsx,
+     | confirm-dialog.tsx, bottom-sheet.tsx and tests
+MD-T026 | completed | Full-draft simulation tests (plan 9.4)
+     | build: done (Sonnet). review: done (Opus), 6 medium, 6 low. fixes: done
+     | (Opus), 11 of 12 (late QB stashes left alone by ruling). Five new
+     | admin-tunable weights. Live pool, 40 drafts per format: last starting
+     | spot filled only at the deadline 10 to 13 percent of teams (was 58);
+     | rookie picks per team win now 0.9, balanced 3.8, rebuild 5.9; no null
+     | return at 14 teams, 10 and 30 rounds, TE premium. Full mode: 58 of 58
+     | tests, 704 s, no rule problem. The simulation now fails all nine
+     | broken engine copies tried. Accepted: an all-rebuild room has its own
+     | wider drift bounds (every team marks down the same older players).
+     | Known: at 10 rounds with 10 starting spots no rookie pick is taken.
+     | files: lib/mock-draft/cpu.ts, cpu-weights.ts, simulation.test.ts and
+     | cpu tests. Reports: docs/mock-draft/reports/MD-T026-*.md
+     | verified: tsc, eslint, 110 tests in 17 s. Full gate not run.
+MD-T100 | completed | Injury history derived table, rebuild script and threshold tests (plan 12.16)
+     | build: done (Sonnet). Migration 0465 applied, types regenerated, script
+     | chained into the daily projections cron. review: done (Opus), 2 high,
+     | 2 medium, 3 low. fixes: done (Sonnet), all 7 (cron description line
+     | by the lead). Dry run after the fixes: 2,520 players, 2026 missed
+     | games 5,783 (338 before), 24 s; Hurts 10, Dart 13, Achane 12. A
+     | failed injury build no longer fails the projections sync; it shows
+     | only in the run result and logs.
+     | Live build run by the lead 2026-12-30: 2,520 players, 2,520 season
+     | rows written, all limited history.
+     | OWNER ANSWERED 2026-12-31: load nflverse history for 2024 and 2025
+     | (task MD-T104). This task stays in progress until MD-T104 lands,
+     | because levels 2 and 3 show for nobody before it. Question asked on past
+     | seasons: (a) wait until 2027, (b) games missed for any reason, (c)
+     | nflverse history for 2024 and 2025, lead pick c. Levels 2 and 3 show
+     | for nobody until then.
+     | files: lib/injury-history/, scripts/build-player-injury-history.ts,
+     | package.json, app/api/cron/sync-weekly-projections/route.ts and test,
+     | lib/cron-runs.ts, supabase/migrations/0465_player_injury_history.sql,
+     | lib/database.types.ts. Reports: docs/mock-draft/reports/MD-T100-*.md
+MD-T074 | completed | Beacon Plus registry entry mock-draft-boards, default and types (plan 12.19)
+     | build: done (Sonnet). review: done (Opus), no code finding for this
+     | task. fixes: none needed. The switch resolves to ON and takes effect
+     | by itself on 2027-02-01, so MD-T077 (selling copy) must ship with or
+     | before boards in mocks. Notes carried to later tasks: MD-T075 lets a
+     | holder of the mock_draft.publish_board permission through for this
+     | key (plan 12.19 says staff have access; the general rule reads only
+     | is_admin) and uses readFeatureAccessForUser so a failed read is not
+     | shown as an offer; MD-T077 also covers products.features on the three
+     | live Beacon Plus products (database rows), lib/membership/ad-state.ts,
+     | the What stays free answer in plus-page.ts and lib/llms/context.ts.
+     | files: lib/membership/features.ts, types.ts, default-settings.ts and
+     | tests. Reports: docs/mock-draft/reports/MD-T074-080-*.md
+     | verified: tsc, eslint, 1,304 tests. Full gate not run.
+MD-T080 | completed | Shared ranking board loader lib/ranking-boards/load-board.ts
+     | build: done (Sonnet). review: done (Opus), 2 medium, 1 low. fixes: done
+     | (Sonnet): loadBoardWithPlayers(boardId, access, client) checks owner
+     | or published inside and returns ok or not_found; no owner id or row
+     | id in results; a published board returns its public label. Routes
+     | must validate that the board id is a uuid. Not run against the live
+     | database.
+     | files: lib/ranking-boards/load-board.ts and test.
+     | Reports: docs/mock-draft/reports/MD-T074-080-*.md, MD-T080-fix.md
+     | verified: tsc, eslint, 108 tests. Full gate not run.
+MD-T038 | in progress | Commit, change, remove, state, claim seat, message and lease functions with race tests
+     | build: running (Opus), additive migration 0468. review: pending.
+     | fixes: pending.
+MD-T039 | in progress | Realtime policy and helper, tested for anon, a member and a stranger
+     | build: running, same agent as MD-T038, migration 0469. review:
+     | pending. fixes: pending.
+MD-T040 | in progress | Regenerate lib/database.types.ts
+     | build: done after each migration so far; closes when MD-T038 and
+     | MD-T039 regenerate it. review: with MD-T038. fixes: pending.
+MD-T069 | completed | 3RR tag and direction arrow components (plan 12.14)
+     | build: done (Sonnet). review: done (Opus), no findings on the tag or
+     | the arrow. fixes: none needed. Setup choice and board wiring land
+     | with MD-T050 and MD-T055. Not browser checked.
+     | files: components/mock-draft/three-rr-tag.tsx, board/round-arrow.tsx.
+     | Reports: docs/mock-draft/reports/MD-T069-101-*.md
+     | verified: tsc, eslint, tests. Full gate not run.
+MD-T101 | completed | Injury flag in three levels, tooltip and the card section (plan 12.15, 12.16)
+     | build: done (Sonnet). review: done (Opus), 2 medium, 6 low. fixes: done
+     | (Sonnet), all 8: the words use seasonsMissed from the server; limited
+     | history reads Limited injury history. MD-T065 passes InjurySection
+     | the readPlayerInjuries entry, or null if it did not load.
+     | NOT verified: browser (hover gap, forced colors), screen reader,
+     | touch; owed in MD-T091 and MD-T092.
+     | files: components/mock-draft/injury-flag.tsx, injury-section.tsx,
+     | lib/mock-draft/injury-words.ts, types.ts (seasonsMissed),
+     | lib/injury-history/read.ts, components/info-tooltip.tsx,
+     | docs/mock-draft/design-spec.md and tests.
+     | Reports: docs/mock-draft/reports/MD-T069-101-*.md, MD-T101-fix.md
+     | verified: tsc, eslint, 404 tests. Full gate not run.
+MD-T046 | completed | Mock draft settings row, feature switch and admin page
+     | build: done (Sonnet). review: done (Opus), 1 high, 5 medium, 9 low.
+     | fixes: 14 of 15 done (Sonnet): the guard failure is fixed (position
+     | nouns come from lib/site.ts), save errors are announced, the rookie
+     | run limit, lineup deadline and per-room chat ceiling (40 per 30 s) are
+     | settings. Finding 11 closed in the MD-T104 fix round: caps in
+     | parseInjuryThresholds (lib/injury-history/levels.ts: 18, 2, 54); goes
+     | into the MD-T104 fix round because that agent owns the folder now.
+     | For the chat builder (MD-T070): refuse messages when
+     | settings.blockedWordsUnreadable; enforce chat.messagesPerRoom and
+     | messagesPerMember; blocked words are literal text.
+     | No browser pass, no live save.
+     | files: lib/mock-draft/settings-rules.ts, settings-store.ts,
+     | announce-lines.ts, settings.ts, cpu.ts, cpu-weights.ts and tests,
+     | app/admin/mock-draft/, lib/nav-tree.ts, lib/admin-settings-row.ts.
+     | Reports: docs/mock-draft/reports/MD-T046-*.md
+     | verified: eslint, 898 tests (site, mock-draft, admin, guards).
+MD-T061 | completed | Invite notice for signed-out visitors
+     | build: done (Sonnet). review: done (Opus), 1 low. fixes: done (Sonnet).
+     | MD-T052 must render InviteNotice inside main with INVITE_METADATA;
+     | single h1 and noindex are checked then. Not browser checked.
+     | files: components/mock-draft/invite-notice.tsx,
+     | lib/mock-draft/invite-links.ts and tests.
+     | Reports: docs/mock-draft/reports/MD-T061-082-*.md
+     | verified: eslint, 261 tests in touched areas. Full gate not run.
+MD-T082 | completed | Publish control in My Rankings (offer a board in mock drafts)
+     | build: done (Sonnet). review: done (Opus), 4 medium, 6 low. fixes: done
+     | (Sonnet), 10 of 11; the last (always show the publisher name beside a
+     | label) is carried by MD-T083. A suspended publisher is hidden; an
+     | offer is removed the first time the picker, loader or offer press
+     | sees the permission gone. Left for later, low: a revoke and regrant
+     | with none of those in between revives the offer (needs
+     | roles-store.ts); public-boards.ts has its own throwing permission
+     | read that belongs in lib/permissions/check.ts. Not run against the
+     | database, no browser pass.
+     | files: lib/mock-draft/public-boards.ts, offer-label.ts,
+     | lib/ranking-boards/load-board.ts,
+     | app/my-beacon/rankings/[boardId]/ (offer panel, actions, page.tsx,
+     | board-editor.tsx) and tests
+MD-T001C | completed | Owner answers to nine build decisions recorded (2026-12-31)
+     | Plan section 21.3. All as the lead picked, except a paused room closes
+     | after 72 hours, not 24.
+     | files: docs/mock-draft/mock-draft-plan.md, handoff.md
+MD-T104 | completed | Past injury history for 2024 and 2025 from nflverse (owner approved 2026-12-31)
+     | build: done (Opus). review: done (Opus), 1 high, 2 medium, 5 low.
+     | fixes: done (Sonnet): Questionable or Doubtful then inactive now
+     | counts (Higgins 2024 = 5, McCaffrey 2024 = 13); threshold caps 18, 2,
+     | 54 (this also closes MD-T046 finding 11); the build refuses a partial
+     | load. tsc and eslint clean, 128 tests pass.
+     | BACKFILL RUN LIVE by the lead 2026-12-31: 21,095 rows upserted into
+     | player_injury_reports; all 493 QB, RB, WR, TE of 2025 matched.
+     | OWNER ANSWERED 2026-12-31: choice A. Rule change built (Sonnet):
+     | levels.ts, saved setting injury.highRiskGames changed 12 to 16 live.
+     | Dry run: 71 High risk, 102 Repeat injuries of 697; McCaffrey and
+     | Achane no history level. 235 tests pass. Rule review: done (Opus), no
+     | high or medium, 5 low (help wording, a test gap, stale examples in
+     | the spec and plan); low fixes: done (Sonnet), 187 tests pass.
+     | LEVELS REBUILT LIVE by the lead 2026-12-31 (npm run
+     | build:injury-history): 3,644 players, 7,273 season rows; across all
+     | players level 2 is 314 and level 3 is 260 (ranked: 102 and 71). WAITING FOR THE
+     | MORNING: migration 0456 still seeds 12 for a fresh database; correct
+     | the seed in a later additive migration.
+     | Report: docs/mock-draft/reports/MD-T104-rule-build.md.
+     | The question was, on the High risk rule:
+     | A (lead pick) all three seasons, or two seasons with 16 or more games
+     | in total (71 High risk of 697); B total 18 (62); C as approved, total
+     | 12 (122). A needs a small rule change in levels.ts and build.ts with
+     | review; every choice but C also updates the saved settings row. Then
+     | run the build, check twenty names, and close MD-T104 and MD-T100.
+     | files: supabase/migrations/0470_player_injury_reports.sql,
+     | lib/injury-history/, scripts/backfill-player-injury-reports.ts,
+     | scripts/build-player-injury-history.ts, app/terms/page.tsx,
+     | app/editorial-policy/page.tsx, lib/database.types.ts.
+     | Reports: docs/mock-draft/reports/MD-T104-*.md
+MD-T001D | completed | Overnight rule recorded: no migrations or SQL writes until the owner returns (2026-12-31)
+     | Build rule 13 in handoff.md and the last section of
+     | docs/mock-draft/agent-rules.md. Migrations are saved as files and
+     | listed in handoff.md under Saved for the morning.
+MD-T054 | completed | Draft view and its parts (design spec section 20 set for MD-T054)
+     | build: done (Sonnet). tsc and eslint clean, 38 tests across MD-T054
+     | and T103. For the room shell: DraftView needs a
+     | RoomAnnouncerProvider; onDraft resolves false on failure. Some copy
+     | was added where the spec had none (listed in the report). Not browser
+     | or screen reader checked. review: done (Opus), 5 high, 8 medium, 14
+     | low across MD-T054 and T103 (focus lost after a refused pick or a
+     | closed card; Best available buttons swap player under focus; a failed
+     | order change spoken as done; a confirm press sends after the step
+     | closed). fixes: done (Sonnet), all 27; 203 tests pass, tsc and eslint
+     | clean. Final prop shapes for MD-T052 (pickWasRead replaces
+     | picksAnnounced; order.onChoose may return false; slots take close and
+     | done): docs/mock-draft/reports/MD-T054-103-fix.md. OPEN, passed to
+     | the MD-T064 builder: board/draft-tray.tsx copies the old confirm
+     | logic and needs the same fixes.
+     | files: the section 20 set under components/mock-draft/,
+     | lib/mock-draft/stat-words.ts, draft/md-t054-fixtures.ts and tests.
+     | Report: docs/mock-draft/reports/MD-T054-103-build.md
+MD-T103 | completed | Computer team plan UI: plan explainer and order control
+     | build: done (Sonnet), same agent as MD-T054. PlanExplainer goes once
+     | above the lobby team list. review: done (Opus), see MD-T054.
+     | fixes: done (Sonnet).
+MD-T053 | completed | Room header, clock band, view links, take a team dialog, autopick notice
+     | build: done (Sonnet). tsc and eslint clean, 58 tests across MD-T053
+     | and T058. View links are hidden below lg per spec 5.3; phones get the
+     | view switch in MD-T060. Not browser or screen reader checked.
+     | review: done (Opus), 1 high, 9 medium, 12 low across MD-T053 and T058
+     | (paused clock settings save on every key; out of time turns into No
+     | timer; a double press runs a confirm twice; silent successes).
+     | fixes: done (Sonnet), all 22; 82 tests pass, tsc and eslint clean.
+     | Shell rules and prop changes: sections For the room shell (MD-T052)
+     | and For MD-T060 in docs/mock-draft/reports/MD-T053-058-fix.md (undo
+     | passes the pick number). Lead ruling: L4 accepted (You are out of
+     | time on the reader own turn). KEEP THE FEATURE SWITCH OFF until
+     | MD-T060 gives phones a view control. For the MD-T052 brief: review
+     | findings M3 to M8, L9, L10 hold shell rules (pause before Fix a pick,
+     | focus targets, success lines, close owner parts on complete).
+     | files: components/mock-draft/room/ (use-countdown, room-header,
+     | clock-band, view-links, take-team-dialog, autopick-notice,
+     | md-t053-test-dom.ts) and tests.
+     | Report: docs/mock-draft/reports/MD-T053-058-build.md
+MD-T058 | completed | Owner controls, fix a pick dialog, acting banner
+     | build: done (Sonnet), same agent as MD-T053. review: done (Opus), see
+     | MD-T053. fixes: done (Sonnet).
+     | files: components/mock-draft/owner/ (owner-controls, fix-pick-dialog,
+     | acting-banner) and tests
+MD-T038 | in progress | Room database functions (migration 0468) and MD-T039 Realtime policy (0469)
+     | build: done (Opus). 0468 and 0469 ARE APPLIED live and match their
+     | files; types regenerated; tsc clean. Checked read-only: 14 room
+     | functions run by service_role only, helpers by no API role, one
+     | SELECT policy on realtime.messages. NO function has been run yet.
+     | WAITING FOR THE MORNING, in order: (1) apply saved
+     | supabase/migrations/0471_mock_draft_undo_order.sql (undo last pick
+     | removes the wrong pick after the owner changed an earlier one);
+     | (2) run the rolled-back behavior test at the end of the build report;
+     | (3) run scripts/mock-draft-race-check.ts (leaves one finished room and
+     | prints the two deletes that remove it; delete with the owner present).
+     | Lead rulings: no presence tracking for now (MD-T052 must not call
+     | track); a lobby settings function is needed for live lobby updates
+     | (saved migration, written in the fix round); a visitor with the link
+     | and no seat polls until seated; an empty team with computer picks off
+     | has no clock, so its banner needs a no-clock wording.
+     | Contract for the room service: Function contract in
+     | docs/mock-draft/reports/MD-T038-039-build.md. For undo always pass the
+     | pick number shown on screen.
+     | review: done (Opus, by reading only), 0 high, 5 medium, 11 low: 0471
+     | is incomplete (undo can stick on pick_moved); Let the computer pick
+     | never checks the owner in SQL; an automatic pause or close is not
+     | rechecked under the lock; a pick must carry the browser pick number;
+     | the race check can pass with no lock. Presence: no. Rooms open to
+     | anyone admit unseated signed-in members (decision D6).
+     | fixes: done as SAVED FILES (Opus): 0471 edited, new
+     | supabase/migrations/0472_mock_draft_function_fixes.sql, race check
+     | strengthened (not run). Tested offline in an in-memory Postgres with
+     | stand-ins for auth and realtime: 133 checks, 0 failed; locking and
+     | real Supabase behavior stay unverified. Still open in code, handed
+     | to the room service agent: lastPickNo in types.ts and low findings
+     | L2, L6, L7, L10, L11. L9 needs a lead decision (see the fix report).
+     | NOTHING is applied. WAITING FOR THE MORNING: the 8-step Morning run
+     | list in docs/mock-draft/reports/MD-T038-039-fix.md. Morning run list: section Morning run list in
+     | docs/mock-draft/reports/MD-T038-039-review.md (both files contain
+     | deletes inside functions; apply with the owner present).
+MD-T041 | completed | Room service (lib/mock-draft server side) and MD-T042 advanceRoom and lease
+     | build: done (Opus), against the contract as it will be after 0471 and
+     | 0472. tsc and eslint clean; lib/mock-draft 537 tests pass (126 new);
+     | guard and naming tests pass. Ran only on an in-memory stand-in, never
+     | a real database or room. A null computer choice pauses the room with
+     | a chat line. Automatic pick for a person: queue, then their ranking
+     | within position limits, then the computer drafter.
+     | NOT DONE: lib/account-deletion/delete-account.ts must call
+     | leaveAllRooms before the sign-in account step (L2); L6 is in
+     | components/mock-draft/room/clock-band.tsx. Both go to the fix round.
+     | WAITING FOR THE MORNING: after 0471 and 0472 are applied and types
+     | regenerated, delete lib/mock-draft/server/pending-types.ts and its use
+     | in results.ts; until then editLobby answers failed. DO NOT turn on the
+     | worker or cleanup job before 0472 is applied.
+     | review: done (Opus), 1 high, 3 medium, 11 low: a waiting run holds the
+     | lease to the old deadline so computer picks stall up to 55 s; a
+     | seatless visitor to a drafters-only lobby is sent chat lines;
+     | renameSeat lets a member pose as the room owner. All rpc calls match
+     | the contract by reading. fixes: done (Sonnet), all 15; 677 tests pass
+     | (lib/mock-draft, room, guards), eslint clean. Rules for later tasks
+     | are in docs/mock-draft/reports/MD-T041-042-fix.md (routes, cleanup
+     | job, browser tick; no name edit offered to accounts that have a name).
+     | Closed as built and reviewed; NOT YET RUN against a real room.
+     | WAITING FOR THE MORNING (not in the fix round): the
+     | lib/account-deletion/delete-account.ts step mock draft rooms, right
+     | after clearUnlinked and BEFORE the orders changed step; it must not
+     | ship until 0471 and 0472 are live or every account deletion stops
+     | there. Also 13 morning checks in the review report, and the privacy
+     | page needs mock draft copy before launch (MD-T077). Every route must
+     | check suspension itself (rule for MD-T043).
+     | files: lib/mock-draft/server/, lib/mock-draft/types.ts.
+     | Report: docs/mock-draft/reports/MD-T041-042-build.md (API for the
+     | routes and the worker)
+MD-T066 | completed | Player card in the room
+     | build: done (Sonnet). eslint clean, 16 tests across MD-T066 and T068.
+     | Card data shapes for the MD-T065 and MD-T067 routes and the shell
+     | wiring are in the build report. Not browser or screen reader checked.
+     | review: done (Opus), 2 high, 9 medium, 10 low across MD-T066 and T068:
+     | the card confirm step does not re-check the pick; a signed avatar URL
+     | carries the raw user id. Lead ruling: avatars come through our own
+     | route, never a signed storage URL (plan 12.12 and the MD-T067 line
+     | change); memberSince is month and year in words. fixes: done
+     | (Sonnet), all 21; 38 tests pass, eslint clean. New shell props:
+     | PlayerCard pickedForMe(pickNo), pickWasRead, sourceName, formatName;
+     | MemberCard pickCount, onUnmute. MD-T067 needs a new avatar route
+     | (none exists) and formatEasternMonthYear in lib/datetime.ts.
+     | For MD-T070: refuse a self-mute on the server. Passed to the room
+     | service agent: withInjuries drops a player whose only injury fact is
+     | limitedHistory. Final shapes: docs/mock-draft/reports/MD-T066-068-fix.md
+     | files: components/mock-draft/player-card.tsx,
+     | md-t066-068-card-load.tsx, md-t066-068-lost-focus.ts and tests.
+     | Report: docs/mock-draft/reports/MD-T066-068-build.md
+MD-T068 | completed | Member card and member name button
+     | build: done (Sonnet), same agent as MD-T066. review: done (Opus), see
+     | MD-T066. fixes: done (Sonnet).
+     | files: components/mock-draft/member-card.tsx, member-name-button.tsx
+     | and tests
+MD-T064 | completed | Draft tray on the board
+     | build: done (Sonnet), tray in line with the MD-T054 review fixes
+     | (pickWasRead prop); 23 tests across MD-T064 and T081, eslint clean.
+     | The tray keeps its own copy of the confirm code (sharing it is a
+     | review question). review: done (Opus), 1 high, 8 medium, 8 low across
+     | MD-T064 and T081: on a 360 by 640 phone the half open tray shows no
+     | players; a button can still change player under focus in the tray,
+     | queue panel and available table; a rejected board import is silent.
+     | Ruling: share the confirm code as draft/use-draft-step.tsx.
+     | fixes: done (Sonnet), all 17; 335 component tests and 537 lib tests
+     | pass, tsc and eslint clean. The player card keeps its own confirm
+     | code (it did not fit the helper). Tray heights are estimates (360 by
+     | 640: collapsed 240, half 480): MEASURE in the browser pass (MD-T091).
+     | BoardPicker onUse may return a problem; the shell must not speak
+     | board failures. Report: docs/mock-draft/reports/MD-T064-081-fix.md
+     | files: components/mock-draft/board/draft-tray.tsx and test.
+     | Report: docs/mock-draft/reports/MD-T064-081-build.md
+MD-T081 | completed | Board picker (choice of rankings in the room)
+     | build: done (Sonnet), picker only, as spec section 20 assigns. NOT
+     | BUILT anywhere yet: the board snapshot on the server (copy the order
+     | into the member view row); belongs with the room service follow-up.
+     | MD-T083 adds scope, player count and mismatch to staff rows.
+     | review: done (Opus), see MD-T064. fixes: done (Sonnet). The board
+     | copy now exists as setOrder in lib/mock-draft/server/member-view.ts
+     | (reviewed with MD-T041). Still to build: picker rows, the route that
+     | calls setOrder, a boardAccess flag, setup calling setOrder.
+     | files: components/mock-draft/draft/board-picker.tsx and test
+MD-T055 | completed | Draft board: board view, table, cell and list
+     | build: done (Sonnet). tsc and eslint clean, 28 tests across MD-T055
+     | and T056. BUG FOUND in existing player-parts.tsx (not edited):
+     | PlayerNameButton tests round in entry, so a saved rookie pick reads
+     | 2027 Rookie Pick 1.undefined; fix is to test slot in entry; given to
+     | the fix round. Not browser or screen reader checked.
+     | review: done (Opus), 2 high, 6 medium, 7 low across MD-T055 and T056:
+     | the board scroll box widens the page on phones; focus is invisible on
+     | the on-the-clock cell; up to 480 tab stops on the board; the reader
+     | team in Teams marked by color alone. No duplicate order math. The
+     | player-parts.tsx rookie pick bug is confirmed. Ruling: keep the h3
+     | inside summary; check VoiceOver on a phone in MD-T092.
+     | fixes: done (Sonnet), all 15 plus the rookie pick bug; 162 tests
+     | pass, tsc and eslint clean. One roving tab stop on the board.
+     | LEFT, small: board/round-arrow.tsx and owner/fix-pick-dialog.tsx
+     | still hold their own copies of two helpers now in
+     | board/board-helpers.ts (given to the MD-T051 builder).
+     | MD-T059 needs the new playerHref prop. Prop shapes:
+     | docs/mock-draft/reports/MD-T055-056-fix.md
+     | files: components/mock-draft/board/ (board-view, board-table,
+     | board-cell, board-list, board-helpers.ts, use-kept-focus.ts,
+     | md-t055-fixtures.ts) and tests.
+     | Report: docs/mock-draft/reports/MD-T055-056-build.md
+MD-T056 | completed | Roster panel and teams view
+     | build: done (Sonnet), same agent as MD-T055. review: done (Opus), see
+     | MD-T055. fixes: done (Sonnet).
+     | files: components/mock-draft/draft/roster-panel.tsx,
+     | teams/teams-view.tsx and tests
+MD-T050 | completed | Room setup form (the page and its action come later)
+     | build: done (Sonnet), form only. tsc and eslint clean, 26 tests across
+     | MD-T050 and T076. NOT BUILT: app/mock-draft/new/page.tsx and its
+     | action (wrap SetupForm in RoomAnnouncerProvider). Needed in existing
+     | files, given to the fix round: /mock-draft in WIDE_PREFIXES in
+     | lib/page-width.ts; a newTab prop on get-plus-link.tsx. Not browser or
+     | screen reader checked. review: done (Opus), 1 high, 7 medium, 8 low
+     | across MD-T050 and T076: a redirect in the page action would make the
+     | form say the room was not created; the 3 open rooms text overrides
+     | the server message; the offer can show to a paying member on a failed
+     | membership read. fixes: done (Sonnet), all 16, plus /mock-draft in
+     | WIDE_PREFIXES and the newTab prop on GetPlusLink; 305 tests pass plus
+     | 209 in components/membership; tsc and eslint clean. Contract for the
+     | page task (app/mock-draft/new): onCreate returns ok and code and never
+     | redirects; boardOffer state replaces boardAccess; board rows carry
+     | formatSlug; pass boardsProblem when membership is unknown. The lobby
+     | task must draw setup/order-failed-notice.tsx on ?order=failed.
+     | Report: docs/mock-draft/reports/MD-T050-076-fix.md
+     | files: components/mock-draft/setup/ (setup-form, step-rail,
+     | choice-tiles, lineup-stepper, room-summary) and tests.
+     | Report: docs/mock-draft/reports/MD-T050-076-build.md
+MD-T076 | completed | Beacon Plus offer for ranking boards in the room
+     | build: done (Sonnet), same agent as MD-T050. The offer sets new-tab
+     | attributes from an effect until get-plus-link.tsx has a newTab prop.
+     | review: done (Opus), see MD-T050; offer copy accepted as written.
+     | fixes: done (Sonnet).
+     | files: components/mock-draft/draft/plus-order-offer.tsx and test
+MD-T043 | completed | Room routes (app/api/mock-draft)
+     | build: done (Opus): 34 routes under app/api/mock-draft/, the avatar
+     | route included; new service files board-choices.ts, player-card.ts,
+     | member-card.ts; formatEasternMonthYear in lib/datetime.ts. tsc and
+     | eslint clean; 1,336 tests pass, 1 fails (not this task: the
+     | lib/site.test.ts guard on setup/lineup-stepper.tsx, in the MD-T044
+     | fix round). The same agent is now matching the board row shape to the
+     | picker (formatSlug). Nothing ran against the real database, storage
+     | or a browser.
+     | For the shell: every request needs the x-requested-with header; GET
+     | by code is also the join; POST queue sends the whole list; a
+     | drafters-only room answers the same 404 as no room. For MD-T070: a
+     | watcher has no member key in the browser until chat lines carry it.
+     | The Beacon Plus board rule is copied from the private refuseBoards in
+     | member-view.ts (review: share it).
+     | OWNER NOTE for the final report: people in a draft room can see a
+     | member bio and the month they joined; the profile page may want a
+     | line saying so.
+     | Row shape landed: GET /api/mock-draft/boards answers boardOffer,
+     | myBoards, staffBoards, boardsProblem. For the shell: compare a row
+     | formatSlug with the room format to add the Built for note; on Use,
+     | POST /order and take skippedBoardPlayers from orderPool. 1,978 tests
+     | pass. review: done (Opus, security), no high, 3 medium, 11 low: a room
+     | handed over is charged to the receiver open rooms limit with no
+     | check; the heartbeat has no rate limit; a suspended member bio and
+     | picture still show. Ruling: a prefetch or crawler cannot join through
+     | GET by code; for MD-T052 the room page must NOT call readRoom during
+     | server render. By reading, no answer carries another member id,
+     | email, queue or board. fixes: done (Sonnet), 13 of 14; 775 and 597
+     | tests pass, eslint clean. NOT DONE, L3 (leaving a team in a
+     | drafters-only room does not move the draft on): needs advance.ts;
+     | the exact edit is under Left for the lead in
+     | docs/mock-draft/reports/MD-T043-fix.md and goes into the MD-T059B fix
+     | round. When the chat routes land, add them to routes.test.ts and the
+     | privacy walker.
+     | Review: docs/mock-draft/reports/MD-T043-review.md (34-route table)
+     | Report: docs/mock-draft/reports/MD-T043-build.md (Routes for the room
+     | shell)
+MD-T044 | completed | Worker cron that advances rooms (built, NOT scheduled until 0472 is live)
+     | build: done (Sonnet). Built, tested, NOT scheduled; vercel.json
+     | untouched. eslint clean. WAITING FOR THE MORNING, after 0471 and
+     | 0472: add /api/cron/mock-draft-advance (every minute) and
+     | /api/cron/mock-draft-cleanup (20 11 * * *) to vercel.json and the
+     | same schedule strings plus addedOn in lib/cron-runs.ts, in one change.
+     | GUARD FAILURE seen, not from this task: lib/site.test.ts flags
+     | components/mock-draft/setup/lineup-stepper.tsx (a private position
+     | noun map); fix the code in this task fix round.
+     | review: done (Opus), 0 high, 5 medium, 7 low across MD-T044 and T045:
+     | no path deletes a pick or a room that has one (by reading); the
+     | worker drops a busy room for a minute and idles 15 seconds a minute.
+     | The browser tick is REQUIRED: 8 rules for MD-T052 in
+     | docs/mock-draft/reports/MD-T044-045-review.md. fixes: done (Sonnet),
+     | all 12; 87 targeted tests pass including lib/site.test.ts (the
+     | lineup-stepper guard failure is fixed); tsc and eslint clean.
+     | Closed as built and reviewed; NOT scheduled and NOT yet run against a
+     | real room. Report: docs/mock-draft/reports/MD-T044-045-fix.md
+     | files: app/api/cron/mock-draft-advance/, lib/cron-runs.ts.
+     | Report: docs/mock-draft/reports/MD-T044-045-build.md
+MD-T045 | completed | Cleanup job (built, NOT scheduled until 0472 is live)
+     | build: done (Sonnet), same agent as MD-T044. Chat is deleted 30 days
+     | after the room finishes or closes (plan 21.2), and closed rooms with
+     | no pick are removed too. OPEN: a lobby heartbeat may not move
+     | last_activity_at, so a lobby unchanged for 24 hours could be removed
+     | with people in it. review: done (Opus), see MD-T044: confirmed, a
+     | lobby with people in it could be deleted after 24 quiet hours (fix is
+     | code only); invalid stored settings would delete chat early.
+     | fixes: done (Sonnet): a lobby with people in it is never removed;
+     | invalid settings stop the job.
+     | files: app/api/cron/mock-draft-cleanup/,
+     | lib/mock-draft/server/cleanup.ts and tests
+MD-T051 | completed | Lobby: lobby, seat row, name dialog
+     | build: done (Sonnet). tsc and eslint clean, 129 tests across MD-T051
+     | and T060 (with the board and owner tests). OPEN: Change settings is
+     | only a slot, because SetupForm has no Save settings mode; whether
+     | the server can move a team (onMoveSeat) was not checked. Both go to
+     | the review. Not browser or screen reader checked.
+     | review: done (Opus), 1 high, 11 medium, 12 low across MD-T051 and
+     | T060: focus falls to the page body when another member action removes
+     | a control; Take this team shows to people who already have a team;
+     | the owner cannot open a seat, hand over or close from the lobby.
+     | Moving a team is kept (the server has it). SetupForm gets an edit
+     | mode; saving lobby settings needs 0472 applied. For MD-T052: on a
+     | lobby seat edit event, read the state again. fixes: done (Sonnet), 22
+     | of 24 plus the SetupForm edit mode and the seat order helper; 159
+     | tests pass, eslint clean. M6 and L9 are shell work (MD-T052). The
+     | shell must feed hand-over and close events to the announcer.
+     | Report: docs/mock-draft/reports/MD-T051-060-fix.md
+     | files: the lobby set under components/mock-draft/ and tests;
+     | board/round-arrow.tsx and owner/fix-pick-dialog.tsx now call the
+     | shared helpers. Report: docs/mock-draft/reports/MD-T051-060-build.md
+MD-T060 | completed | Phone view bar (room tab bar) and phone sheets
+     | build: done (Sonnet), same agent as MD-T051, but NOT COMPLETE: the
+     | swap of the site tab bar for the room tab bar in sidebar-state.tsx
+     | and mobile-tab-bar.tsx (spec 17, 20.2) is not made; without it two
+     | bars stack on a phone. Goes to the fix round with those two files.
+     | review: done (Opus), see MD-T051: all four views reachable on a
+     | phone; the exact site bar swap and its tests are in the review. Do
+     | not release the shell before the swap. fixes: done (Sonnet): the site
+     | bar swap is made. Lead ruling for MD-T052: follow spec 17, a finished
+     | draft (results) keeps the site bar; the swap applies to lobby, live
+     | and paused only (the shell builder makes that one-line change).
+     | files: room-tab-bar, phone-sheets under components/mock-draft/ and
+     | tests
+MD-T059 | completed | Results view, grade list, lineup chart, computer explainer
+     | build: done (Sonnet), components only. eslint clean, 70 tests across
+     | MD-T059 and T062. Added beyond the spec: a saved-picks table inside
+     | each grade. NOT BUILT: the results page, the share image route, the
+     | landing page, and the spec 16 entries and links. Not browser or
+     | screen reader checked. review: done (Opus), 4 high, 11 medium, 11 low
+     | across MD-T059 and T062: a grade like A- may be read as A; the grade
+     | explanation explains nothing; grades cannot be rebuilt after the pool
+     | is deleted; with rookie picks off every team is marked down.
+     | Lead rulings: accept the replacement grade copy (changes spec 14);
+     | store grades and lineups when a draft completes, before the pool is
+     | deleted (saved migration 0473, NOT applied, WAITING FOR THE MORNING).
+     | fixes: done (Opus), all 26; 804 tests pass, eslint clean. Saved, NOT
+     | applied: supabase/migrations/0473_mock_draft_results.sql (a results
+     | jsonb column on mock_draft_rooms). New finish-room.ts stores grades
+     | and lineups once after the last pick, then deletes the pool; if
+     | storing fails the pool stays. cleanup.ts changed so it never deletes
+     | a finished room pool before grades are stored. The results page calls
+     | readRoomResults in lib/mock-draft/server/read-results.ts and never
+     | computes grades. The new completion code gets its own review, logged
+     | as MD-T059B. WAITING FOR THE MORNING: apply 0473 after 0471 and 0472
+     | and before 0474, regenerate types, remove the stand-in, one rolled
+     | back check. OWNER NOTE for the final report: an average team scores
+     | about 50, a D plus; in 12 made-up drafts about 1 team in 4 got an F.
+     | The scale is unchanged; the owner may want it re-centered.
+     | Report: docs/mock-draft/reports/MD-T059-062-fix.md
+     | files: components/mock-draft/results/ (results-view, grade-list,
+     | lineup-chart), components/mock-draft/computer-explainer.tsx and tests.
+     | Report: docs/mock-draft/reports/MD-T059-062-build.md
+MD-T062 | completed | Mock Draft entry in the site navigation (off by default)
+     | build: done (Sonnet), same agent as MD-T059. lib/nav-tree.ts entry is
+     | off unless the third buildNavTree argument says on; no caller passes
+     | it yet. If TOOLS_NAV later lists the tool, drop this entry or it
+     | shows twice. review: done (Opus), see MD-T059: truly off by default;
+     | later pass isMockDraftEnabled() as the third buildNavTree argument in
+     | site-header-controls.tsx and section-subnav-slot.tsx together.
+     | fixes: done (Opus).
+MD-T071 | completed | Chat panel, chat line, log panel, chat tabs, message actions
+     | build: done (Sonnet). tsc and eslint clean, 42 tests (chat and the
+     | board picker). Also built here, from MD-T073 in spec section 20:
+     | message-actions and moderation-confirm (Report and Mute). Not browser
+     | or screen reader checked. review: done (Opus), 4 high, 11 medium, 13
+     | low: no cap on spoken chat lines (40 lines queue about 2 minutes of
+     | speech); mute tied to the seat number, so it can mute the wrong
+     | person; up to 3 tab stops per message; the panel hides its list from
+     | the toast hook. Lead rulings: sum up spoken chat when more than 2
+     | lines wait (changes spec 13.1); mute by message id with a per-room
+     | senderKey on the chat event (the event change is a saved migration,
+     | written with MD-T070, WAITING FOR THE MORNING). fixes: done (Sonnet),
+     | all 28 on the browser side; 144 tests pass, eslint clean. One tab
+     | stop with Enter opening a menu; the summary reads n new chat
+     | messages. OPEN until MD-T070 and the shell land: the chat event and
+     | types.ts lack senderKey, so own lines and Mute do not work live yet.
+     | Report: docs/mock-draft/reports/MD-T071-fix.md. Contract for MD-T070 and MD-T052: end of
+     | docs/mock-draft/reports/MD-T071-review.md
+     | files: components/mock-draft/chat/ (chat-panel, chat-line, log-panel,
+     | chat-tabs, message-actions, moderation-confirm) and tests.
+     | Report: docs/mock-draft/reports/MD-T071-083-build.md
+MD-T083 | completed | Staff boards in the picker, design spec section 23 step 4
+     | No component edit needed: the board picker already shows staff rows
+     | with scope, count and mismatch; the row data comes from
+     | lib/mock-draft/server/board-choices.ts (built with MD-T043).
+     | Passed to the routes builder: board-choices must return formatSlug
+     | and keep the format note out of the scope note, as setup-form.tsx
+     | expects. Reviewed with MD-T043.
+MD-T070 | completed | Chat server: send, mute, report, limits, word filter (saved migration 0474, NOT applied)
+     | build: done (Opus). Saved, NOT applied:
+     | supabase/migrations/0474_mock_draft_chat.sql. New
+     | lib/mock-draft/server/chat.ts and five routes under
+     | app/api/mock-draft/[code]/chat/ (send, report, remove, mute, unmute).
+     | tsc and eslint clean; 84 new tests pass; on a local in-memory
+     | Postgres 0456 to 0474 applied and the chat behavior test gave 31 of
+     | 31. ONE TEST FAILS until the fix round: app/api/mock-draft/
+     | routes.test.ts must list the five chat routes. Also for the fix
+     | round: senderKey on the chat event in types.ts; read-room.ts uses
+     | readRoomChat; muted on the heartbeat in member-view.ts. A room-wide
+     | mute only (per the plan); a blocked word answers name_not_allowed.
+     | WAITING FOR THE MORNING, ORDER MATTERS: run the 133 row test from
+     | MD-T038-039-fix.md BEFORE applying 0474 (it errors afterwards); then
+     | apply 0474 after 0473, regenerate types, remove the stand-ins, run
+     | the 31 row test in docs/mock-draft/reports/MD-T070-build.md.
+     | review: done (Opus), no high, 2 medium, 7 low. 0474 is safe after
+     | 0471 to 0473 once edited for M2 and L1. M1: invisible characters get
+     | past the word filter. M2: mute and unmute must also accept the
+     | per-room member key. senderKey is a random uuid per room and member.
+     | The 133 row test needs four replacement lines after 0474 (in the
+     | review); run the original text before 0474 and the new text after.
+     | L7: apply 0474 before the code with the read-room edit is deployed.
+     | fixes: done (Opus): M1, M2, L1 to L5 and all wiring edits; 1,516
+     | tests pass, 0 fail; tsc and eslint clean. In-memory Postgres: the
+     | original 133 row text before 0474 gives 133 of 133; the new 133 row
+     | text and the 43 row chat test after 0474 give 133 of 133 and 43 of
+     | 43. RELEASE ORDER: apply 0474 BEFORE deploying this code, or room
+     | owners and chat moderators get a 503 opening a room. senderKey is now
+     | required on the chat event type; the shell shapes are under For the
+     | room shell (MD-T052) in the fix report. Known limit: the room record
+     | of a mute made by key does not say who was muted. Unverified: live
+     | Realtime delivery.
+     | Report: docs/mock-draft/reports/MD-T070-fix.md
+     | Review: docs/mock-draft/reports/MD-T070-review.md
+MD-T059B | completed | Review of the stored results path (finish-room.ts, read-results.ts, saved migration 0473)
+     | New code written in the MD-T059 fix round. review: done (Opus), 1
+     | high, 5 medium, 6 low: a failed settings read could store wrong
+     | lineups for good; the projection source is worked out again instead
+     | of using the pool one; no shape version, source name or format is
+     | stored. Two callers at once are safe; 0473 is safe to apply in order.
+     | fixes: done (Sonnet), all 12 plus MD-T043 finding L3 (advance.ts and
+     | picks.ts); 1,264 tests pass, 1 fails as expected until the chat fix
+     | round lists the chat routes in routes.test.ts. FOR THE CHAT FIX
+     | ROUND: route-kit.ts must pass ownChange: true (and routes.test.ts
+     | must expect it), or L3 has no effect. 0473 is rerunnable.
+     | Report: docs/mock-draft/reports/MD-T059B-fix.md
+     | Review: docs/mock-draft/reports/MD-T059B-review.md
+MD-T073 | completed | Chat reports admin page (the per message Report and Mute parts were built with MD-T071)
+     | build: done (Sonnet): /admin/mock-draft/reports (waiting and handled,
+     | dismiss, remove with confirm, a link to accounts),
+     | lib/mock-draft/server/moderation.ts, one nav entry. tsc and eslint
+     | clean, 56 tests pass. Admins only. Removal sends the live event
+     | through the database function. WAITING FOR THE MORNING: the page
+     | reads reports.reason from saved migration 0474 and shows a read error
+     | until it is applied. Left open, for the review to rule on: Mute in
+     | that room from the admin page is not built; the settings page has no
+     | link to reports; the row shows the sender email because the accounts
+     | page cannot open one account. Not browser or screen reader checked.
+     | review: done (Opus), 0 high, 7 medium, 8 low; no security hole. Mute
+     | in that room must exist before launch; the account link gets
+     | ?account=uuid and the email goes; Dismiss closes all reports of a
+     | message; the confirm uses ConfirmDialog. NOTE: until 0472 is applied a
+     | removed message text can be replayed from the stored live event for
+     | up to 72 hours, so 0472 must be live before the feature is turned on.
+     | fixes: done (Sonnet): M1 to M7 and L1, L2, L4; lows L3 and L5 to L8
+     | deferred (listed in the fix report). Mute in that room is built; the
+     | accounts page opens one account by ?account=uuid; 177 tests pass,
+     | eslint clean. WAITING FOR THE MORNING: Mute and the reports read need
+     | 0474; 0472 before the feature is turned on. Not browser checked.
+     | Reports: docs/mock-draft/reports/MD-T073-build.md, -review.md, -fix.md
+MD-T075 | completed | Beacon Plus rule for ranking boards in mocks, with the staff exemption (plan 21.3 item 4)
+     | build: done (Sonnet): the server rule was already complete; added
+     | lib/mock-draft/server/board-access.test.ts with the decision table.
+     | Note for the review: a suspended publish_board holder gets yes at
+     | this layer (routes refuse suspended members earlier).
+     | review: done (Opus), with MD-T077: the rule is sound and both callers
+     | refuse suspended members first; the test needs six more rows.
+     | fixes: done (Sonnet), rows added.
+     | Report: docs/mock-draft/reports/MD-T075-077-build.md
+MD-T077 | completed | Beacon Plus selling copy and feature rows for mock draft boards (hidden while the feature switch is off)
+     | build: done (Sonnet): /plus (masthead, new section, notice, What
+     | stays free, meta) and the cost sentence (about, contact, llms files),
+     | every line gated on the mock draft switch. tsc and eslint clean,
+     | 1,511 tests pass. OPEN: home strips, the overview block, the cockpit
+     | line, terms, legal facts and emails do not carry the line yet. Cached
+     | pages can lag a switch change by an hour or more. No SQL waiting.
+     | Not browser checked. review: done (Opus), 1 high, 7 medium, 6 low:
+     | after the switch goes off, /llms.txt and /llms-full.txt can keep the
+     | mock draft sentence for an hour or more (fix: revalidate both on the
+     | admin save and drop their shared cache header); the masthead sells
+     | the benefit before 2027-02-01 with no date; free should read free
+     | with an account. /plus, /about and /contact follow the switch at
+     | once. Needed before the paywall date, not launch: home offer and
+     | strip, cockpit line, member status panel, locked Game Plan,
+     | llms-txt.ts line 148 (logged as MD-T077B, pending).
+     | OWNER DECISION for the final report: the terms sentences in section 3
+     | of docs/mock-draft/reports/MD-T075-077-review.md. Terms are not
+     | edited until the owner answers. fixes: done (Sonnet): both save
+     | actions revalidate the two llms files, which no longer use a shared
+     | cache; mock drafts dropped from the /plus meta description; the
+     | benefit copy says when it starts; tsc and eslint clean, 1,729 tests
+     | pass. OPEN: M5 a staff board must be offered at launch or the staff
+     | board sentence is untrue (owner item); L2 and L5 are for the setup
+     | and room pages; the terms sentences wait for the owner. Not browser
+     | or live cache checked.
+     | Report: docs/mock-draft/reports/MD-T075-077-fix.md
+MD-T052 | completed | Room shell: state, realtime channel, the room page and the new room page (with MD-T057 part 2)
+     | build: done (Opus): room state store, live connection hook, shell,
+     | /mock-draft/[code] and /mock-draft/new. No existing file edited. 648
+     | and 288 tests pass, tsc clean, eslint clean on its files. The room
+     | bar replaces the site bar only while live or paused. Closed, wrong
+     | code and drafters-only rooms show one notice. Wanted elsewhere: export
+     | readFormatRanks in choose-pick.ts; an id on the Available players
+     | heading in draft-view.tsx. Not built: results page and
+     | /tools/mock-draft (MD-T052B); setup page ADP date and fill from a
+     | league. WAITING FOR THE MORNING: real channel joins, token refresh,
+     | two-browser drafts, browser and screen reader passes.
+     | review: done (Opus), 1 high, 11 medium, 12 low; all 8 tick rules met;
+     | no security or privacy finding. High: undo breaks after a changed
+     | pick (the shell uses the latest pick, not room.lastPickNo). Mediums:
+     | focus lost in several hand-over cases, failed actions spoken but not
+     | shown, the Log tab counted as open chat, no connection line or member
+     | cards in the lobby, the closed notice wording is false for
+     | drafters-only rooms. Gaps: the ADP date on setup, setup from a
+     | league. fixes: done (Opus), all 24, each with a test; 1,544 tests
+     | pass, tsc and eslint clean. Left open, in MD-T052C: G1 the ADP date
+     | on setup (needs a date export from pool-loader.ts), G3 check the
+     | links into the results page and /tools/mock-draft. G2 setup from a
+     | league is NOT built and nothing links to it: it needs owner answers
+     | (odd lineups, rounds, redraft leagues), held for the final report.
+     | WAITING FOR THE MORNING: real channel drops, undo against the live
+     | database, every focus move in a browser with a screen reader.
+     | Fix report: docs/mock-draft/reports/MD-T052-fix.md
+     | Reports: docs/mock-draft/reports/MD-T052-build.md, MD-T052-review.md
+MD-T077B | completed | Beacon Plus line for mock draft boards in the remaining places, needed before 2027-02-01, not for launch
+     | Home offer and strip, cockpit line, member status panel, locked Game
+     | Plan, llms-txt.ts line 148; all gated on the mock draft switch.
+     | build: done (Sonnet): home strip and offer, cockpit line, member
+     | status panel, locked Game Plan, /llms.txt link; hidden when the switch
+     | is off or unreadable, with off and on tests. tsc and eslint clean,
+     | 1,683 tests pass. Not browser checked.
+     | review: done (Opus), 0 high, 1 medium, 5 low; the hard rule holds in
+     | every place. Medium: the llms link sells the benefit before the start
+     | date. Note: a switch change made by SQL skips the /llms.txt refresh,
+     | so always change the switch in admin. fixes: done (Sonnet), all six;
+     | 1,821 tests pass, tsc and eslint clean. Open, small: with mock boards
+     | not sold, the home line says mock drafts without explaining the term.
+     | Not browser checked. Fix report: MD-T077B-fix.md
+     | Reports: docs/mock-draft/reports/MD-T077B-build.md, MD-T077B-review.md
+MD-T052B | completed | Results page, landing page /tools/mock-draft, share image and the listing entries
+     | build: done (Sonnet): /mock-draft/[code]/results, /tools/mock-draft,
+     | the share picture, and switch-gated sitemap, tools page, llms and nav
+     | listings. tsc and eslint clean. ONE GUARD TEST FAILS: lib/site.test.ts
+     | flags a second position noun map in the earlier-built
+     | components/mock-draft/results/lineup-chart.tsx (fix in code, in the
+     | fix round). Needed: revalidateTag(MOCK_DRAFT_LISTED_CACHE_TAG) in
+     | app/admin/mock-draft/actions.ts or the menu and tools page lag up to
+     | 5 minutes after switch-off. Not built: Your mock drafts list (no
+     | route), Run it again prefill, Draft Room and On The Clock buttons,
+     | home card, footer, search. OWNER DECISION for the final report: the
+     | share picture needs a signed-in member with room access, so a copied
+     | link shows nothing to signed-out people. Not browser checked.
+     | review: done (Opus), 1 high, 8 medium, 10 low, 10 copy rewrites; no
+     | access or privacy leak. High: the guard failure in lineup-chart.tsx.
+     | Switch-off lag also hits /sitemaps/core.xml (an hour or more) and the
+     | landing preview picture (a day or more); fixes given. Only the Your
+     | mock drafts list is required for launch among the unbuilt parts.
+     | Lead ruling until the owner decides: the share picture stays members
+     | only and the picture link button is removed (the reviewer pick).
+     | fixes: done (Opus), every finding. Your mock drafts is built
+     | (lib/mock-draft/server/my-rooms.ts, GET /api/mock-draft/mine,
+     | app/tools/mock-draft/my-drafts.tsx). tsc and eslint clean; 1,035 and
+     | 321 tests pass, lib/site.test.ts passes. LEFT OPEN (logged as
+     | MD-T052C): Run it again prefill; old copy in design-spec.md 14 to 16;
+     | the invite notice line You come straight back here after; Copy image
+     | falls back to the members-only picture address in the shared
+     | copy-image-button.tsx. WAITING FOR THE OWNER: who may see the share
+     | picture. Not browser checked; the picture not drawn as a real PNG.
+     | Fix report: docs/mock-draft/reports/MD-T052B-fix.md
+     | Reports: docs/mock-draft/reports/MD-T052B-build.md, MD-T052B-review.md
+MD-T052C | completed | Small leftovers after the pages and shell fix rounds
+     | Run it again prefill; design-spec.md 14 to 16 copy; invite notice
+     | line; Copy image fallback in copy-image-button.tsx; nav entry points
+     | that can wait (home card, footer, search, Draft Room and On The Clock
+     | buttons, which stay for later), plus G1 and G3 from MD-T052.
+     | build: done (Sonnet), all six; 1,521 and 475 tests pass, tsc and
+     | eslint clean. readPoolAdpDate is in lib/mock-draft/pool-loader.ts.
+     | Run it again carries teams, rounds, format, clock and order type; it
+     | does not carry lineup, team order, computer picking and speed, rookie
+     | picks, watch or chat. Unverified: browser, and the cold load time of
+     | the setup page (one board read per format, cached 1 hour).
+     | review: done (Opus), 0 high, 3 medium, 6 low: the setup page waits
+     | for a full board per format on a cold load; the prefill sentence does
+     | not name the settings left out; a format no longer offered is swapped
+     | silently. CROSS-CHECK of the whole feature with no file mid-edit: tsc
+     | clean; vitest 175 files, 3,528 passed, 0 failed, guard and naming
+     | tests included; eslint clean on the six folders. zz-measure.test.ts
+     | does not exist. fixes: done (Sonnet), all nine; 2,112 tests pass,
+     | tsc and eslint clean. Limit: adp_as_of is a date column, so a room
+     | with no change found shows no date sentence. Not browser checked.
+     | Reports: docs/mock-draft/reports/MD-T052C-build.md, MD-T052C-review.md
+STOPPED 2027-01-01 (build rule 13): every task that needs no migration is built, reviewed and fixed.
+     | Next, with the owner present: apply 0471, 0472, 0473, 0474 in the
+     | order in handoff.md, regenerate types, remove the stand-ins, run the
+     | morning tests, then MD-T063, the browser and screen reader passes,
+     | the one full gate, the commit, and Stage 7.
+OWNER BACK 2027-01-01: decisions recorded in plan 21.4; overnight rule lifted; migrations approved.
+MD-T120 | completed | Apply saved migrations 0471 to 0474, regenerate types, remove stand-ins, run the morning tests
+     | build: done (Opus). APPLIED LIVE: 0471, 0472, 0473, 0474; all 13
+     | function bodies match the files. Rolled-back tests: 133 of 133
+     | (original, before 0474), 133 of 133 (new), chat 43 of 43; nothing
+     | left behind. Grants and policies right. Types regenerated;
+     | pending-types.ts deleted. Account deletion has the mock draft rooms
+     | step. tsc and eslint clean, 1,643 tests pass. NOT DONE: the
+     | two-connection lock proof, the race check, cron schedules, a real
+     | room run (morning checks 3, 5, 6, 7, 10 and parts of 2, 8, 9, 11,
+     | 12). The privacy page needs mock draft copy (in MD-T112).
+     | review: with the final reviews (MD-T093). fixes: pending.
+     | Report: docs/mock-draft/reports/MD-T120-build.md
+MD-T110 | completed | Re-center the grading scale so an average team gets a C
+     | Owner rule: one shared grading code path and scale for mock drafts AND
+     | On The Clock; re-center both together; a guard test must prove both
+     | call the same function.
+MD-T111 | completed | Public share card per team, opt-in, design spec first
+MD-T112 | completed | Terms sentences (covering the public card), the profile bio line, privacy page copy
+     | build: done (Sonnet), all gated on the switch with off and on tests;
+     | tsc and eslint clean, 130 tests pass. The retention sentences become
+     | true only once the cleanup cron is scheduled (MD-T121). The card
+     | sentences must be checked against the built card (MD-T111). OWNER
+     | CALL, ANSWERED 2027-01-01: leave the legal effective dates as they are.
+     | review: with the share card review (MD-T111), so the card sentences
+     | are checked against the real card. fixes: pending.
+     | Report: docs/mock-draft/reports/MD-T112-build.md
+MD-T113 | completed | Tools registration, entry points and ad bars (home, My Signal, tools, guides)
+MD-T114 | in progress | Run it again carries every setting
+MD-T109 | completed | Design spec 2: public share card, entry points and ad bars, shared re-centered grades
+     | docs/mock-draft/design-spec-2.md (Opus), 7 build tasks. Card: table
+     | mock_draft_shares (next migration, about 0475), page /draft-card/[token].
+     | URGENT: awards and steals are not stored and the pool is deleted at
+     | the finish, so results version 2 must ship before the first real
+     | draft finishes. Grades: one gradeDraft() in lib/draft-grading for mock
+     | drafts and On The Clock; C starts at 48, F under 20; no backfill
+     | needed. My Signal is the signed-in home at /. Open for the lead: the
+     | terms sentences must cover a public card; staff takedown of one card.
+     | MD-T110 build: done (Opus). The live On The Clock room, saved
+     | snapshots, the repair script and mock drafts all grade through one
+     | gradeDraft() in lib/draft-grading on the new scale. Stored scores
+     | untouched. tsc and eslint clean; 2,526 tests pass, 7 fail in
+     | app/tools/on-the-clock/page.test.tsx (A component suspended), likely
+     | from the MockDraftBar added by MD-T113; sent to that agent. Known
+     | limit: real Sleeper dynasty teams are also scored on future picks, so
+     | the same players can grade differently there (spec C1 keeps this).
+     | MD-T110 review: done (Opus), no high, 2 medium, 5 low. One path
+     | confirmed: gradeDraft is the only caller of the engine. Mediums: the
+     | word MINUS breaks mid-word on the desktop completion screen; the
+     | guard misses a plain letter scale and readers that skip
+     | withCurrentLetter. Future picks: one function with a documented
+     | input, not a second path. Stored: 392 teams, F 1, C 155.
+     | fixes: done (Sonnet): all but one; the guard is strict and passes;
+     | 853 tests pass, tsc and eslint clean. Passed to the share card agent:
+     | grade-list.tsx line 176 must use shownScore from
+     | lib/draft-grading/scale.ts (62.6 prints 62). Not browser checked.
+     | Reports: MD-T110-review.md, MD-T110-fix.md
+     | Report: docs/mock-draft/reports/MD-T110-build.md
+     | MD-T113 build: done (Sonnet): mock drafts in the tools registry, 12
+     | gated bars with the spec copy, a dashboard tile; listing.ts deleted.
+     | tsc and eslint clean; 492 files, 4,225 tests pass. The suspended
+     | failures came from renderToStaticMarkup and the async bar (not in
+     | Next); the bar is stubbed in four whole-page tests. OWNER TASK, not the lead: in
+     | /admin/site-layout move Mock Draft after On The Clock in all three
+     | lists. REMIND THE OWNER AFTER THE PUSH. Not browser checked, build not run.
+     | MD-T113 review: done (Opus), 0 high, 6 medium, 9 low. Every bar page
+     | is drawn per request and an admin save reaches all placements. Three
+     | bar sentences are untrue (No draft to track yet, Start a superflex
+     | mock draft, Put these rankings to work); five more rewrites; an
+     | unreadable settings table can keep bars on; the four page tests
+     | should draw the real bar with renderToReadableStream. Owner layout
+     | note: move Mock Draft up two places in the menu and tools page lists
+     | only; home cards already land right.
+     | fixes: done (Sonnet), all 15; tsc and eslint clean. The superflex
+     | button is reworded to Start a mock draft. Remaining test failures are
+     | in share card files mid-build (results-share, results-view,
+     | page-links.test.ts needs share/draft-card-page.tsx listed); passed to
+     | the share card agent. No browser pass, no build.
+     | Reports: MD-T113-review.md, MD-T113-fix.md
+     | Report: docs/mock-draft/reports/MD-T113-build.md
+MD-T121 | pending | Launch state: feature switch ON through admin, cron routes scheduled in vercel.json and lib/cron-runs.ts, verify every gated place shows
+     | Owner rule (plan 21.4 item 10). Done by the lead before the browser pass.
+     | MD-T111 build: done (Opus): results version 2 with awards and steals
+     | (version 1 still reads), share on and off routes, /draft-card/[token],
+     | wide and tall pictures, the switch on the results page. APPLIED LIVE:
+     | migration 0475 mock_draft_shares (service role only; anon and
+     | authenticated refused; types regenerated). 3,071 tests pass, tsc and
+     | eslint clean. Also changed: lib/breadcrumbs.ts, next.config.ts (fonts
+     | for the picture in production: check after deploy). NOT verified:
+     | browser, both editions, 360 px, screen reader on the switch, copying
+     | images, a real share from a finished room.
+     | MD-T111 review (with MD-T112 legal copy and MD-T120 code edits): done
+     | (Opus), 0 high, 4 medium, 7 low. M1: the card token leaks through its
+     | page address to Google Analytics, Vercel Speed Insights and stored
+     | client error reports. M2, M3: legal copy leaves out things the card
+     | shows and some privacy sentences are not fully true. M4: the cleanup
+     | job must be scheduled or the retention sentences are false. No
+     | finding on policies, grants, cache headers, results version 2.
+     | fixes: done (Sonnet), all 11 (this closes MD-T111, MD-T112 and the
+     | MD-T120 code edits). Both cron routes are scheduled in vercel.json
+     | and lib/cron-runs.ts (advance every minute, cleanup 20 11 daily).
+     | 4,628 tests pass, tsc and eslint clean. Public page limit: 60 views a
+     | minute per visitor. Unverified: browser, a real room, neither cron
+     | has run live. Fix report: MD-T111-fix.md
+     | Review: docs/mock-draft/reports/MD-T111-review.md
+     | Report: docs/mock-draft/reports/MD-T111-build.md
+MD-T115 | in progress | Computer auto pick audit: logical teams, injuries, the three modes, modular mode profiles (owner priority, plan 21.4 item 13)
+     | audit: done (Opus), 960 live-engine drafts on real data plus 240 in
+     | tight end premium. Works: every team fills its lineup by round 13;
+     | falling value is taken by the next team 72 percent of the time.
+     | HIGH: the engine never reads injuries (a competitor drops an out
+     | player only 3 to 5 picks). HIGH: position maximums act as targets
+     | (rebuild teams average 2.5 RBs; 3 or 4 QBs and 4 TEs at 25 rounds).
+     | HIGH: win now is too mild. MEDIUM: modes are branches, not profiles.
+     | Modes are already per team, random by default, owner sets them in
+     | the lobby. A fourth mode needs two database checks dropped.
+     | fixes: running (Opus): profile registry first with no behavior
+     | change, then injuries, roster shape, mode strength, even random deal,
+     | migration 0476 dropping the two mode checks, a kept simulation script.
+     | fixes round 1: done (Opus), all six steps plus the Run it again mode
+     | carry and the hidden button for watchers. APPLIED LIVE: migration
+     | 0476 (format check on seat modes, two functions replaced, same
+     | grants). 2,467 tests pass, tsc and eslint clean. Numbers (competitor,
+     | balanced, rebuilder): out players in the first 10 rounds 0.35, 0.75,
+     | 0.99 (were 1.24, 1.60, 1.18); Achane goes at 101, 60, 48 (was 42, 40,
+     | 38); age 28.3, 26.4, 23.6; points 2264, 1990, 1499. FALLS SHORT:
+     | rebuilders still take about one out player early; 12 teams name only
+     | 4.6 to 4.8 different first choices; 16 team 30 round rooms run out of
+     | backs and receivers. The agent widened bounds in simulation.test.ts:
+     | the review must rule on that. Deleted app/admin/mock-draft/
+     | cpu-help.ts; added npm script sim:mock-draft-cpu.
+     | re-audit and review (with MD-T114): done (Opus), 2 high, 8 medium, 10
+     | low; the fix report numbers were reproduced; 0476 is right live.
+     | HIGH: any out listing counts almost like a torn ACL (Drake Maye falls
+     | from rank 42 to pick 100 in competitor rooms). HIGH: sameness, 5.5
+     | different first choices among 12 teams against about 8.5 for real
+     | people; fix is seeded per-team taste and position lean. Mediums:
+     | competitor takes a top scorer who fills an open spot only 61 percent
+     | of the time; missing injury data reads as healthy; 16 by 30 fails on
+     | caps; adding a mode broke 44 tests; shared numbers between modes;
+     | admin numbers for a non-dynasty mode dropped on save; test bounds
+     | need 200 drafts. Run it again: lows only.
+     | fixes round 2: done (Opus), 19 of 20 plus plan 21.4 items 15 (bench)
+     | and 16 (any lineup). 2,716 tests pass; a made up fourth mode passes
+     | 2,500; all 19 deliberate breakages fail a test. Numbers (competitor,
+     | balanced, rebuilder): points 2243, 1960, 1531; age 28.2, 26.5, 23.8;
+     | long-injury players in the first 10 rounds 0.00, 0.18, 0.40; Achane
+     | at 69, Maye at 38 in mixed rooms. Bench: 0 of 5,760 teams broke a
+     | shape rule; 8 back to back single-slot picks, each on a fall of 27 or
+     | more. Unusual lineups all filled, 89 to 100 percent decent starters.
+     | STILL SHORT: mixed rooms name 6.2 to 6.5 different first choices
+     | among 12 teams (one-mode rooms 5 to 6); with K, DEF and rookie picks
+     | at 20 rounds 3 to 7 of 60 rebuilders end with 3 backs. OPEN: the 200
+     | draft run fails 1 of 58 (two late QBs undrafted once in 200); finding
+     | 20 needs a small migration (mock_draft_int_start must raise when
+     | takeoverMode is missing).
+     | round 2 review: done (Opus), 1 high, 4 medium, 5 low; round 2
+     | numbers reproduce; three full drafts read pick by pick. HIGH: teams
+     | reach 18 or more picks ahead of rank and ADP 9 to 11 times a draft
+     | (fix reachRounds 1.5). MEDIUM: spare QBs and TEs taken while starting
+     | spots are open; some teams miss a decent TE; a Neck listing treated
+     | like an ACL (Barkley near pick 150 to 170); the 3-back rebuilders
+     | (the floor check forgets K and DEF picks). Sameness: taste 0.24 and
+     | lean 0.14, then stop. The 200 draft failure is honest. Migration 0477
+     | SQL is in the review, not run.
+     | fixes round 3: done (Opus), every review2 finding. APPLIED LIVE:
+     | migration 0477 (mock_draft_int_start raises when takeoverMode is
+     | missing), checked read only. Unforced reaches 0 a draft (were 10.8 and
+     | 8.6); no roster under 4 backs or receivers with K and DEF; Barkley
+     | about 107; the top three go by pick 8; fall limits are on the admin
+     | page; the simulation pool equals a real room pool. 1,904 tests pass,
+     | tsc and eslint clean. STILL SHORT: two TE slot rooms leave 6 to 9
+     | percent of rosters without a top 18 TE; one-mode rooms look alike
+     | (mixed 6.4 to 6.9 first choices); a bargain spare QB taken early 0.6
+     | times a draft in 1QB. One drift bound loosened 20.5 to 28.5 (measured
+     | 23.7); TE bound 2 to 1.5: the final review must rule. 200 draft run
+     | cut short: not run for 1QB TE premium at 12, 14, 16 teams and rookie
+     | picks on. Rooms already started keep old numbers: test in new rooms.
+     | NEXT: final review of round 3 (MD-T093), browser pass 2.
+     | Fix report: MD-T115-fix3.md (has one full draft pick by pick)
+     | Audit: MD-T115-audit.md. Fix report: MD-T115-fix.md
+     | MD-T115 owner additions (plan 21.4 item 14): human-like drafting that
+     | grabs falling value (a hard competitor stays on production); each
+     | computer team defaults to a RANDOM mode; the room owner can set each
+     | team to a mode. Sent to the audit agent.
+     | MD-T114 build: done (Sonnet): Run it again links to
+     | /mock-draft/new?from={code} and carries every setting for the owner
+     | or a drafter of a finished room; others get the plain form;
+     | disallowed values fall back and are named. tsc and eslint clean; the
+     | named set passed after one wrong test expectation was fixed (full set
+     | not rerun). NOT carried yet: the per-team computer mode (cpu_plan),
+     | left for the auto pick fix round. A watcher sees the button and gets
+     | the plain form. Not browser checked.
+     | MD-T114 review: with the MD-T115 review, after the auto pick fixes
+     | land (they touch the same carry). fixes: pending.
+     | Report: docs/mock-draft/reports/MD-T114-build.md
+     | MD-T115 owner emphasis (plan 21.4 item 15): bench picked intelligently
+     | after starters; one or two backup QBs; no back to back runs on
+     | single-slot positions unless massive value falls; normal team shape
+     | through the bench. Sent to the round 2 fix agent.
+     | MD-T115 owner addition (plan 21.4 item 16): the logic adapts to any
+     | lineup and format (two TE slots, TE premium, and so on); starter need
+     | and bench depth derive from the room lineup. Sent to the round 2 agent.
+MD-T091 | in progress | Browser pass in real rooms as a user would: switch on in admin, create, lobby, draft against computer teams, chat, results, share card, phone and desktop, both editions
+     | pass 1: done (Sonnet, Chrome). The feature switch is ON (set in
+     | admin). High, all computer picking (sent to the MD-T115 round 3
+     | agent): 2 TE premium teams end with no decent TE; back to back early
+     | TEs in 1QB; Lamb (value 10000) fell to 15, McCaffrey went 14. Medium:
+     | lobby says you left team 5 after you take it; 0 seconds left alerts
+     | on autopick; breadcrumb /mock-draft is a 404; tap targets under 44
+     | px. One results load gave a 500 while grade files were mid-edit.
+     | NOT tested: two-person features, rookie picks, the lineup chart (no
+     | projections now), a real screen reader. Dev server left on port 3000.
+     | TEST ROOMS TO DELETE WITH THE OWNER: 956mb5u3nd (complete, 1 chat
+     | line, share off), n13ex1wjg5 (complete), 8jvdom1o3s (closed),
+     | qgqfpguiiw (PAUSED).
+     | fixes: done (Sonnet): faults 4 to 11 (false left team line, 0
+     | seconds calls, breadcrumb 404, tap targets, focus on body, stale
+     | announcer text, You for own actions, projections wording) and the
+     | page Props type error; tsc clean including .next/types, eslint clean;
+     | 973 tests, 3 failed then fixed and rerun. LEFT: lobby chat (owner
+     | call), slow computer picks not investigated, the results 500 read as
+     | a mid-edit reload. pass 2 on a settled build: pending.
+     | Fix report: docs/mock-draft/reports/MD-T091-fix.md
+     | Report: docs/mock-draft/reports/MD-T091-browser.md
+MD-T116 | in progress | Grades shown as C-, C+, C everywhere, never the words MINUS or PLUS (owner, plan 21.4 item 17)
+     | build: done (Sonnet): grades show C-, B+, C; new
+     | components/draft-grading/grade-letter.tsx (and grade-review.tsx) give
+     | the spoken name C minus, B plus (one element, role img, aria-label).
+     | Copied text, pictures and titles use the sign; alt text uses words.
+     | 2,033 tests pass, eslint clean. OPEN: one tsc error in
+     | .next/types/app/mock-draft/new/page.ts (page Props, sent to the
+     | browser fix agent). Not browser or screen reader checked.
+     | review: with the final reviews (MD-T093).
+     | Report: docs/mock-draft/reports/MD-T116-build.md
+MD-T117 | completed | Chat in the lobby, through the draft, and for 30 minutes after the finish, then locked (owner, plan 21.4 item 18)
+     | build: done (Opus). APPLIED LIVE: migration 0478
+     | (mock_draft_post_message answers chat_closed by the database clock);
+     | rolled-back test 43 of 43; grants unchanged; types regenerated. Admin
+     | setting Chat stays open after the draft (minutes), default 30, range
+     | 1 to 1440. Lobby has a Chat section and a Go to chat button; the
+     | finished room and the results page show chat; at the lock the form
+     | becomes Chat is closed. Added, not in the brief: a Your room settings
+     | button in the lobby; the results page opens the live channel. Cleanup
+     | deletes late messages with the room chat; privacy page matches. 1,937
+     | tests pass. NOT verified: browser, screen reader, two browsers.
+     | review: done (Opus), 1 high, 1 medium, 6 low. The lock is sound and
+     | the live function matches 0478. High: reading chat aloud cannot be
+     | turned off after the finish (setViewSettings refuses a complete room;
+     | the results page has no settings button). Medium: taking a team in a
+     | drafters only lobby plays old chat history as new. Both additions
+     | kept. fixes: done (Sonnet), all 8, nothing applied to the database;
+     | also fixed: chat switched on during a live draft replayed history.
+     | 1,922 tests pass, tsc and eslint clean. Not browser or screen reader
+     | checked; the checklist for pass 2 is in MD-T117-fix.md.
+     | Reports: MD-T117-build.md, MD-T117-review.md
+     | MD-T091 pass 2: done (Sonnet, Chrome). PASSED: speed (median 0.5 s a
+     | pick at instant, 3.5 s at the 3 second setting), pass 1 fixes, grades
+     | B- spoken B minus, share card on and off with the 404, Run it again,
+     | the chat lock, entry points, day edition, 390 and 1366 widths. HIGH:
+     | in a two TE slot TE premium room a competitor and a rebuilder took no
+     | TE until round 12 while others took four. MEDIUM: small reaches;
+     | sending chat silently turns your autopick off (chat.ts:254 markBack),
+     | OWNER QUESTION; one start 503 and 15 s timeouts with the dev server
+     | at 13.5 GB. LOW: stuck Building image once, 0:00 computer clock, no
+     | RB to round 8 for some teams, two wording items. NOT tested: a second
+     | account, a real screen reader, the lineup chart.
+     | MORE TEST ROOMS TO DELETE WITH THE OWNER: 8m54xgkgf1, 2j5mwcfurv,
+     | k97z7gwk84, cypxczknn8, wktjqy3982 (open lobby).
+     | pass 2 interface fixes: done (Sonnet): chat never changes autopick;
+     | start waits 60 s not 15; Copy image cannot stick; no 0:00 computer
+     | clock; paused line says You. tsc and eslint clean, 1,786 tests pass.
+     | OWNER ANSWERED 2027-01-01, pick A, recorded as plan 21.4 item 22 (it
+     | replaces plan 8.4). Was: the plan says any next
+     | action ends autopick; the code now ends it only on a pick or Take
+     | back control (chat, queue, list order, settings, team name do not;
+     | flags in ENDS_AUTOPICK in lib/mock-draft/server/member-view.ts). The
+     | 503 cause is unknown. Fix report: MD-T091-fix2.md
+     | pass 2 computer pick fixes (MD-T115 round 4): done (Opus), no
+     | database change. A team now takes a required starter when the good
+     | ones left are no more than the open spots; nobody takes a second
+     | spare QB or TE while a team is short of starters there. Standard
+     | lineups: a required spot empty after round 10 fell to 0.0 to 4.2
+     | percent. Two TE rooms: no TE at all after round 10 is 0.3 to 3.3
+     | percent, but the SECOND TE is still late in 52 to 71 percent of
+     | teams (OWNER QUESTION). 0 unforced reaches, top three by pick 8.
+     | 1,419 tests pass, tsc and eslint clean. New tests not run against old
+     | code; no browser check. Fix report: MD-T115-fix4.md
+     | Report: docs/mock-draft/reports/MD-T091-browser2.md
+     | MD-T115 owner ruling (plan 21.4 item 19): the two TE slot shortfall
+     | (6 to 9 percent) and the occasional early backup QB (0.6 a draft) are
+     | ACCEPTED as human. No more fix rounds on those two. Remaining open
+     | auto pick point: sameness in one-mode rooms; final review of round 3.
+     | MD-T115 owner ruling (plan 21.4 item 20): sameness in one-mode rooms
+     | is ACCEPTED (the room owner chose it). No open auto pick behavior
+     | points remain; only the final review of round 3 and the browser pass.
+MD-T118 | in progress | Random mode deal: at least 1 and at most 3 rebuilder computer teams when there is more than one computer team (owner, plan 21.4 item 21)
+     | build: done (Sonnet). The limits live in the rebuilder profile file
+     | (not on the admin tuning page). APPLIED LIVE: migration 0479 (an
+     | optional seat-count check in mock_draft_int_start); body and grants
+     | confirmed; rolled-back test passed; no type change. 2,637 tests pass,
+     | tsc and eslint clean. A sentence about the limits was added to the
+     | lobby and the landing page. Not browser checked.
+     | review: with the final reviews (MD-T093).
+     | Report: docs/mock-draft/reports/MD-T118-build.md
+MD-T093 note (owner, plan 21.4 item 23): the final reviews must confirm that Draft buttons are visibly muted when you are not on the clock (both editions), and fix it if not.
+MD-T093 | in progress | Final reviews: implementation, accessibility, security (three Opus reviewers) over everything changed since the owner returned
+     | running. fixes: pending.
+     | MD-T093 security review: done (Opus), 0 high, 2 medium, 4 low. Live
+     | database is right: RLS, policies and grants on all 12 tables, and all
+     | 45 function bodies match the migrations. M1: a removed member can
+     | retake a team at once (OWNER QUESTION on a real stay-out; a lobby
+     | limit is being built). M2: the live blocked words list is EMPTY while
+     | the switch is on (OWNER TASK at /admin/mock-draft before the push).
+     | Lows: blocked word in an account name with no team, a muted member
+     | writing through a team name, card address to Analytics on Back then
+     | Forward, room codes in Analytics and the privacy page. fixes: running
+     | (Sonnet). Report: MD-T093-security.md. Implementation and
+     | accessibility reviews: still running.
+     | MD-T093 accessibility review: done (Opus), 1 high, 2 medium, 6 low.
+     | High: the queue Draft button exists only on your turn, so focus can
+     | fall to the body in the phone queue sheet. Medium (owner rule, plan
+     | item 23): off the clock Draft buttons lose the yellow and are
+     | aria-disabled with a reason, but still look bold; fix is a new
+     | ss-btn-waiting class; plus a GrayText rule for Windows high contrast.
+     | Rulings: grades read once as C minus; the autopick repeat is accepted.
+     | Not seen: phone widths, a screen reader. fixes: running (Sonnet).
+     | Report: MD-T093-accessibility.md
+     | MD-T093 security fixes: done (Sonnet), no migration, no data changed:
+     | lobby retake limit 10 per 10 minutes and a 10 minute block on a
+     | removed member in any room state; account name filter; muted team
+     | name; card address and room code masking (Google Analytics still
+     | records room codes by design and the privacy page says so); admin
+     | warning when the blocked words list is empty. 1,125 tests pass. OPEN:
+     | owner decides whether removal is permanent (needs a migration); owner
+     | fills the blocked words list. Report: MD-T093-security-fix.md
+     | MD-T093 accessibility fixes: done (Sonnet), all 9, each with a test
+     | that failed first: the queue Draft button is always drawn; off the
+     | clock Draft buttons use one shared waiting style (owner rule, plan
+     | item 23); GrayText rule for high contrast; the six lows. The draft
+     | card title spells the grade (B plus) through draftCardTitle; guard
+     | tests untouched and passing. tsc and eslint clean, 959 tests pass.
+     | TO CONFIRM IN A BROWSER: the muted look in both editions, phone queue
+     | sheet focus when the clock runs out, high contrast, room code read
+     | once. Report: MD-T093-accessibility-fix.md
+     | MD-T093 implementation review: done (Opus), 0 high, 1 medium, 9 low.
+     | Engine fuzzed over about 105,000 picks: no throw, missing pick or
+     | duplicate; 0.9 ms a pick. All 45 live functions match by hash. The
+     | 28.5 drift bound is honest. Medium: five round 4 auto pick rules
+     | break no test when removed. Lows: start does not recheck the lineup
+     | against current admin weights (all 12 teams one starter short,
+     | reproduced); a failed settings read makes a live draft card a 404;
+     | one draft with lost results fails the cleanup cron daily; balanced
+     | hard-coded in the 0476 trigger; TE bound has no margin; leftovers.
+     | fixes: running (Opus; may apply migration 0480).
+     | Report: MD-T093-implementation.md
+     | OWNER 2027-01-01 (plan 21.4 item 24): late second TE accepted;
+     | removal from a room is PERMANENT (MD-T119, to build after the
+     | implementation fixes hand back, one migration); blocked words list
+     | is slurs only and the owner enters it.
+MD-T122 | completed | Blocked words list: the owner 13 entry list saved through /admin/mock-draft (2027-01-01)
+     | Read-only check: 13 stored, all match; the switch is still on; the
+     | empty-list warning is gone. Report: MD-T122-blocked-words.md
+     | MD-T093 implementation fixes: done (Opus), all 10. APPLIED LIVE:
+     | migration 0480 (no database function names a mode now; plan columns
+     | write mix); grants confirmed, rolled-back tests passed, no type
+     | change. Every auto pick rule has a test proven to fail when the rule
+     | is broken (cpu-rules.test.ts); cpu.ts unchanged. Start rechecks the
+     | lineup against admin weights; a failed settings read on the card is
+     | a 503; lost results fail cleanup for 48 hours only. TE bounds now 2,
+     | 1, 3.5 (measured 2.46, 1.51, 4.39 at 200 drafts). tsc 0, eslint 0,
+     | 3,167 tests pass. LEFT OPEN, now in MD-T119: room and results pages
+     | still 404 on a failed settings read.
+     | Report: MD-T093-implementation-fix.md
+MD-T119 | completed | Removal from a room is permanent (owner, plan 21.4 item 24); room and results pages no longer 404 on a failed settings read
+     | build: done (Opus). APPLIED LIVE: migration 0481 (table
+     | mock_draft_removals, service role only, and five functions that
+     | refuse a removed person); rolled-back tests passed in lobby, live,
+     | paused and finished rooms; types regenerated. A removed person gets
+     | the same 404 as no such room; the owner dialog says permanent; the 10
+     | minute block is gone; privacy page has two gated additions. Settings
+     | read failure: room and results go to the error page, pictures 503,
+     | and a live draft no longer ends on it. tsc 0, eslint 0, 3,499 tests
+     | pass. OPEN: wrong person removed if seats change hands at the instant
+     | of confirm; a joined live channel may last until its token refreshes;
+     | /mock-draft/new and /tools/mock-draft still 404 on a failed settings
+     | read; staff can still open a room they were removed from (builder
+     | choice). review: done (Opus), 0 high, 3 medium, 7 low; every way
+     | back in is closed; live database matches 0481. R1: the wrong person
+     | can be removed for good when a seat changes hands or fills at the
+     | moment of confirm (fix: the function is told who to expect; migration
+     | 0482 drops and recreates mock_draft_vacate_seat). R2: /mock-draft/new
+     | and /tools/mock-draft 404 on a failed settings read. R3: two controls
+     | do not say removal is permanent. Lows in the report. fixes: running
+     | (Opus). Reports: MD-T119-build.md, MD-T119-review.md
+MD-T123 | in progress | Premium visuals: full visual sweep of every mock draft page, desktop and phone, and an ideas list for meters, graphs and a steal pick animation (owner, plan 21.4 item 25)
+     | design review and ideas: running (Opus, design-spec-3.md). OWNER
+     | APPROVED 2027-01-01 (plan 21.4 item 26): BUILD ALL of the lead ideas,
+     | the owner two examples and everything the design reviewer adds, before
+     | launch. Builds start when design-spec-3.md lands (it is the design
+     | spec); split by screen into disjoint files, each reviewed and fixed.
+     | MD-T123 addition (plan 21.4 item 27): design-spec-3.md gets a part 3,
+     | brand new feature ideas for drafters. NOT approved: the owner chooses.
+     | MD-T123 addition (plan 21.4 item 28): four new features APPROVED:
+     | gone-before-your-next-pick predictor, position running thin warnings,
+     | target list with alerts, compare to past mocks (spec part 3A).
+     | MD-T123 correction (plan 21.4 item 29): three new features approved
+     | (predictor, thin position warnings, target alerts). Compare to past
+     | mocks is RESEARCH ONLY (spec part 3B) until the owner decides.
+     | MD-T123 design review: done (Opus). docs/mock-draft/design-spec-3.md:
+     | 68 visual faults (6 high, 34 medium, 27 low), part 2 visuals, part 3A
+     | three approved features, part 3B past mocks research, part 3 ideas.
+     | Worst: 125 of 130 picks count as a steal under the stored rule (lead
+     | decision: use the stricter rule in spec part 0, results version 3);
+     | the draft tray covers the board on your turn and on a phone; awards
+     | and steals are stored but never shown on results. New test room to
+     | delete with the owner: qawv0a6c3k.
+     | BUILD SPLIT (each reviewed and fixed): MD-T124 results side (steal
+     | rule, results v3, awards, steals, grade panel, value chart, results
+     | faults): running (Opus). MD-T125 live room side (Nice Pick moment,
+     | Drafted stamp, board marks, clock band, lineup cells, list bars, tray
+     | faults, per game line): after the MD-T119 fixes hand back. MD-T126
+     | three approved features (likely gone, thin position, target alerts):
+     | after MD-T125. MD-T127 landing, setup, share card, admin faults.
+     | OWNER TO DECIDE: past mocks (part 3B) and the part 3 ideas list.
+MD-T124 | completed | Results side visuals: stricter steal rule (results version 3), awards and steals shown, grade panel, charts, share card (spec 3)
+     | build: done (Opus), no database change. One steal rule in
+     | lib/mock-draft/pick-value.ts; versions 1 and 2 recomputed on read by
+     | the same code; real finished rooms give 9 to 14 percent steals. 2,263
+     | tests pass; 28 fail in six files the MD-T119 fix agent is mid-edit in
+     | (rerun after it). Not browser checked. Also edited teams-view.tsx and
+     | board-view.tsx (shared with the live room). NOTE FOR MD-T125: board
+     | marks on results read the stored steals, never recompute. OWNER
+     | QUESTION: the grade review text says 28,185 points of value over the
+     | market price under the big grade (On The Clock engine text).
+     | review: done (Opus), 2 high, 8 medium, 10 low. H1: steals sort by raw
+     | places so late bench players win (top steal wrong in 6 of 7 rooms).
+     | H2: the Best Drafter award contradicts the grade in 2 of 7 rooms.
+     | Mediums: printed steal number, kickers and defenses, Bargain Bin
+     | price, strengths read twice, RB cells on violet, plain steals list,
+     | chart does not mark steals (lead: mark them). OWNER QUESTION: reword
+     | the review sentence in the shared grading code (a last place D- team
+     | is told it picked up 25,564 points of value). fixes: done (Opus), all
+     | but L10 (computer weights). Steals rank by gap over bar; Best Drafter
+     | is the top grade; K and DEF never steals; the best steal is a wide
+     | band; steals yellow in the value chart. The review sentence is hidden
+     | where it contradicts the grade; reword spots if the owner says so:
+     | lib/on-the-clock/draft-grade.ts 279, 280, 430, 676, 681 and
+     | lib/mock-draft/grade-words.ts. 1,694 tests pass; 18 fail in the
+     | MD-T119 fix agent files (rerun after it). Not browser checked. Open:
+     | average starter age (P23) goes to MD-T125.
+     | Reports: MD-T124-build.md, MD-T124-review.md
+MD-T128 | completed | Owner 2027-01-01 (plan 21.4 item 30): reword the grade review sentence in the shared grading code for both tools; save expected draft position and age with every pick now (past mocks comparison itself is after launch)
+     | build: running (Opus). review: pending.
+     | MD-T119 fixes: done (Opus), R1 to R10. APPLIED LIVE: 0482 (drop and
+     | recreate mock_draft_vacate_seat with p_expected_member_id; ALSO
+     | DROPPED the unused removed_by column and its index on
+     | mock_draft_removals, 0 rows) and 0483 (expected member required).
+     | Rolled-back test with real accounts passed; types regenerated. tsc 0,
+     | eslint 0, 3,406 tests pass, 0 fail (the 18 and 28 failures seen by
+     | other agents are gone). Row button reads Remove from room (owner may
+     | change). Not browser checked. Report: MD-T119-fix.md
+MD-T125 | completed | Live room visuals (spec 3 part 2 and part 1 room faults): Nice Pick moment, Drafted stamp, board marks, clock band, lineup cells, list bars, tray faults, per game line, average starter age
+     | build: running (Opus). review: pending.
+MD-T126 | pending | New drafter features (owner, plan 21.4 items 29 and 31): likely gone before your next pick, thin position warnings, target list with alerts, compare players, where real drafts take a player, 30 day value arrow, win now or later meter, try him in my lineup, stacks with your quarterback. DENIED: mock my real league, draft again from this pick
+     | Owner: value history exists for more than 30 days; split freely.
+     | SPLIT: MD-T126A player card features (compare players, try him in my
+     | lineup, where real drafts take a player, 30 day value arrow, stacks
+     | with your quarterback) and the pool data they need; MD-T126B room
+     | wide features (likely gone, thin position warnings, target alerts,
+     | win now or later meter). Both pending until MD-T125 hands back; each
+     | reviewed and fixed.
+MD-T129 | completed (two follow-ups listed) | Room creation loading page with a real progress bar and plain labels (owner, plan 21.4 item 33)
+     | build: done (Sonnet). A stepped bar on real stages the browser sees
+     | (creating, list order if changed, opening, lobby); room creation
+     | unchanged. Measured in dev: 16.4 s first run (compiling), about 3.2
+     | to 3.5 s warm, server create 0.77 s; production not measured. Desktop
+     | night browser check passed (loading, failure, retry, focus). Not
+     | checked: phone, day edition, screen reader. New test room to delete:
+     | so9tfr1p9w (open lobby; the account is at the 3 open rooms cap).
+     | review: done (Opus), 0 high, 6 medium, 9 low; the layout is the right
+     | place. Mediums: leaving mid-creation still pulls the person into the
+     | room; refresh or Back and Forward can make a second room (session
+     | note fix; two tabs would need a request id and a migration: lead
+     | ruled NOT needed, the open rooms cap bounds it); Try again shown for
+     | refusals it cannot fix; page links test (fix the code); steps spoken
+     | late and a heading twice; delay 600 ms to 1000 ms. fixes: done
+     | (Sonnet) except two: the hourly limit still shares the 5 second
+     | limit sentence and shows Try again (needs create-room.ts, results.ts,
+     | route-kit.ts: FOLLOW-UP in the last fix round), and L9 (needs a
+     | migration: see MD-T129-fix.md, decide in the last fix round). 243
+     | tests pass, eslint clean. Not browser checked. A stray empty file
+     | named nothing sits in the Git install root (agent typo; its removal
+     | was refused by the safety check: the owner may delete it).
+     | Reports: MD-T129-build.md, MD-T129-review.md, MD-T129-fix.md
+     | MD-T128 build: done (Opus). APPLIED LIVE: migration 0484 (every pick
+     | path saves adp, adp_as_of and player_age, null when unknown; additive);
+     | bodies and grants confirmed; rolled-back test passed; types
+     | regenerated. Review sentence reworded in one place for both tools
+     | (lib/draft-grading/room-words.ts), for example: That scores 56%
+     | above the average draft in this room. Hiding removed; older results
+     | reworded on read. 2,885 tests pass, 1 fails (page-links.test.ts,
+     | caused by the MD-T129 agent new file, its to fix). GATE NOTE: tsc ran
+     | out of memory at 4 GB; it finishes with 10 GB. Not browser checked.
+     | review: done (Opus), 0 high, 2 medium, 6 low; pick facts and the
+     | live database match 0484. M1: in a live On The Clock draft ungraded
+     | teams count as 50 in the room average. M2: the lineup sentence is not
+     | checked against the grade (up to 27 of 474 stored grades). Lows: yet
+     | in finished drafts, tied places, comments, and npm run typecheck sets
+     | no memory. fixes: done (Sonnet), both mediums and six lows, no
+     | database change: only graded teams are compared; no part of a review
+     | states a place that contradicts the grade; tied teams share a rank;
+     | 474 stored grades show 0 contradictions; 15 broken branches each fail
+     | a test. npm run typecheck now has 8192 MB and finishes. 956 tests
+     | pass, eslint clean. Not browser checked.
+     | Reports: MD-T128-build.md, MD-T128-review.md
+     | MD-T125 build: done (Opus), no database change. Live room side of
+     | spec 3 built except F48 (Start in the confirm box sometimes not
+     | responding: not reproduced, a tester presses it ten times) and part
+     | of F22 (phone rows keep Draft and Queue stacked; ADP in rows from 640
+     | px). Raw column guard passes by a code fix (pool-loader uses the
+     | shared loadProjections). Full type check clean, eslint clean, 2,436
+     | tests pass. Not browser checked (13 checks listed). Rooms started
+     | before this build have no season line. review: running (Opus).
+     | Report: MD-T125-build.md
+     | MD-T126A (player card features) and MD-T126B (room wide features):
+     | builds running (Opus each) alongside the MD-T125 review; then their
+     | reviews; then ONE fix round for MD-T125, 126A, 126B split by files,
+     | plus the MD-T129 follow-ups (hourly limit sentence, L9).
+     | MD-T125 review: done (Opus), 1 high, 9 medium, 8 low; typecheck
+     | clean, 2,610 tests pass. High: a reopened finished room says 0
+     | steals, 0 reaches (false). Mediums: Nice Pick focus lost on Close,
+     | the strip can cover the Draft list, another person steal never
+     | spoken, words not spoken after a polled read; phone: ADP not in the
+     | list, 41 px stat columns, next picks squares cut off; F48 likely a
+     | press reaching a silent cancel, plus a double press sends Start
+     | twice; every room event redraws the whole list. fixes: WAIT for
+     | MD-T126A and MD-T126B builds (same files), then one fix round.
+     | Report: MD-T125-review.md
+MD-T126A | completed | Player card features: compare players, try him in my lineup, real draft range, 30 day value change, stacks (owner, plan 21.4 item 31)
+     | build: done (Opus), no migration. 30 day change from
+     | player_value_trends (199 days of history; flat is the site 2 percent
+     | rule); range from draft_market_adp (10 or more drafts; none in one
+     | quarterback TE premium); both read once at draft start, paged. Pool
+     | grows 10.6 to 22.5 KB per 400 players. Type check and eslint clean,
+     | 2,924 tests pass. Not browser checked; needs a NEW room. FOUND, NOT
+     | FIXED: spotFor in lib/mock-draft/lineup-spot.ts says Goes to your
+     | bench when he would start (use previewLineup in the confirm step).
+     | review: done (Opus), 1 high, 5 medium, 8 low. Source and format are
+     | CORRECT (change and value are the same source and format). High:
+     | spotFor says Goes to your bench for a player who would start.
+     | Mediums: spotlight depth sentence false in that case; Shift+Tab can
+     | leave the compare dialog (shared slide-up-dialog.tsx); compare table
+     | does not say picks are on a 12 team scale (convert to the room team
+     | count); a failed trend or range read is not retried; middle pick is
+     | hidden text plus aria-label. L4, lead ruled NOT NOW: two 2026 drafts
+     | counted as real look like practice drafts; filtering them changes the
+     | draft value model, so it is an after launch item for the owner.
+     | fixes: done (Sonnet), all but L4 (after launch, as ruled). Confirm
+     | step and preview share one code path; compare dialog keeps focus;
+     | picks converted to the room team count; failed reads retried. Type
+     | check and eslint clean, 2,427 tests pass. New tests not run against
+     | old code; not browser checked.
+     | Reports: MD-T126A-build.md, MD-T126A-review.md, MD-T126A-fix.md
+MD-T126B | completed | Room wide features: likely gone before your next pick, thin position warnings, target alerts, win now or later meter (owner, plan 21.4 items 29 and 31)
+     | build: done (Opus), no database change. Likely gone was right 87
+     | percent and Should be there 74 percent over 80 computer drafts (83
+     | and 77 over 120 mixed drafts; weakest 68 percent in rounds 6 to 10);
+     | the spec rule was replaced by one that also uses ADP, team fullness
+     | and injuries. Thin warning at 1.25 good players per open spot; meter
+     | leans at 1 year from the room. Type check and eslint clean, 2,427
+     | tests pass. Not browser checked. Kept the word Queue (spec prefers
+     | Target); no If you wait line in the card. Edited starter-need.ts and
+     | ten wiring files outside its list. review: done (Opus), 0 high, 9
+     | medium, 8 low. THE COMPUTER DRAFTS EXACTLY AS BEFORE (96 drafts,
+     | 23,040 picks, 0 different). Fresh sample: Likely gone 84 percent,
+     | Should be there 74 (66 in rounds 6 to 10; fix maybe 2.5 gives 78 and
+     | 72). The Only likely gone filter has three faults (empties the list
+     | on your turn, moves focus on another pick, wrong spoken counts).
+     | Others: no keyboard focus on a pressed position button, queue losses
+     | pile up in speech, at-risk box has no limit, two position choosers
+     | on a phone, whole list redraws on every event. Keep Queue (owner
+     | asked); add the If you wait line to the card. fixes: running (Opus,
+     | one agent for MD-T125 and MD-T126B reviews).
+     | Report: MD-T126B-build.md
+     | MD-T129 follow-ups: done (Sonnet), no database change. The hourly
+     | limit has its own code (create_limit, 429) and sentence (create a
+     | room again in about N minutes), no Try again. 1,144 tests pass. L9
+     | NOT changed, OWNER QUESTION: the room and its teams are two separate
+     | saves, so a rare failure leaves a teamless room in the person list
+     | using an open room place until closed; the fix is one additive
+     | database function. Report: MD-T129-fix2.md
+     | MD-T125 and MD-T126B fixes: done (Opus), all 35 findings; no engine
+     | file changed. Chat and clock events redraw 0 list rows (render-count
+     | tests). Start: double press sends once; backdrop ignores presses for
+     | 250 ms. Likely gone 84 percent, Should be there 77 (rounds 6 to 10:
+     | 87 and 71). If you wait line added; Queue kept. Type check and eslint
+     | clean, 2,696 tests pass. Not browser checked: most needed are list
+     | rows at 360 px and the Drafted stamp at back to back turns.
+     | Report: MD-T125-T126B-fix.md
+MD-T127 | completed | Other pages from spec 3 part 1: landing, setup, admin and ad bar faults
+     | build: done (Opus), no database change. Landing: animated sample
+     | board with a Pause button, What the room shows you section, a panel
+     | per computer mode; setup: Create the room now on step 1 on phones;
+     | admin: section links. Type check and eslint clean, 558 tests pass.
+     | NOT FINISHED, P19: My drafts can show a grade, a place and Your turn,
+     | but the server does not send them (small edits to my-rooms.ts and
+     | finish-room.ts; steps at the top of the report): goes in the fix
+     | round after browser pass 3 (not while it drafts). Not browser
+     | checked. review: Opus review with the pass 3 fix round.
+     | Report: MD-T127-build.md
+MD-T091 pass 3 | in progress | Last browser check of everything on the settled build, desktop and phone, both editions
+     | running (Sonnet, Chrome). It may CLOSE open test lobbies through the
+     | site to get under the 3 open rooms cap (closing, not deleting).
+MD-T130 | completed | Owner 2027-01-01 (plan 21.4 item 34): room creation is one save (migration 0485, additive); Queue button shows + Queue and is spoken Add [player] to queue
+     | build: running (Opus). review: pending.
+     | MD-T130 addition (plan 21.4 items 35 and 36): queued state shows
+     | Queued with a check mark; on hover or keyboard focus it shows Remove
+     | in flare red, fixed width; spoken Queued. Remove [player] from queue.
+     | MD-T130 wording (plan 21.4 item 37, owner final): queued button is
+     | spoken Queued. Click to remove [player] from queue.
+     | MD-T130 FINAL wording (plan 21.4 item 38, replaces item 37): queued
+     | button spoken Queued. Press to remove [player] from queue. Not queued
+     | stays Add [player] to queue.
+MD-T063/T090 proofs | partly done | Two-connection lock proof and database size (2027-01-01)
+     | LOCK PROOF PASSED: same turn 20 rounds of 8 callers, exactly 1 pick
+     | each; same player 20 rounds and pick against autopick 10 rounds,
+     | exactly one pick and one refusal each; a held room lock made a pick
+     | wait 6,077 ms (median 88 ms). The person side was a forced computer
+     | pick, not a real member. SIZE: all mock draft tables 3.1 MB now; a
+     | finished 12 by 20 room is 95 to 215 KB before chat (picks 81 to 200
+     | KB); 1,000 rooms 95 to 215 MB; 10,000 rooms 0.95 to 2.15 GB; finished
+     | rooms are never deleted (owner decision: keep picks). Database 9.76
+     | GB of a 20 GB maximum. STILL TO DO: bundle size (at the gate), load
+     | test (after browser pass 3). TWO MORE ROOMS TO DELETE WITH THE OWNER:
+     | kf7jyrtqoe and 4tyggcpn2d (the cleanup job flags them as missing
+     | results within 48 hours). Report: MD-T063-T090-proofs.md
+     | MD-T091 pass 3: done (Sonnet, Chrome). PASSED: loading and lobby,
+     | Start 12 of 12 with double presses, two 240 pick drafts, the nine
+     | features, results, share on and off with the 404, 360 px, day
+     | edition, landing, setup, admin. Computer picks median 0.55 s. Medium:
+     | Should be there runs into the 2026 finish figure at 1524 px; the
+     | results review names a best value pick that contradicts the Best
+     | picks list. Low or medium: at back to back turns the first pick is not
+     | announced as You drafted X. Nine lows (landing art clipped, results
+     | breadcrumb shows the room code, a tie shown as 1st of 12). NOT
+     | tested: Nice Pick Escape and tree, removing or muting another person,
+     | a real screen reader or phone. CHANGED ON THE OWNER ACCOUNT: read
+     | chat aloud set to Off (tell the owner; restore if wanted). Rooms: two
+     | finished rooms left, 10 made and closed, closed so9tfr1p9w,
+     | wktjqy3982, qgqfpguiiw; 8ukwjxximv left open (not the tester room).
+     | Report: MD-T091-browser3.md
+     | FIX ROUND running: (A, Opus) MD-T130 room creation as one save
+     | (migration 0485) and the My drafts marks (P19); (B, Opus) pass 3
+     | findings and the queue button (plan 21.4 item 38).
+     | MD-T130 build: done (Opus). APPLIED LIVE: migration 0485
+     | (mock_draft_create_room, one new function, service_role only; body
+     | matches the file; rolled-back test passed: success, a forced team
+     | failure leaves no room, the cap, a duplicate code). The open rooms
+     | cap is now enforced inside the function under a lock per member. No
+     | teamless rooms among the 26 today. My drafts now gets the grade, the
+     | place and Your turn (P19 done). Type check and eslint clean, 1,218
+     | tests pass. Not browser checked. Note: the grading guard file list
+     | does not catch the new letter reader in finish-room.ts (it goes
+     | through withCurrentLetter). review: running (Opus, with MD-T127).
+     | Report: MD-T130-build.md. Migrations 0471 to 0485 LIVE, next 0486.
+     | MD-T130 and MD-T127 review: done (Opus), 0 high, 2 medium, 11 low.
+     | 0485 matches the live function, one transaction, sound lock. M1: My
+     | drafts says No grade to show for finished rooms whose results were
+     | never stored (2 of 11). M2: the sample board button change makes the
+     | page jump at 360 px. Lows: hand-over can pass the open rooms limit;
+     | the grading guard does not see finish-room.ts or room-row.tsx (move
+     | the letter pick into draft-grade.ts; never add a guard list entry);
+     | ties not named; three copy rewrites. fixes: running (Sonnet).
+     | Report: MD-T130-T127-review.md
+     | MD-T130 and MD-T127 fixes: done (Sonnet), 12 of 13, no database
+     | change, no guard edit. 1,771 tests pass, eslint clean. NOT FIXED,
+     | after launch (owner told): a hand-over landing in the same instant
+     | as a create can leave a person one over the open rooms limit (needs
+     | the hand-over database function to lock and count). The create
+     | function still does not raise on a missing setting (server refuses
+     | first). Not browser checked. Report: MD-T130-T127-fix.md
+     | MD-T091 pass 3 fixes and the queue button: done (Opus), no database
+     | change, engine untouched. Queue button per plan 21.4 item 38 through
+     | one shared component; all 12 pass 3 findings; removal is announced
+     | once; mute and Nice pick close buttons name their subject; the player
+     | card queue button now speaks. Teams tied for the top score each get
+     | Best Drafter (rooms already finished keep one). New copy: an always
+     | present box over the player list explains the queue warning. tsc
+     | clean, 3,592 tests pass. KNOWN LIMITS: on phones the Drafted stamp
+     | still covers part of the clock digits and the list can move as a
+     | turn starts. New tests mostly written after the fixes. Not browser
+     | checked. Report: MD-T091-fix3.md
+     | NOW: Opus review of this round and a short browser look (Sonnet) run
+     | together; then one fix agent; then the load test and the full gate.
+     | Last review (MD-T091-fix3-review.md): done (Opus), 0 high, 2 medium,
+     | 3 low. Queue button exact per item 38; 12 findings fixed in code;
+     | engine untouched (323 computer pick tests pass); typecheck clean,
+     | 2,630 tests pass. FIX BEFORE LAUNCH: (1) on a phone the list still
+     | drops as your turn starts, so a press can land on the wrong player
+     | (one name on phones, 112 px box, reserved height); (2) the phone
+     | Drafted stamp hides part of the clock for 2.5 s (18 px stamp in the
+     | pick squares row). Lows can wait: version 3 rooms finished before the
+     | tie fix name one Best Drafter; Remove may stick after a tap on some
+     | Android phones; three missing tests. fixes: after the short browser
+     | look hands back (one agent, both reports).
+     | Short browser look (MD-T091-browser4.md): done (Sonnet), no high or
+     | medium faults. PASSED: creating rooms with the one-save function
+     | (desktop and Create the room now on a phone), the queue button in
+     | all places (names, widths, focus, day and night), You drafted once,
+     | results, ties, My drafts, landing page, Nice Pick Escape. Lows: the
+     | phone Drafted stamp covers turn-order squares 4 and 3 (clock digits
+     | clear); results say best steal is Achane at 26 places yet list
+     | Shough at 35 places below; on desktop the search box and table
+     | jumped 47 px twice while computers picked. Read chat aloud restored
+     | (room mpb33k8qlo; the setting is per room). Rooms: uxkq99hs2y
+     | (finished), lfi65aqfih (closed). Dev server PID 27964 not restarted.
+     | LAST FIX AGENT: running (Opus). Then the lead runs the full gate.
+     | Last fix round (MD-T091-fix4.md): done (Opus), all five items, no
+     | database change. List and search box stay at one position in 9 turn
+     | states at 9 widths; the 47 px jump was the Run on tag wrapping; the
+     | stamp is clear of digits and squares; steals show N times the steal
+     | mark; version 3 ties named on read; hover needs a fine pointer.
+     | typecheck, eslint, 2,648 tests and 434 engine tests all exit 0. Not
+     | checked: a live draft after these changes, a real phone, a real
+     | screen reader.
+GATE | completed | The one full gate: typecheck, lint, npm test --silent, build (lead, 2027-01-02)
+     | GATE PASSED 2027-01-02: typecheck clean; lint 0 errors 0 warnings;
+     | npm test --silent 1,645 files, 22,044 passed, 8 skipped, 1 todo;
+     | build passed. The first build ran out of memory at the 4 GB default
+     | in its type check, so package.json build now runs next build with
+     | --max-old-space-size=8192 (proven: a build with nothing set by hand
+     | exits 0). First load sizes: room 266 kB, results 207 kB, setup 166
+     | kB, share card 158 kB, landing 122 kB, shared base 106 kB. The dev
+     | server was stopped for the build. OPEN: whether the Vercel build
+     | machine has the memory (a read only dashboard check is running).
+     | LEFT: load test (MD-T090), delete test rooms with the owner, commit.
+     | Vercel check (read only, nothing changed): Pro plan, Standard build
+     | machine, 4 cores and 8 GB; last build 2m 39s; Vercel runs npm run
+     | build. 8192 MB of heap is the whole machine, so the build script now
+     | uses --max-old-space-size=6144 (Vercel docs example). PROVEN: the
+     | build exits 0 at 6144, so it needs under 6 GB and should fit. If a
+     | deploy is killed for memory the live site stays on the old version;
+     | the owner then picks Enhanced (16 GB, list 2.8 cents a build minute)
+     | in Settings, Build and Deployment, Build Machine.
+     | MD-T090 load test: running (Opus).

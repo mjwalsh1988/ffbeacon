@@ -7,18 +7,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./settings", () => ({
-  loadDraftValueSettings: async () => ({ formats: { include: [], exclude: [] }, modelVersion: "t" }),
+  loadDraftValueSettings: async () => ({
+    formats: { include: [], exclude: [] },
+    modelVersion: "t",
+    leagueShape: { teams: 12 },
+    confidence: { roomMinDrafts: 1, minConfidence: 0 },
+  }),
 }));
 vi.mock("@/lib/sleeper", () => ({ getNflState: async () => null }));
 vi.mock("@/lib/league-matchups", () => ({ resolveCurrentWeek: () => 1 }));
 vi.mock("@/lib/projections/source", () => ({ resolveProjectionSourceForWindow: async () => "sleeper" }));
+const engine = vi.hoisted(() => ({ load: vi.fn(), scored: [] as unknown[] }));
 vi.mock("@/lib/projections/read", () => ({
-  loadAdjustedProjections: async () => ({ byPlayer: new Map() }),
+  loadAdjustedProjections: engine.load,
 }));
 vi.mock("@/lib/power-pulse/settings", () => ({
   loadPowerPulseSettings: async () => ({ beaconProjections: {} }),
 }));
-vi.mock("./engine", () => ({ scoreFormat: () => [] }));
+vi.mock("./engine", () => ({ scoreFormat: () => engine.scored }));
+vi.mock("./verdict", () => ({ buildVerdict: () => "v" }));
 vi.mock("@/lib/projections/shown-availability", () => ({
   loadShownAvailability: async () => shown.answer,
 }));
@@ -33,6 +40,7 @@ const db = vi.hoisted(() => ({
   seasonRead: null as unknown,
   marketError: false,
   dateError: false,
+  upserts: [] as Record<string, unknown>[],
 }));
 
 /** Enough market coverage for the one format's ADP key. */
@@ -79,6 +87,10 @@ function client() {
         then: (done: (v: Answer) => unknown, fail: (e: unknown) => unknown) =>
           Promise.resolve(answer()).then(done, fail),
       };
+      query.upsert = (rows: Record<string, unknown>[]) => {
+        db.upserts.push(...rows);
+        return query;
+      };
       for (const key of ["eq", "is", "not", "order", "limit", "range", "lt", "in", "delete"]) {
         query[key] = () => query;
       }
@@ -92,6 +104,40 @@ beforeEach(() => {
   db.dateError = false;
   db.seasonRead = ok(null);
   shown.answer = new Map();
+  db.upserts = [];
+  engine.scored = [];
+  engine.load.mockReset();
+  engine.load.mockResolvedValue({ byPlayer: new Map() });
+});
+
+describe("runBuildDraftValue projection source", () => {
+  it("loads points from the resolved engine and stores it on each row", async () => {
+    db.seasonRead = ok({ season: 2026 });
+    engine.scored = [{ playerId: "p1" }];
+    const rankings = [{ player_id: "p1", overall_rank: 1, position_rank: 1, players: { position: "WR" } }];
+    const base = client() as { from: (table: string) => Record<string, unknown> };
+    const withRankings = {
+      from(table: string) {
+        const query = base.from(table);
+        if (table !== "rankings") return query;
+        const select = query.select as (arg: string) => unknown;
+        query.select = (arg: string) => {
+          select(arg);
+          if (arg !== "season") {
+            query.then = (done: (v: Answer) => unknown) => Promise.resolve(ok(rankings)).then(done);
+          }
+          return query;
+        };
+        return query;
+      },
+    } as never;
+
+    const result = await runBuildDraftValue(withRankings, { season: 2026 });
+
+    expect(result.formatsSkipped).toEqual([]);
+    expect(engine.load).toHaveBeenCalledWith(expect.objectContaining({ projectionSource: "sleeper" }));
+    expect(db.upserts).toMatchObject([{ player_id: "p1", projection_source: "sleeper" }]);
+  });
 });
 
 describe("runBuildDraftValue skips", () => {

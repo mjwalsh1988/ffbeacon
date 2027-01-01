@@ -387,11 +387,10 @@ export async function runBuildDraftValue(
   const currentWeek = resolveCurrentWeek(nflState, season, DEFAULT_PLAYOFF_WEEK_START) ?? 1;
 
   // Which projection engine this board is built from, resolved once for the
-  // whole run over the same window pass 2 reads (season, from week 1).
-  // loadAdjustedProjections resolves the identical value from the identical
-  // settings inside pass 2, so naming it here is only about the ACCURACY rows,
-  // which are scoped per source and would otherwise be read from whichever
-  // engine Postgres happened to return last. Free while the feature is off.
+  // whole run over the same window pass 2 reads (season, from week 1). The one
+  // value scopes the accuracy rows, is handed to loadAdjustedProjections so the
+  // points come from the same engine, and is stored on every row written so a
+  // reader can filter on it. Free while the feature is off.
   const projectionSource = await resolveProjectionSourceForWindow({
     supabase,
     season,
@@ -615,6 +614,7 @@ export async function runBuildDraftValue(
         scoringSettings: group[0].scoring,
         positionByPlayer,
         currentWeek,
+        projectionSource,
       });
       projectionsByConfig.set(configKey, byPlayer);
     } catch (err) {
@@ -677,6 +677,7 @@ export async function runBuildDraftValue(
       const rows: TargetInsert[] = scored.map((s) => ({
         format_slug: format.slug,
         season,
+        projection_source: projectionSource,
         player_id: s.playerId,
         market_adp: s.marketAdp,
         market_adp_key: s.marketAdpKey,

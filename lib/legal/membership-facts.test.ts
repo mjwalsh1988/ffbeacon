@@ -5,7 +5,11 @@ import {
   type MembershipSettings,
 } from "@/lib/membership/default-settings";
 
-const m = vi.hoisted(() => ({ load: vi.fn() }));
+const m = vi.hoisted(() => ({ load: vi.fn(), mock: vi.fn() }));
+vi.mock("@/lib/mock-draft/settings-store", () => ({
+  getMockDraftSettings: m.mock,
+  isMockDraftEnabled: async () => (await m.mock()).feature.enabled,
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/membership/settings", () => ({ loadMembershipSettingsStrict: m.load }));
@@ -38,6 +42,12 @@ vi.mock("@/lib/membership/first-charge", async (original) => ({
 import PrivacyPage from "@/app/privacy/page";
 import TermsPage from "@/app/terms/page";
 import { membershipFacts } from "./membership-facts";
+import { defaultMockDraftSettings } from "@/lib/mock-draft/settings-rules";
+
+const mockSettings = (enabled: boolean, retention = {}) => {
+  const defaults = defaultMockDraftSettings();
+  return { ...defaults, feature: { enabled }, retention: { ...defaults.retention, ...retention } };
+};
 
 const settings = (over: Partial<MembershipSettings> = {}): MembershipSettings => ({
   ...DEFAULT_MEMBERSHIP_SETTINGS,
@@ -51,6 +61,7 @@ const text = (html: string) =>
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
+  m.mock.mockResolvedValue(mockSettings(false));
 });
 
 const BOARD_TERMS =
@@ -236,4 +247,66 @@ it("the privacy page says which passwords pass through our server", async () => 
   expect(privacy).toContain(
     "the new password, and your current one if we ask for it, passes through our server",
   );
+});
+
+describe("mock drafts on the legal pages", () => {
+  const BEFORE =
+    "Mock drafts are free with an account. Until March 15, 2027, any account can use its own ranking boards, or one offered by our staff, in a mock draft. From that date this is part of Beacon Plus.";
+  const AFTER =
+    "Mock drafts are free with an account. Using your own ranking boards, or one offered by our staff, in a mock draft is part of Beacon Plus.";
+  const ENDS =
+    "If your membership ends during a mock draft, the rankings you already chose stay in that draft until it ends.";
+  const CARD = "A public draft card for your mock draft team is off until you turn it on";
+  const terms = async () => text(renderToStaticMarkup(await TermsPage()));
+  const privacy = async () => text(renderToStaticMarkup(await PrivacyPage()));
+
+  it("says nothing while the switch is off or cannot be read", async () => {
+    m.load.mockResolvedValue(settings());
+    for (const read of [
+      () => m.mock.mockResolvedValue(mockSettings(false)),
+      () => m.mock.mockRejectedValue(new Error("down")),
+    ]) {
+      read();
+      expect(await terms()).not.toMatch(/mock draft/i);
+      expect(await privacy()).not.toMatch(/mock draft|draft card/i);
+    }
+  });
+
+  it("words the terms by the paywall start date", async () => {
+    m.mock.mockResolvedValue(mockSettings(true));
+    m.load.mockResolvedValue(settings({ programStartsOn: "2099-03-15" }));
+    expect(await terms()).toContain("Until March 15, 2099, any account");
+    m.load.mockResolvedValue(settings({ programStartsOn: "2020-01-01" }));
+    const page = await terms();
+    for (const line of [AFTER, ENDS, CARD]) expect(page).toContain(line);
+    expect(page).not.toContain("From that date this is part of Beacon Plus.");
+    expect(membershipFacts(settings({ programStartsOn: "2027-03-15" }), new Date("2027-01-01T12:00:00Z")).mockBoards).toBe(BEFORE);
+  });
+
+  it("keeps the card terms but no board terms when boards are free or unread", async () => {
+    m.mock.mockResolvedValue(mockSettings(true));
+    const features = { ...DEFAULT_MEMBERSHIP_SETTINGS.features, "mock-draft-boards": { premium: false } };
+    for (const read of [
+      () => m.load.mockResolvedValue(settings({ features })),
+      () => m.load.mockRejectedValue(new Error("down")),
+    ]) {
+      read();
+      const page = await terms();
+      expect(page).toContain(CARD);
+      expect(page).not.toContain("Mock drafts are free");
+      expect(page).not.toContain(ENDS);
+    }
+  });
+
+  it("gives the times the admin set on the privacy page", async () => {
+    m.load.mockResolvedValue(settings());
+    m.mock.mockResolvedValue(mockSettings(true, { chatDays: 41, unusedRoomHours: 37, pausedRoomHours: 53 }));
+    const page = await privacy();
+    expect(page).toContain("unused for 37 hours");
+    expect(page).toContain("returns to for 53 hours");
+    expect(page).toContain("keep writing in the chat for 30 minutes after the draft finishes");
+    expect(page).toMatch(/All chat messages.*deleted about 41 days after/);
+    expect(page).toContain("A public draft card is made only if you turn it on.");
+    expect(page).toContain("your name and team name are removed from your old teams");
+  });
 });

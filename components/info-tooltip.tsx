@@ -29,11 +29,14 @@ import { Info } from "lucide-react";
  *
  * Pass the element that holds BOTH the trigger and the bubble as `triggerRef`
  * when the bubble is hoverable, so a press on the bubble is not "outside".
+ * A bubble drawn through a portal cannot sit inside that element: pass it as
+ * `portalRef`.
  */
 export function useTooltipDismiss(
   open: boolean,
   setOpen: Dispatch<SetStateAction<boolean>>,
   triggerRef: RefObject<HTMLElement | null>,
+  portalRef?: RefObject<HTMLElement | null>,
 ) {
   useEffect(() => {
     if (!open) return;
@@ -45,7 +48,10 @@ export function useTooltipDismiss(
       }
     };
     const onDocPointer = (e: PointerEvent) => {
-      if (!triggerRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target)) return;
+      if (portalRef?.current?.contains(target)) return;
+      setOpen(false);
     };
     window.addEventListener("keydown", onKey, true);
     document.addEventListener("pointerdown", onDocPointer);
@@ -53,7 +59,7 @@ export function useTooltipDismiss(
       window.removeEventListener("keydown", onKey, true);
       document.removeEventListener("pointerdown", onDocPointer);
     };
-  }, [open, setOpen, triggerRef]);
+  }, [open, setOpen, triggerRef, portalRef]);
 }
 
 /** Gap kept between a bubble and the edge of the viewport, in CSS px. */

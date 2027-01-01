@@ -21,6 +21,7 @@ export type SettingsTable =
   | "league_power_pulse_settings"
   | "long_shot_settings"
   | "membership_settings"
+  | "mock_draft_settings"
   | "on_the_clock_settings"
   | "ranking_builder_settings"
   | "signal_scout_settings"

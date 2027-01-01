@@ -4,7 +4,7 @@ import { Big_Shoulders, Martian_Mono, Schibsted_Grotesk } from "next/font/google
 import { EDITION_THEME_COLOR } from "@/lib/edition";
 import { readEdition } from "@/lib/edition-server";
 import { EditionProvider } from "@/components/edition/edition-provider";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { MeasuredSpeedInsights } from "@/components/measured-speed-insights";
 import { SITE } from "@/lib/site";
 import { GA_MEASUREMENT_ID, isGoogleAnalyticsEnabled } from "@/lib/analytics";
 import { readAnalyticsState } from "@/lib/analytics-consent-server";
@@ -309,7 +309,7 @@ export default async function RootLayout({
         </EditionProvider>
         {/* Real-user Web Vitals. Page views alone cannot say whether a change
             made the site faster for anyone who is not on the office wifi. */}
-        <SpeedInsights />
+        <MeasuredSpeedInsights />
         {/* Google Analytics is the site's only page-view analytics. Vercel
             Analytics ran beside it until 2026-10-24 and was removed because it
             duplicated GA's page counts, cost a script and a beacon on every

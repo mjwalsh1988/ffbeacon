@@ -12,6 +12,13 @@ const h = vi.hoisted(() => ({
   liveFails: false,
   live: null as null | Record<string, unknown>,
   hold: null as null | "open" | "lost",
+  mockDraft: false as boolean | "fails",
+}));
+vi.mock("@/lib/mock-draft/settings-store", () => ({
+  isMockDraftEnabled: async () => {
+    if (h.mockDraft === "fails") throw new Error("down");
+    return h.mockDraft;
+  },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -151,5 +158,22 @@ describe("the member line", () => {
     expect(await line()).toBeNull();
     h.declined = { id: "s1", origin_order_id: "o1", past_due_since: "2027-01-01T05:00:00.000Z" };
     expect(await line()).toBeNull();
+  });
+});
+
+describe("mock drafts on /plus", () => {
+  const model = () => loadPlusPage(NOW);
+
+  it("follows the mock draft switch, and hides on a failed read", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const off of [false, "fails"] as const) {
+      h.mockDraft = off;
+      const page = await model();
+      expect(page.mockBoards).toBeNull();
+      expect(JSON.stringify(page)).not.toMatch(/mock draft/i);
+    }
+    h.mockDraft = true;
+    expect((await model()).mockBoards).toEqual({ from: null });
+    h.mockDraft = false;
   });
 });

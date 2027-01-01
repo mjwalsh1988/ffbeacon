@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { SEARCHABLE_TOOLS } from "@/lib/site";
+import { listedTools } from "@/lib/listed-tools";
 import { NO_ACTIVE_OPTION, nextComboboxIndex } from "@/lib/keyboard-navigation";
 
 const FETCH_HEADERS = { "x-requested-with": "ff-beacon" } as const;
@@ -37,15 +38,20 @@ function failureSentence(players: boolean, articles: boolean): string | null {
 
 /** Match the static tools list locally. Matches the label, description, or any
  * keyword so "trade" finds Signal Check and "waiver" finds the FAAB calculator. */
-function matchTools(query: string): ToolResult[] {
+function matchTools(query: string, mockDraft: boolean): ToolResult[] {
   const q = query.toLowerCase();
-  return SEARCHABLE_TOOLS.filter((t) => {
+  return listedTools(SEARCHABLE_TOOLS, mockDraft).filter((t) => {
     const haystack = [t.label, t.description, ...t.keywords].join(" ").toLowerCase();
     return haystack.includes(q);
   }).map((tool) => ({ kind: "tool" as const, tool }));
 }
 
-export function SiteSearch() {
+export function SiteSearch({
+  mockDraft = false,
+}: {
+  /** Whether the mock draft switch is on, read by the server parent. */
+  mockDraft?: boolean;
+} = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -89,8 +95,8 @@ export function SiteSearch() {
   const longEnough = trimmed.length >= MIN_QUERY_LENGTH;
 
   const tools = useMemo(
-    () => (longEnough ? matchTools(trimmed) : []),
-    [trimmed, longEnough],
+    () => (longEnough ? matchTools(trimmed, mockDraft) : []),
+    [trimmed, longEnough, mockDraft],
   );
 
   // Display order: players, articles, tools. The flat list drives keyboard

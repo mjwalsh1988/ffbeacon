@@ -51,7 +51,11 @@ export const DEFAULT_MEMBERSHIP_SETTINGS: MembershipSettings = {
   sales: { enabled: false },
   programStartsOn: "2027-02-01",
   // Ranking boards stay free until the owner turns the switch on.
-  features: { "game-plan": { premium: true }, "ranking-boards": { premium: false } },
+  features: {
+    "game-plan": { premium: true },
+    "ranking-boards": { premium: false },
+    "mock-draft-boards": { premium: true },
+  },
   rankingBoards: { freeLimit: 2, memberLimit: 25 },
   season: {
     startMonth: 8,
@@ -138,6 +142,9 @@ export const membershipSettingsSchema = z.object({
       "ranking-boards": z
         .object({ premium: z.boolean().default(d.features["ranking-boards"].premium) })
         .default(d.features["ranking-boards"]),
+      "mock-draft-boards": z
+        .object({ premium: z.boolean().default(d.features["mock-draft-boards"].premium) })
+        .default(d.features["mock-draft-boards"]),
     })
     .default(d.features),
   rankingBoards: z

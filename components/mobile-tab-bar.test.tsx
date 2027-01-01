@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   search: "",
   forbidSearch: false,
   menuOpen: false,
+  tabsReplaced: false,
 }));
 
 vi.mock("next/link", () => ({
@@ -38,6 +39,7 @@ vi.mock("@/components/app-shell/sidebar-state", () => ({
     mobileOpen: state.menuOpen,
     setMobileOpen: () => {},
     menuTriggerRef: { current: null },
+    tabsReplaced: state.tabsReplaced,
   }),
 }));
 
@@ -48,6 +50,10 @@ function tabs(html: string): Array<{ href: string; text: string }> {
     (match) => ({ href: match[1], text: match[2] }),
   );
 }
+
+beforeEach(() => {
+  state.tabsReplaced = false;
+});
 
 describe("MobileTabBar", () => {
   it("has the four tabs and the Menu button, Home by default", () => {
@@ -195,6 +201,29 @@ describe("MobileTabBar", () => {
         "utf8",
       );
       expect(source).not.toContain("useSearchParams");
+    });
+  });
+
+  describe("in a mock draft room that draws its own bar (MD-T060)", () => {
+    const render = (path: string, replaced: boolean) => {
+      state.pathname = path;
+      state.tabsReplaced = replaced;
+      return renderToStaticMarkup(<MobileTabBar />);
+    };
+
+    it("draws nothing on a room page", () => {
+      expect(render("/mock-draft/ABC", true)).toBe("");
+    });
+
+    it.each(["/", "/rankings", "/leagues/123", "/tools/mock-draft"])("is unchanged on %s", (path) => {
+      const without = render(path, false);
+      expect(render(path, true)).toBe(without);
+    });
+
+    it("is the site bar on a room page until the room replaces it", () => {
+      const html = render("/mock-draft/ABC", false);
+      expect(tabs(html).map((tab) => tab.text)).toEqual(["Home", "Rankings", "Tools", "Leagues"]);
+      expect(html).toMatch(/<button[^>]*>Menu<\/button>/);
     });
   });
 

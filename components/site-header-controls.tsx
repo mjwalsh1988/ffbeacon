@@ -19,6 +19,7 @@ import { Masthead } from "@/components/app-shell/masthead";
 import { SiteSearch } from "@/components/site-search";
 import { PreferencesMenu } from "@/components/preferences-menu";
 import { AppMobileNav } from "@/components/app-shell/app-mobile-nav";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 import { buildNavTree } from "@/lib/nav-tree";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
@@ -160,8 +161,12 @@ export async function SiteHeaderControls() {
   // What does the resolved source support? Used to gate the Format dropdown.
   // Filtered on the server: the tree names every admin route, and the masthead
   // and the drawer are client components.
-  const [navViewer, siteLayout] = await Promise.all([getNavViewer(), loadSiteLayout()]);
-  const navSections = buildNavTree(navViewer, siteLayout);
+  const [navViewer, siteLayout, mockDraftOn] = await Promise.all([
+    getNavViewer(),
+    loadSiteLayout(),
+    isMockDraftListed(),
+  ]);
+  const navSections = buildNavTree(navViewer, siteLayout, mockDraftOn);
 
   const activeSource = sources.find((s) => s.slug === initialSourceSlug) ?? null;
   const supportedFormatSlugs = activeSource?.supported_format_slugs ?? null;
@@ -199,7 +204,7 @@ export async function SiteHeaderControls() {
         brand={<HeaderBrand />}
         controls={
           <div className="flex flex-wrap items-center gap-x-6">
-            <SiteSearch />
+            <SiteSearch mockDraft={mockDraftOn} />
             <Suspense fallback={null}>
               <BookmarksLauncherSlot />
             </Suspense>
@@ -238,7 +243,7 @@ export async function SiteHeaderControls() {
       <div className="band lg:hidden">
         <div className="ss-chrome flex items-center justify-between pt-1">
           <HeaderBrand compact />
-          <SiteSearch />
+          <SiteSearch mockDraft={mockDraftOn} />
         </div>
         <div className="ss-chrome pb-2">
           <Suspense fallback={null}>

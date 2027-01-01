@@ -7,7 +7,8 @@ const requireAdmin = vi.fn();
 let db = fakeDb();
 
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+const revalidatePath = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ revalidatePath }));
 vi.mock("@/lib/admin-auth", () => ({ requireAdmin: (path: string) => requireAdmin(path) }));
 vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => db.client }));
 
@@ -22,6 +23,7 @@ const save = (draft: unknown, agreed?: string) =>
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-01-10T17:00:00Z"));
+  revalidatePath.mockClear();
   requireAdmin.mockReset().mockResolvedValue({ userId: "admin-1" });
   db = fakeDb({
     products: [
@@ -81,6 +83,16 @@ describe("saveMembershipSettingsAction", () => {
         season: { ...DEFAULT_MEMBERSHIP_SETTINGS.season, stepDownCents: 500 },
       },
     });
+  });
+
+  it("rebuilds both llms files after a save, and not after a refused one", async () => {
+    const draft = good();
+    draft.text.graceDays = "90";
+    await save(draft);
+    expect(revalidatePath).not.toHaveBeenCalled();
+    await save(good());
+    expect(revalidatePath).toHaveBeenCalledWith("/llms.txt");
+    expect(revalidatePath).toHaveBeenCalledWith("/llms-full.txt");
   });
 
   it("refuses an off-sale review only while memberships are sold", async () => {

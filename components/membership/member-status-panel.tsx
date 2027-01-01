@@ -3,8 +3,9 @@ import Link from "next/link";
 import { StatusChip } from "@/components/commerce/status-chip";
 import { Panel } from "@/components/dashboard-panel";
 import { formatEasternLongDate as day } from "@/lib/datetime";
-import { boardBenefitSentence } from "@/lib/membership/copy";
+import { boardBenefitSentence, mockBoardsSentence } from "@/lib/membership/copy";
 import { hoursWords } from "@/lib/membership/default-settings";
+import type { PlusPageModel } from "@/lib/membership/plus-page";
 import { MemberCardButton } from "./member-card-button";
 import { MemberResumeButton } from "./member-resume-button";
 import type { MemberState, WaitingOrder } from "./member-state";
@@ -20,6 +21,7 @@ export function MemberStatusPanel({
   hasCardRenewal,
   activationHours,
   boardLimit = null,
+  mockBoards = null,
 }: {
   state: MemberState;
   waitingOrder: WaitingOrder | null;
@@ -37,6 +39,8 @@ export function MemberStatusPanel({
   activationHours: number;
   /** A member's ranking board limit. Null while every account has the same limit. */
   boardLimit?: number | null;
+  /** Ranking boards in mock drafts, when they are sold. */
+  mockBoards?: PlusPageModel["mockBoards"];
 }) {
   // A suspended account can stop its renewal and nothing else.
   const cardButton = hasCardRenewal && !suspended;
@@ -129,6 +133,7 @@ export function MemberStatusPanel({
             <p className="max-w-[65ch] text-base leading-relaxed text-ink">
               Beacon Plus opens the Game Plan for every team you run, from {monthlyPrice} a
               month.{boardLimit === null ? "" : ` ${boardBenefitSentence(boardLimit)}`}
+              {mockBoards ? ` ${mockBoardsSentence(mockBoards.from)}` : ""}
             </p>
           )}
           {paywallDate && (

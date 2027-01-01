@@ -19,9 +19,12 @@
  *
  * The frozen board + cache + trades are the SAME shapes the live cockpit
  * consumes, so snapshot mode renders through the exact same components; the
- * calculations are deterministic functions of frozen inputs. Awards are ALSO
- * persisted (computed here at finalize) so the awards shown for a completed
- * draft can never drift even if the award engine's tuning changes later.
+ * calculations are deterministic functions of frozen inputs. Awards and grade
+ * scores are ALSO persisted (computed here at finalize) so those shown for a
+ * completed draft can never drift even if the engines' tuning changes later.
+ * The LETTER is not frozen: rowToPayload reads it off the current scale in
+ * lib/draft-grading/scale.ts from the stored score, so old and new drafts never
+ * show two scales.
  *
  * Recalculation is intentional, never automatic: delete the snapshot row (the
  * pick rows cascade) and reopen the draft to rebuild it.
@@ -40,8 +43,9 @@ import {
   pickValueDelta,
 } from "./adp";
 import { computeDraftAwards, type Award } from "./awards";
-import { computeDraftGrades, type DraftGrade } from "./draft-grade";
-import { buildMarketCurve, computePickSurplus } from "./surplus";
+import { gradeDraft } from "@/lib/draft-grading/grade-draft";
+import { withCurrentLetter } from "@/lib/draft-grading/scale";
+import { withRoomWords, type DraftGrade } from "./draft-grade";
 import { getDraftPulseWithVintage, resolveFromWeek } from "./pulse-service";
 import { tradeMarginsFor } from "./trade-margins";
 import type { DraftPulseResult } from "./draft-pulse";
@@ -139,7 +143,7 @@ function rowToPayload(row: SnapshotRow): DraftSnapshotPayload {
     cache: row.draft as unknown as ShapedDraftCache,
     transactions: (row.transactions as unknown as HistoryTransaction[]) ?? [],
     awards: (row.awards as unknown as Award[]) ?? [],
-    grades: (row.grades as unknown as DraftGrade[]) ?? [],
+    grades: withRoomWords(((row.grades as unknown as DraftGrade[]) ?? []).map(withCurrentLetter)),
     pulse:
       row.pulse && Object.keys(row.pulse).length > 0
         ? (row.pulse as unknown as DraftPulseResult)
@@ -630,32 +634,18 @@ async function buildDraftSnapshot(
     isDynasty,
   });
 
-  // Grades, from exactly the inputs the awards used. Local names, because the
-  // pick-snapshot writer above already holds richer maps under the obvious ones.
-  const gradeValueByPlayerId = new Map<string, number>();
-  const gradeValueBySleeperId = new Map<string, number>();
-  for (const p of players) {
-    gradeValueByPlayerId.set(p.playerId, p.value);
-    if (p.sleeperId) gradeValueBySleeperId.set(p.sleeperId, p.value);
-  }
-  const pickSurpluses = computePickSurplus({
-    picks: cache.picks,
-    valueByPlayerId: gradeValueByPlayerId,
-    valueBySleeperId: gradeValueBySleeperId,
-    curve: buildMarketCurve(players),
-  });
+  // Grades, from exactly the inputs the awards used.
   const grades: DraftGrade[] = settings.grades.enabled
-    ? computeDraftGrades({
+    ? gradeDraft({
         rollups,
-        pulseTeams,
-        pickSurpluses,
+        pulse: { teams: pulseTeams, slotCount: pulse?.slots.length ?? 0 },
+        picks: cache.picks,
+        board: players,
         tradeMarginByRoster: tradeMarginsFor(trades, tradeContext),
-        startingSlotCount: pulse?.slots.length ?? 0,
         isDynasty,
         settings: settings.grades,
         inProgress: false,
-        picks: cache.picks,
-      })
+      }).grades
     : [];
 
   // 9. Provenance + persistence. Upserts keep concurrent first-opens idempotent

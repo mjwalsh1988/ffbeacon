@@ -430,6 +430,10 @@
     border-color: rgb(var(--c-violet));
     color: rgb(var(--c-on-violet));
   }
+  /* The reader's own row is violet, so a violet tag there needs an edge. */
+  .ss-row-mine .ss-tag-violet {
+    border-color: rgb(var(--c-on-violet));
+  }
   .ss-tag-lamp {
     background-color: rgb(var(--c-lamp));
     border-color: rgb(var(--c-lamp));
@@ -532,6 +536,60 @@
     border-style: dashed;
     border-color: rgb(var(--c-ink-subtle));
     color: rgb(var(--c-ink-subtle));
+  }
+
+  /* A Draft or pick button for someone not on the clock: quieter than any
+     live button beside it. It acts only while the button is blocked. */
+  .ss-btn-waiting[aria-disabled="true"] {
+    background-color: rgb(var(--c-wash));
+    border-width: 1px;
+    border-color: rgb(var(--c-rule));
+    color: rgb(var(--c-ink-subtle));
+    font-weight: 500;
+  }
+
+  /* The mock draft queue button. Its three labels share one grid cell, so it is
+     as wide as the longest and never changes size. A queued one turns to Remove
+     on flare under a mouse or keyboard focus. Touch keeps Queued: some phones
+     say they can hover, so the query asks for a fine pointer too. Both states are an instant change. */
+  .ss-btn-queue {
+    display: inline-grid;
+    white-space: nowrap;
+  }
+  .ss-btn-queue > [data-label] {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .ss-btn-queue:not([data-queued]) > [data-label="add"],
+  .ss-btn-queue[data-queued] > [data-label="queued"] {
+    visibility: visible;
+  }
+  .ss-btn-queue[data-queued] {
+    background-color: rgb(var(--c-wash));
+  }
+  .ss-btn-queue[data-queued]:focus-visible {
+    background-color: rgb(var(--c-flare));
+    border-color: rgb(var(--c-flare));
+    color: rgb(var(--c-on-flare));
+  }
+  .ss-btn-queue[data-queued]:focus-visible > [data-label="queued"] {
+    visibility: hidden;
+  }
+  .ss-btn-queue[data-queued]:focus-visible > [data-label="remove"] {
+    visibility: visible;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ss-btn-queue[data-queued]:hover {
+      background-color: rgb(var(--c-flare));
+      border-color: rgb(var(--c-flare));
+      color: rgb(var(--c-on-flare));
+    }
+    .ss-btn-queue[data-queued]:hover > [data-label="queued"] {
+      visibility: hidden;
+    }
+    .ss-btn-queue[data-queued]:hover > [data-label="remove"] {
+      visibility: visible;
+    }
   }
 
   /* One button of a joined row (position filters, board ranges). The pressed
@@ -1236,6 +1294,11 @@
   .ss-stamp {
     forced-color-adjust: auto;
   }
+  .ss-btn:disabled,
+  .ss-btn[aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText;
+  }
   .ss-track-on {
     forced-color-adjust: none;
     background-color: CanvasText;
@@ -1293,6 +1356,11 @@
   border-bottom: 1px solid rgb(var(--c-rule-soft));
 }
 
+/* An open draft room has no intro, and no mock draft bar goes under it. */
+#otc-connect:not(:has([data-otc-intro])) ~ .otc-mock-bar {
+  display: none;
+}
+
 /**
  * On The Clock draft-board "on the clock" cell: a static 3 px lamp outline,
  * drawn inside the cell so it never shifts the grid. The cell also carries the
@@ -1302,6 +1370,13 @@
   position: relative;
   outline: 3px solid rgb(var(--c-lamp));
   outline-offset: -3px;
+}
+
+/* The resting outline would otherwise hide focus. The width changes too,
+   because at night the focus color is the same lamp. */
+.otc-onclock-cell:focus-visible {
+  outline: 7px solid rgb(var(--c-focus));
+  outline-offset: -7px;
 }
 
 /**
@@ -1895,6 +1970,131 @@ summary [aria-hidden="true"],
 @media (prefers-reduced-motion: reduce) {
   .ls-flash,
   .ls-trail {
+    display: none;
+  }
+}
+
+/*
+ * Mock draft room (docs/mock-draft/design-spec-3.md, part 2). Every one of these
+ * runs once, moves only with transform, scale or clip-path, and starts after the
+ * pick is already on screen. Under prefers-reduced-motion the end state is simply
+ * there, and the two pieces that are nothing but movement are not drawn.
+ */
+@keyframes md-pick-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.md-pick-in {
+  animation: md-pick-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* The scale property, so the turn of .ss-stamp-r is kept. */
+@keyframes md-stamp-in {
+  from {
+    scale: 1.25;
+    opacity: 0;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+.md-stamp-in {
+  animation: md-stamp-in 220ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
+}
+@keyframes md-beam {
+  0% {
+    transform: scaleX(0);
+    clip-path: inset(0);
+  }
+  55% {
+    transform: scaleX(1);
+    clip-path: inset(0);
+  }
+  100% {
+    transform: scaleX(1);
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.md-beam {
+  transform-origin: left center;
+  animation: md-beam 700ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
+}
+@keyframes md-cell-in {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.md-cell-in {
+  animation: md-cell-in 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes md-path-in {
+  from {
+    transform: translateX(var(--md-path-step, 32px));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.md-path-in {
+  animation: md-path-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* A lamp line drawn left to right under the team whose turn it is. */
+@keyframes md-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.md-sweep {
+  transform-origin: left center;
+  animation: md-sweep 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes md-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+.md-blink {
+  animation: md-blink 360ms linear 3;
+}
+@keyframes md-start {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.md-start {
+  animation: md-start 900ms linear forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-pick-in,
+  .md-stamp-in,
+  .md-cell-in,
+  .md-path-in,
+  .md-sweep,
+  .md-blink {
+    animation: none;
+  }
+  .md-beam,
+  .md-start {
     display: none;
   }
 }

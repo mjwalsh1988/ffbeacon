@@ -32,6 +32,7 @@ import {
 import { MemberStatusPanel } from "@/components/membership/member-status-panel";
 import { MemberWelcome } from "@/components/membership/member-welcome";
 import { readerAccess } from "@/lib/account-tracking/reader-access";
+import { loadMockBoards } from "@/lib/membership/ad-state";
 import { getIsAdmin } from "@/lib/admin-auth";
 import { formatMoney } from "@/lib/commerce/constants";
 import { manualMethodWords } from "@/lib/commerce/manual-methods";
@@ -251,6 +252,7 @@ export default async function MembershipPage({
   const included = justBought ? orders[newest.id]?.includedReview : null;
 
   const paywall = programStart(settings);
+  const mockBoards = await loadMockBoards(now);
   return (
     <>
       {/* The layout draws no masthead for a suspended account, so the h1 is here. */}
@@ -282,6 +284,7 @@ export default async function MembershipPage({
                 ? settings.rankingBoards.memberLimit
                 : null
             }
+            mockBoards={mockBoards}
             hasCardRenewal={
               isLiveRenewal(subscription) &&
               subscription.status !== "pending" &&

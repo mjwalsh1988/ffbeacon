@@ -8,7 +8,8 @@ import "server-only";
  * WHAT THE DATABASE DOES ITSELF. Every table with a user_id that cascades goes
  * when the account goes: preferences, bookmarks, ranking boards, draft trackers,
  * game history and votes, Game Plan choices, sync jobs, Manager Pulse runs, the
- * sign-in record, membership periods, the renewal and the Stripe customer id.
+ * sign-in record, membership periods, the renewal, the Stripe customer id, and the
+ * record of every mock draft room whose owner removed them.
  * Orders, their history and membership events stay and lose the account id.
  *
  * WHAT THIS CLEARS, because no foreign key does or because the policy asks for
@@ -24,6 +25,8 @@ import "server-only";
  *   - league_refresh_attempts.triggered_by_user_id, which has no foreign key
  *   - the account id kept as data on a membership_events row about a renewal the
  *     site had no record of
+ *   - the member's team in every open mock draft room, and any open room they own, which
+ *     goes to another person in it or closes. Finished drafts keep their picks.
  *
  * WHAT STOPS IT. An admin account. A Beacon Plus renewal that is live or has a failed
  * cancel still to be retried: the trigger in migration 0405 refuses those two as well,
@@ -34,7 +37,8 @@ import "server-only";
  * until the admin confirms that it is not this member's: a dispute can stay open for
  * months, and it would otherwise stop every deletion. An unpaid order whose card page is
  * still open, because it could be paid with no account left to give it to. The orders are
- * read again right before the account goes, for one placed or opened in between.
+ * read again near the end, for one placed or opened in between. Mock draft rooms are
+ * left only after that check, so an account that is kept keeps its teams.
  *
  * THE RECORD COMES FIRST. A row in account_deletions (migration 0418) is written before
  * anything is cleared, and nothing is cleared without it. It holds no email address and
@@ -58,6 +62,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ORDER_FILES_BUCKET } from "@/lib/commerce/constants";
 import type { Database, Json } from "@/lib/database.types";
+import { leaveAllRooms } from "@/lib/mock-draft/server/leave-rooms";
 import { retrieveCheckoutSession, stripeMode } from "@/lib/stripe/client";
 
 type Admin = SupabaseClient<Database>;
@@ -771,6 +776,9 @@ export async function deleteAccount(
         throw new Error("an order was placed, opened for payment or disputed meanwhile");
       }
     });
+    // After the last check that can keep the account, so a kept account keeps its rooms.
+    // Not in clearUnlinked: its last pass runs when the account is already gone.
+    await step("mock draft rooms", () => leaveAllRooms(admin, userId));
     await step("sign-in account", async () => {
       check((await admin.auth.admin.deleteUser(userId)).error);
     });

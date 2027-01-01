@@ -5,7 +5,7 @@ import { PageMasthead } from "@/components/app-shell/page-masthead";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { faqPageJsonLd } from "@/components/tool-explainer";
 import { serializeJsonLd } from "@/lib/json-ld";
-import { boardBenefitSentence, GAME_PLAN_INCLUDES } from "@/lib/membership/copy";
+import { boardBenefitSentence, GAME_PLAN_INCLUDES, mockBoardsSentence } from "@/lib/membership/copy";
 import type { PlusPageModel } from "@/lib/membership/plus-page";
 import { PlusPagePlans } from "./plus-page-plans";
 
@@ -31,7 +31,7 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
           titleLabel="Know what your team needs next"
           description={`Beacon Plus opens the Game Plan for every Sleeper team you run. It grades your roster against your own league, names the players to sell and keep, and builds trades you can send today.${
             model.boards ? ` ${boardBenefitSentence(model.boards.memberLimit)}` : ""
-          }`}
+          }${model.mockBoards ? ` ${mockBoardsSentence(model.mockBoards.from)}` : ""}`}
           actions={
             model.member ? (
               <Link href={"/my-beacon/membership" as Route} className="ss-btn ss-btn-violet">
@@ -77,7 +77,7 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
               ))}
             </ul>
             <p className="mt-6 text-sm text-ink-muted">
-              {model.boards ? "" : "Game Plan is the first Beacon Plus feature. "}
+              {model.boards || model.mockBoards ? "" : "Game Plan is the first Beacon Plus feature. "}
               Anything we add to Beacon Plus later is included in every plan.
             </p>
           </section>
@@ -93,6 +93,19 @@ export function PlusPageView({ model }: { model: PlusPageModel }) {
                 {model.boards.from
                   ? `From ${model.boards.from} a free account has ${model.boards.freeLimit}.`
                   : `A free account has ${model.boards.freeLimit}.`}
+              </p>
+            </section>
+          )}
+
+          {model.mockBoards && (
+            <section aria-labelledby="mock-drafts-title" id="mock-drafts" className="ss-section">
+              <h2 id="mock-drafts-title" className={H2}>
+                Your rankings in mock drafts
+              </h2>
+              <p className="mt-4 max-w-[65ch] text-base leading-relaxed text-ink">
+                A mock draft is a practice draft that does not count. Mock drafts are free with an account. With Beacon
+                Plus you can use your own rankings, or a staff member&apos;s, as your player list.
+                {model.mockBoards.from ? ` Until ${model.mockBoards.from}, every account can do this.` : ""}
               </p>
             </section>
           )}

@@ -107,6 +107,7 @@ import {
   type ProjectedWeek,
   type SeasonWeeks,
 } from "./finished-projection-weeks";
+import { gradeProjectedWeek } from "./projection-week";
 import { mapWithConcurrency } from "./supabase/fetch-all";
 import { withRetry } from "./supabase/retry";
 import {
@@ -849,7 +850,11 @@ export function accumulate(
     // (withMissedWeeks). What is still without one cannot be graded in either
     // direction: the week is not over, its stats are not in, his team did not
     // play, he was on no active roster all season, or the row was backfilled.
-    if (!actualRow) continue;
+    const graded = gradeProjectedWeek(
+      projected,
+      actualRow && { gp: actualRow.gp, points: pick(actualRow, scoring) },
+    );
+    if (!graded) continue;
 
     const weight = weightOf(row);
     if (weight <= 0) continue;
@@ -857,15 +862,14 @@ export function accumulate(
     acc.weeksProjected += 1;
     acc.weightProjected += weight;
 
-    const played = actualRow.gp > 0;
-    const actual = played ? (pick(actualRow, scoring) ?? 0) : 0;
+    const { played, actual } = graded;
 
     if (played) {
       acc.weeksPlayed += 1;
       acc.weightPlayed += weight;
     }
     // A projected week the player missed counts as a miss, not as absent.
-    if (played && actual >= projected) {
+    if (graded.beat) {
       acc.weeksBeat += 1;
       acc.weightBeat += weight;
     }

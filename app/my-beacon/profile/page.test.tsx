@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ prefsFail: false, accountFails: false, bio: "Hello" }));
+const m = vi.hoisted(() => ({ prefsFail: false, accountFails: false, bio: "Hello", mock: false }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mock-draft/settings-store", () => ({ isMockDraftEnabled: async () => m.mock }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ suspendedPage: async () => null }));
 vi.mock("@/lib/supabase/server", () => {
   const q = {
@@ -29,7 +30,13 @@ vi.mock("@/lib/sleeper-handle/resolve", () => ({
 }));
 vi.mock("@/lib/sleeper-handle/limit", () => ({ loadSleeperSaveLimit: async () => null }));
 vi.mock("@/components/sleeper-handle/account-manager", () => ({ SleeperAccountManager: () => <p>MANAGER</p> }));
-vi.mock("./profile-form", () => ({ ProfileForm: (p: { initialBio: string }) => <p>FORM:{p.initialBio}</p> }));
+vi.mock("./profile-form", () => ({
+  ProfileForm: (p: { initialBio: string; mockDrafts: boolean }) => (
+    <p>
+      FORM:{p.initialBio} MOCK:{String(p.mockDrafts)}
+    </p>
+  ),
+}));
 vi.mock("./avatar-uploader", () => ({ AvatarUploader: () => <p>UPLOADER</p> }));
 
 import ProfilePage from "./page";
@@ -39,6 +46,7 @@ const html = async () => renderToStaticMarkup(await ProfilePage()).replace(/<!--
 beforeEach(() => {
   m.prefsFail = false;
   m.accountFails = false;
+  m.mock = false;
 });
 
 describe("the profile page", () => {
@@ -48,6 +56,11 @@ describe("the profile page", () => {
     expect(page).toContain("UPLOADER");
     expect(page).toContain("You have not saved a Sleeper account yet.");
     expect(page).toContain("MANAGER");
+  });
+
+  it.each([false, true])("passes the mock draft switch to the form (%s)", async (on) => {
+    m.mock = on;
+    expect(await html()).toContain(`MOCK:${on}`);
   });
 
   it("does not say no account is saved when the read failed", async () => {

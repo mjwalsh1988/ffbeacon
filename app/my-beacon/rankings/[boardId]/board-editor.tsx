@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, GripVertical, Layers, SeparatorHorizontal, X } from "lucide-react";
 import { PlayerHeadshot } from "@/components/player-headshot";
 import { TierBreakLine } from "@/components/ranking-boards/tier-break-line";
@@ -63,6 +63,7 @@ export function BoardEditor({
   boardFormatSlug,
   comparisons,
   community,
+  offerPanel,
 }: {
   boardId: string;
   initialName: string;
@@ -87,6 +88,8 @@ export function BoardEditor({
     hasFormat: boolean;
     formats: { slug: string; displayName: string }[];
   };
+  /** Staff only: the mock draft offer switch, drawn by the page. */
+  offerPanel?: ReactNode;
 }) {
   // Ties the position chips to the list they filter, for aria-controls.
   const listId = useId();
@@ -655,6 +658,8 @@ export function BoardEditor({
         hasFormat={community.hasFormat}
         formats={community.formats}
       />
+
+      {offerPanel}
 
       <TierControls
         tiersEnabled={tiersEnabled}

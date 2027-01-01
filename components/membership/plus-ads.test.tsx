@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PlusHomeOffer } from "./plus-home-offer";
 import { PlusHomeStrip } from "./plus-home-strip";
 import { PlusLeagueNote } from "./plus-league-note";
 import { PlusOverviewBlock } from "./plus-overview-block";
@@ -72,5 +73,29 @@ describe("review ads", () => {
     expect(note).toContain("$3.21");
     expect(note).toContain('href="/r"');
     expect(note).toContain("<h3");
+  });
+});
+
+describe("mock drafts on the home offer", () => {
+  const props = { startDate: date, monthlyCents: 777, reviewCents: null, boardLimit: null };
+
+  it("says nothing while the loader reports them off", () => {
+    for (const variant of ["before", "after"] as const) {
+      expect(html(<PlusHomeOffer {...props} variant={variant} />)).not.toMatch(/mock draft/i);
+    }
+  });
+
+  it("lists them as free and the boards as Beacon Plus while on", () => {
+    const before = html(<PlusHomeOffer {...props} variant="before" mockDraft mockBoards={{ from: date }} />);
+    expect(before).toContain(
+      "Game Plan becomes part of Beacon Plus on February 1, 2027. From that date you also need Beacon Plus to use your own rankings, or a staff member&#x27;s, in a mock draft. A mock draft is a practice draft that does not count.",
+    );
+    expect(before).not.toContain("is part of Beacon Plus too");
+    expect(before).toContain("trades you can send today.</p>");
+    const after = html(<PlusHomeOffer {...props} variant="after" mockDraft mockBoards={{ from: null }} />);
+    expect(after).toContain(
+      "With Beacon Plus you can also use your own rankings, or a staff member&#x27;s, in a mock draft. A mock draft is a practice draft that does not count.",
+    );
+    expect(after).toContain("Your overall grade and mock drafts are free with an account.");
   });
 });

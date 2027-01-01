@@ -105,3 +105,23 @@ describe("order pages", () => {
     expect(buildBreadcrumbs("/admin/orders/settings").at(-1)?.label).toBe("Settings");
   });
 });
+
+describe("mock draft crumbs", () => {
+  it("links the Mock Draft crumb to a page that exists", () => {
+    expect(buildBreadcrumbs("/mock-draft/new")).toEqual([
+      { label: "Mock Draft", href: "/tools/mock-draft" },
+      { label: "New", href: undefined },
+    ]);
+    // A room's code is never read out.
+    expect(buildBreadcrumbs("/mock-draft/abc123def4/results").map((crumb) => crumb.label)).toEqual([
+      "Mock Draft",
+      "Draft room",
+      "Results",
+    ]);
+    expect(buildBreadcrumbs("/mock-draft/abc123def4").at(-1)).toEqual({ label: "Draft room", href: undefined });
+    expect(buildBreadcrumbs("/mock-draft/abc123def4/results")[0]).toEqual({
+      label: "Mock Draft",
+      href: "/tools/mock-draft",
+    });
+  });
+});

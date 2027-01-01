@@ -60,6 +60,7 @@
  *                       is noindex until one is; see communityRankingPaths.
  *   /plus and /plus/example  While memberships are not on sale. Listed from the
  *                       hour sales are switched on; see membershipSitemapUrls.
+ *   /tools/mock-draft   While the mock draft switch is off. The page is a 404 then.
  *   Defender profiles   Every DL, LB and DB profile sets noindex (no value source
  *                       prices a defender, so the page is a stat table). They are
  *                       reached from search, /rankings/idp and League Pulse.
@@ -69,6 +70,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { memoTtl } from "@/lib/memo-ttl";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { loadMembershipSettingsStrict } from "@/lib/membership/settings";
+import { listedTools, MOCK_DRAFT_HREF } from "@/lib/listed-tools";
+import { readMockDraftSettingsForEdit } from "@/lib/mock-draft/settings-store";
 import { readLastKickoffByWeek } from "@/lib/nfl-week";
 import { SITE } from "@/lib/site";
 import { PUBLISHED_GUIDES } from "@/lib/guides/published";
@@ -152,6 +155,18 @@ export function membershipSitemapUrls(onSale: boolean): SitemapUrl[] {
     { loc: `${SITE.url}/plus`, priority: 0.5 },
     { loc: `${SITE.url}/plus/example`, priority: 0.4 },
   ];
+}
+
+/** The mock draft landing page, listed only while its switch is on. */
+export function mockDraftSitemapUrls(on: boolean): SitemapUrl[] {
+  return listedTools([{ href: MOCK_DRAFT_HREF }], on).map(({ href }) => ({ loc: `${SITE.url}${href}`, priority: 0.6 }));
+}
+
+/** Strict: a failed read must not pass for "switched off" and drop the page. */
+async function readMockDraftSwitchStrict(supabase: Admin): Promise<boolean> {
+  const read = await readMockDraftSettingsForEdit(supabase);
+  if (!read.ok) throw new Error("mock draft settings read failed");
+  return read.settings.feature.enabled;
 }
 
 /**
@@ -441,6 +456,7 @@ async function coreSection(supabase: Admin): Promise<SitemapUrl[]> {
     })),
     // Strict: a failed read must not pass for "sales are off" and drop /plus.
     ...membershipSitemapUrls((await loadMembershipSettingsStrict(supabase)).sales.enabled),
+    ...mockDraftSitemapUrls(await readMockDraftSwitchStrict(supabase)),
   ];
 
   // Every published Brief edition by season and week (plan 11.1), dated from
@@ -721,14 +737,15 @@ export function renderSitemapIndex(
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</sitemapindex>\n`;
 }
 
+// Matches the hourly revalidate the single sitemap file used.
+const SITEMAP_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400";
+
 /** One place to set the caching and content type for every sitemap response. */
-export function xmlResponse(xml: string): Response {
+export function xmlResponse(xml: string, cacheControl = SITEMAP_CACHE): Response {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      // Matches the hourly revalidate the single sitemap file used.
-      "Cache-Control":
-        "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": cacheControl,
     },
   });
 }

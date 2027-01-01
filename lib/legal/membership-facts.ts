@@ -19,6 +19,11 @@ export interface MembershipFacts {
   gamePlanCost: string;
   /** The ranking board limits and what happens over them. Null while everyone has the same limit. */
   rankingBoards: string | null;
+  /**
+   * Ranking boards in mock drafts. Null while everyone can use them there. The
+   * caller shows it only while mock drafts are switched on.
+   */
+  mockBoards: string | null;
   /** "August 1" */
   seasonFirstDay: string;
   /** "January 31" */
@@ -47,9 +52,17 @@ export function membershipFacts(settings: MembershipSettings, now: Date): Member
   const startDate = formatEasternLongDate(starts.toISOString());
   const boardState = featureState(settings, "ranking-boards", now);
   const boards = boardCostSentence(boardState, startDate, settings.rankingBoards);
+  const mockState = featureState(settings, "mock-draft-boards", now);
+  const mockBoards =
+    mockState === "free"
+      ? null
+      : mockState === "before"
+        ? `Mock drafts are free with an account. Until ${startDate}, any account can use its own ranking boards, or one offered by our staff, in a mock draft. From that date this is part of Beacon Plus.`
+        : "Mock drafts are free with an account. Using your own ranking boards, or one offered by our staff, in a mock draft is part of Beacon Plus.";
   return {
     gamePlanCost: gamePlanCostSentence(featureState(settings, "game-plan", now), startDate),
     rankingBoards: boards && `${boards} ${boardsKeptSentence(settings.rankingBoards.freeLimit, boardState === "before" ? startDate : null)}`,
+    mockBoards,
     seasonFirstDay: monthDay(season.startMonth, season.startDay),
     seasonLastDay: monthDay(season.endMonth, season.endDay),
     priceDropMonth:

@@ -20,7 +20,7 @@ import { analyticsChoiceScript } from "@/lib/analytics-consent";
  * 130 KB, loaded after the page is visible and working. It drains the queue when
  * it arrives.
  *
- * /admin IS NOT MEASURED. The library is not loaded there. A reader who goes to
+ * /admin AND /draft-card/ ARE NOT MEASURED (isUnmeasuredPath). The library is not loaded there. A reader who goes to
  * /admin from another page already has it, so Google's own off switch, the
  * ga-disable property, is defined here as a getter that reads the address each
  * time Google checks it. A flag set from an effect would be too late for the
@@ -58,7 +58,7 @@ export function GoogleAnalyticsHead({
 
 function tagCommands(measurementId: string): string[] {
   return [
-    `Object.defineProperty(window,'ga-disable-${measurementId}',{configurable:true,get:function(){return /^\\/admin(\\/|$)/.test(location.pathname)||!window.ffAnalyticsOn()}});`,
+    `Object.defineProperty(window,'ga-disable-${measurementId}',{configurable:true,get:function(){return /^\\/(admin|draft-card)(\\/|$)/.test(location.pathname)||!window.ffAnalyticsOn()}});`,
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
     "window.gtag=gtag;",

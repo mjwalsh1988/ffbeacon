@@ -55,6 +55,7 @@ import {
   SLEEPER_INTEGRATION,
 } from "./context";
 import type { LlmsData } from "./data";
+import { listedTools } from "@/lib/listed-tools";
 
 /**
  * How many Beacon Brief articles the index carries.
@@ -69,7 +70,14 @@ export const ARTICLE_INDEX_LIMIT = 150;
 export function buildLlmsFullTxt(
   data: LlmsData,
   /** What the premium features cost today, in words. Null when it could not be read. */
-  { membershipCost = null }: { membershipCost?: string | null } = {},
+  {
+    membershipCost = null,
+    mockDraftOn = false,
+  }: {
+    membershipCost?: string | null;
+    /** The mock draft is listed only while its switch is on. */
+    mockDraftOn?: boolean;
+  } = {},
 ): string {
   const u = (path: string) => `${SITE.url}${path}`;
   const out: string[] = [];
@@ -109,9 +117,9 @@ export function buildLlmsFullTxt(
   h2("Tools");
   source("/tools");
   p(
-    "Every tool listed here is free to use. The Game Plan is a page inside a synced league and is not in this list. The On The Clock draft helper, Manager Pulse and the Free Agent Finder need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.",
+    `Every tool listed here is free to use. The Game Plan is a page inside a synced league and is not in this list. The On The Clock draft helper, Manager Pulse${mockDraftOn ? ", the Free Agent Finder and the Mock Draft Room" : " and the Free Agent Finder"} need a free account. Each has its own page, and each respects the reader's chosen value source and league format unless it is inside a synced league, where the league's own scoring settings take over.`,
   );
-  for (const tool of TOOL_CATALOG) {
+  for (const tool of listedTools(TOOL_CATALOG, mockDraftOn)) {
     h3(tool.title);
     source(tool.href);
     p(tool.pitch);

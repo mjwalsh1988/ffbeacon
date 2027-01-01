@@ -135,6 +135,41 @@ describe("PlusPageView", () => {
     expect(html).not.toMatch(/unlimited/i);
   });
 
+  it("says nothing about mock drafts while their switch is off", () => {
+    expect(render()).not.toMatch(/mock draft/i);
+    expect(render({ mockDraft: false, now: new Date("2027-03-10T17:00:00Z") })).not.toMatch(/mock draft/i);
+  });
+
+  it("sells ranking boards in mock drafts and says mock drafts are free with an account", () => {
+    const before = render({ mockDraft: true });
+    expect(before).toContain('id="mock-drafts"');
+    expect(before).toContain("the draft room, mock drafts, the other league pages");
+    expect(before).toContain("Mock drafts are free with an account.");
+    expect(before).toContain("Until February 1, 2027, every account can do this.");
+    expect(before).toContain("From February 1, 2027, using your own rankings");
+    expect(before).not.toContain("With Beacon Plus you can also use your own rankings");
+    expect(before).toContain("in mock drafts until February 1, 2027.");
+    expect(before).toContain("From February 1, 2027 you need Beacon Plus to use your own rankings");
+    expect(before).not.toContain("Game Plan is the first Beacon Plus feature.");
+
+    const after = render({ mockDraft: true, now: new Date("2027-03-10T17:00:00Z") });
+    expect(after).toContain("With Beacon Plus you can also use your own rankings");
+    expect(after).toContain("You need Beacon Plus to use your own rankings");
+    expect(after).not.toContain("From February 1, 2027");
+    expect(after).not.toContain("every account can do this");
+  });
+
+  it("calls mock drafts free and sells nothing in them while the boards switch is off", () => {
+    const free = mergeMembershipSettings({
+      sales: { enabled: true },
+      features: { "mock-draft-boards": { premium: false } },
+    });
+    const html = render({ mockDraft: true, settings: free });
+    expect(html).toContain("the draft room, mock drafts, the other league pages");
+    expect(html).not.toContain('id="mock-drafts"');
+    expect(html).not.toContain("your own rankings");
+  });
+
   it("follows the payment methods that are on", () => {
     const noManual = render({ payments: { card: true, paypal: false, venmo: false } });
     expect(noManual).not.toContain("PayPal");

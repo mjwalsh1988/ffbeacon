@@ -124,3 +124,19 @@ describe("a failed search", () => {
     expect(container.textContent).not.toContain("not answering");
   });
 });
+
+describe("the mock draft in search", () => {
+  it.each([
+    [false, 0],
+    [true, 1],
+  ])("is found only while the switch is on (%s)", async (mockDraft, found) => {
+    fetchMock.mockResolvedValue(answer(200, { players: [], articles: [] }));
+    // The first dialog takes its focus frame before it is replaced.
+    await wait();
+    await act(async () => root.render(<SiteSearch key="mock" mockDraft={mockDraft} />));
+    await click(button("Search"));
+    await type("mock");
+    const rows = [...container.querySelectorAll('[role="option"]')];
+    expect(rows.filter((row) => row.textContent!.includes("Mock Draft"))).toHaveLength(found);
+  });
+});

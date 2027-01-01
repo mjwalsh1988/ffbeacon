@@ -54,4 +54,13 @@ describe("GoogleAnalyticsLibrary", () => {
     h.path = "/admin/orders";
     expect(await flip()).toEqual([null]);
   });
+
+  // Last: a card is remembered for the rest of the page load.
+  it("loads nothing on a draft card, or on any page after one until a full load", async () => {
+    h.on = true;
+    h.path = "/draft-card/abc";
+    expect(await flip()).toEqual([null]);
+    h.path = "/rankings";
+    expect(await flip()).toEqual([null]);
+  });
 });

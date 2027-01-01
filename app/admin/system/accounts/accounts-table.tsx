@@ -23,7 +23,9 @@ import {
   type AccountEntry,
 } from "@/lib/account-tracking/store";
 import { DISTINCT_LEAGUES_STORED_MAX } from "@/lib/account-tracking/suspicion";
+import type { RoleOption } from "@/lib/permissions/role-input";
 import { methodLabel } from "./labels";
+import { MemberRoles } from "./member-roles";
 import { SuspensionForm } from "./suspension-form";
 
 /**
@@ -133,9 +135,12 @@ function When({ label, children }: { label: string; children: ReactNode }) {
 export function AccountsTable({
   entries,
   caption,
+  roles,
 }: {
   entries: AccountEntry[];
   caption: string;
+  /** Null when the roles could not be read. */
+  roles: { options: RoleOption[]; held: Record<string, string[]> } | null;
 }) {
   return (
     <ul role="list" aria-label={caption} className="space-y-3">
@@ -248,7 +253,9 @@ export function AccountsTable({
               {/* Everything else, and the two actions, behind a disclosure. */}
               <details className="group mt-3">
                 <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-sm font-medium text-accent hover:underline focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus">
-                  {suspended ? "Details, lift suspension or delete" : "Details, suspend or delete"}
+                  {suspended
+                    ? "Details, roles, lift suspension or delete"
+                    : "Details, roles, suspend or delete"}
                   <span className="sr-only">{` for ${accountName}`}</span>
                 </summary>
                 <div className="mt-2 grid gap-4 sm:grid-cols-2 border-t border-line-soft pt-4">
@@ -273,6 +280,18 @@ export function AccountsTable({
                     ) : null}
                   </dl>
                   <div className="space-y-4">
+                    {roles ? (
+                      <MemberRoles
+                        userId={record.user_id}
+                        accountName={accountName}
+                        options={roles.options}
+                        heldIds={roles.held[record.user_id] ?? []}
+                      />
+                    ) : (
+                      <p className="text-sm text-signal-danger">
+                        The roles could not be read. Reload the page to try again.
+                      </p>
+                    )}
                     <SuspensionForm
                       userId={record.user_id}
                       accountName={accountName}

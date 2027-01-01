@@ -22,11 +22,14 @@ export function ProfileForm({
   initialLastName,
   initialDisplayName,
   initialBio,
+  mockDrafts = false,
 }: {
   initialFirstName: string;
   initialLastName: string;
   initialDisplayName: string;
   initialBio: string;
+  /** The mock draft switch. A room shows the bio to the people in it. */
+  mockDrafts?: boolean;
 }) {
   const router = useRouter();
   const [firstName, setFirstName] = useState(initialFirstName);
@@ -110,8 +113,14 @@ export function ProfileForm({
           maxLength={MAX_BIO}
           rows={4}
           placeholder="A sentence or two about you and how you play."
+          aria-describedby={mockDrafts ? `${bioId}-hint` : undefined}
           className="ss-field resize-y"
         />
+        {mockDrafts && (
+          <p id={`${bioId}-hint`} className="mt-1 text-sm text-ink-subtle">
+            People in a mock draft room with you can see your bio.
+          </p>
+        )}
         <p className="mt-1 text-sm text-ink-subtle">
           {bio.trim().length}/{MAX_BIO} characters.
         </p>

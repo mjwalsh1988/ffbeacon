@@ -21,6 +21,7 @@ import { loadLiveSubscription, loadPeriodPayments, loadPeriods } from "@/lib/mem
 import type { MembershipSettings } from "@/lib/membership/default-settings";
 import type { MembershipPeriod } from "@/lib/membership/types";
 import { formatEasternLongDate } from "@/lib/datetime";
+import { isMockDraftEnabled } from "@/lib/mock-draft/settings-store";
 import { stripeConfigured } from "@/lib/stripe/client";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -131,7 +132,7 @@ async function loadReader(
 export async function loadPlusPage(now: Date = new Date()): Promise<PlusPageModel> {
   const admin = createAdminClient();
   const settings = await loadMembershipSettings(admin);
-  const [products, reviewPrices, commerce, reader] = await Promise.all([
+  const [products, reviewPrices, commerce, reader, mockDraft] = await Promise.all([
     loadMembershipProducts(admin),
     readReviewPrices(admin, settings).catch((err) => {
       warn("review price", err);
@@ -139,6 +140,10 @@ export async function loadPlusPage(now: Date = new Date()): Promise<PlusPageMode
     }),
     loadCommerceSettings(admin, { forSale: true }),
     loadReader(admin, now, settings),
+    isMockDraftEnabled().catch((err) => {
+      warn("mock draft switch", err);
+      return false;
+    }),
   ]);
   const plans: PlusPageInput["plans"] = {};
   for (const product of Object.values(products)) {
@@ -157,5 +162,6 @@ export async function loadPlusPage(now: Date = new Date()): Promise<PlusPageMode
       venmo: commerce.payments.venmo,
     },
     ...reader,
+    mockDraft,
   });
 }

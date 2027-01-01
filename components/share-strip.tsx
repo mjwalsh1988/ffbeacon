@@ -2,7 +2,8 @@
  * The share section: a 3 px ruled section with a heading, a line saying what
  * the three buttons do, and the buttons themselves (Copy image, Copy image
  * link, Copy page link). The page link is left out when the caller passes none:
- * a paid Game Plan opens for one account, so it has no page to share. Extracted from the single matchup page so the
+ * a paid Game Plan opens for one account, so it has no page to share. The image
+ * link is left out the same way, for a picture only some people may open. Extracted from the single matchup page so the
  * matchup, the leaderboards and the Team Blueprint all render the same block
  * (Team Blueprint plan 9.14, decision 3.15).
  *
@@ -54,6 +55,8 @@ export function ShareStrip({
   imageDescription,
   imageAriaLabel,
   imageLinkAriaLabel,
+  imageLinkFallback,
+  imagePrewarm,
   pageHref,
   pageNoun,
   pageAriaLabel,
@@ -71,7 +74,12 @@ export function ShareStrip({
   /** One sentence describing the picture, announced after a copy. */
   imageDescription: string;
   imageAriaLabel: string;
-  imageLinkAriaLabel: string;
+  /** Leave it out to leave out the image link. */
+  imageLinkAriaLabel?: string;
+  /** False when the picture's address must never be copied. */
+  imageLinkFallback?: boolean;
+  /** False for a picture that is drawn anew each time it is asked for. */
+  imagePrewarm?: boolean;
 } & PageLink) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
   return (
@@ -81,16 +89,24 @@ export function ShareStrip({
       </Heading>
       <p className="mt-2 text-[15px] leading-normal text-ink-muted">{helper}</p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
-        <CopyImageButton imageHref={imageHref} description={imageDescription} ariaLabel={imageAriaLabel} />
-        <CopyLinkButton
-          href={imageHref}
-          prewarmHref={imageHref}
-          icon="image"
-          noun="Image link"
-          label="Copy image link"
-          size="md"
-          ariaLabel={imageLinkAriaLabel}
+        <CopyImageButton
+          imageHref={imageHref}
+          description={imageDescription}
+          ariaLabel={imageAriaLabel}
+          linkFallback={imageLinkFallback}
+          prewarm={imagePrewarm}
         />
+        {imageLinkAriaLabel !== undefined && (
+          <CopyLinkButton
+            href={imageHref}
+            prewarmHref={imageHref}
+            icon="image"
+            noun="Image link"
+            label="Copy image link"
+            size="md"
+            ariaLabel={imageLinkAriaLabel}
+          />
+        )}
         {pageHref !== undefined && (
           <CopyLinkButton
             href={pageHref}

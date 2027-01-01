@@ -6,6 +6,13 @@ import { fakeDb } from "@/lib/membership/test-db";
 
 const h = vi.hoisted(() => ({
   db: null as unknown as ReturnType<typeof import("@/lib/membership/test-db").fakeDb>,
+  mockDraft: false as boolean | "fails",
+}));
+vi.mock("@/lib/mock-draft/settings-store", () => ({
+  isMockDraftEnabled: async () => {
+    if (h.mockDraft === "fails") throw new Error("down");
+    return h.mockDraft;
+  },
 }));
 
 vi.mock("server-only", () => ({}));
@@ -56,6 +63,7 @@ const product = (plan: string, price_cents: number) => ({
 
 beforeEach(() => {
   offers = {};
+  h.mockDraft = false;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-04-10T16:00:00Z"));
   h.db = fakeDb({
@@ -179,7 +187,18 @@ it.each([
   expect(panel?.hasCardRenewal).toBe(offered);
 });
 
-type Panel = { canSell: boolean; hasCardRenewal?: boolean; state: { dispute?: string | null } };
+it.each([
+  [false, null],
+  ["fails", null],
+  [true, { from: null }],
+] as const)("with the mock draft switch %s, the panel is given %j", async (on, expected) => {
+  h.mockDraft = on;
+  const { MemberStatusPanel } = await import("@/components/membership/member-status-panel");
+  const panel = find(await Page({ searchParams: Promise.resolve({}) }), MemberStatusPanel);
+  expect(panel?.mockBoards).toEqual(expected);
+});
+
+type Panel = { mockBoards?: unknown; canSell: boolean; hasCardRenewal?: boolean; state: { dispute?: string | null } };
 /** The props a component is given in a page that was built and not drawn. */
 function find(node: unknown, type: unknown): Panel | null {
   if (Array.isArray(node)) {

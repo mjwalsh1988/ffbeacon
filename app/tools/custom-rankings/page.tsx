@@ -20,6 +20,7 @@ import { buildRunPayload, type RunPayload } from "@/lib/ranking-boards/run-paylo
 import { readGuestId } from "@/lib/ranking-boards/guest";
 import { loadRankerSiteStats } from "@/lib/ranking-boards/community-state";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { SectionLoadingCard } from "@/components/section-loading-card";
 import { BoardUsagePanel } from "@/components/membership/board-usage-panel";
 import { loadBoardCost } from "@/lib/membership/ad-state";
@@ -140,6 +141,7 @@ export default async function CustomRankingsPage({
             </dl>
           )}
         </div>
+        <MockDraftBar placement="custom-rankings" className="mt-12" />
         <Written />
       </PageBody>
     </main>

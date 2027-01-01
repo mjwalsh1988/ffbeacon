@@ -12,7 +12,7 @@ import { Medal } from "lucide-react";
 import type { BoardRow } from "@/lib/long-shot/leaderboards";
 import { METAL } from "@/lib/long-shot/tier-style";
 import { ImageWithFallback } from "@/components/image-with-fallback";
-import { BoardName } from "./board-row";
+import { MemberName } from "@/components/member-name";
 
 const PLACES = [
   { word: "1st", metal: METAL.gold, order: "sm:order-2", height: "sm:min-h-56", avatar: 96, figure: "text-[64px]" },
@@ -48,8 +48,8 @@ export function Podium({ rows }: { rows: BoardRow[] }) {
               {p.word}
               <span className="sr-only"> place</span>
             </span>
-            <span className="max-w-full shrink-0 truncate">
-              <BoardName row={row} />
+            <span className="flex max-w-full shrink-0 flex-wrap items-center justify-center">
+              <MemberName name={row.name} badge={row.badge} className="text-center" truncate />
               {row.isYou && <span className="ml-1 text-xs font-bold text-accent">(You)</span>}
             </span>
             <span className={`ss-display ${p.figure} tabular-nums text-ink`}>

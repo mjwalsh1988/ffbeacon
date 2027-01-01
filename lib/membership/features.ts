@@ -47,6 +47,16 @@ export const PREMIUM_FEATURES: readonly PremiumFeature[] = [
     premiumText: (s) =>
       `${s.rankingBoards.freeLimit} with a free account, up to ${s.rankingBoards.memberLimit} for members`,
   },
+  {
+    key: "mock-draft-boards",
+    name: "Mock draft ranking boards",
+    summary: "Draft from your own rankings, or a staff member's, in any mock draft.",
+    switchLabel: "Ranking boards in mock drafts are premium",
+    switchHelp:
+      "When on, only members can use their own rankings or a staff member's as their player order in a mock draft, from the paywall start date.",
+    openText: () => "Free for everyone",
+    premiumText: () => "For members only",
+  },
 ];
 
 /** The instant the paywall starts. */

@@ -66,6 +66,9 @@ import {
   type PublishedGuide,
 } from "@/lib/guides/published";
 import type { ToolHref } from "@/lib/tools-catalog";
+import { listedTools } from "@/lib/listed-tools";
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import type { HomepageToolCard } from "@/lib/site-layout/default-settings";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { ToolBadgePill } from "@/components/tool-badge";
@@ -175,6 +178,13 @@ const TOOL_CARD_CONTENT: Record<ToolHref, ToolCardContent> = {
     cta: "Scout a manager",
     icon: UserSearch,
   },
+  "/tools/mock-draft": {
+    title: "Mock Draft Room",
+    description:
+      "Run a dynasty startup draft with friends in a live room. The computer drafts for any team nobody takes.",
+    cta: "Start a mock draft",
+    icon: Users,
+  },
   "/tools/on-the-clock": {
     title: "On The Clock",
     description:
@@ -277,10 +287,12 @@ export default async function HomePage() {
   // Plan is premium the free strip would be untrue. It reads memoized settings
   // and prices, never the reader, and runs beside the content read so the ad adds
   // no wait of its own.
-  const [{ latestBrief, relays, formats, sources, newsFailed }, gamePlanStrip] = await Promise.all([
-    content,
-    layout.homepage.blueprintStrip.enabled ? loadHomeStrip() : null,
-  ]);
+  const [{ latestBrief, relays, formats, sources, newsFailed }, gamePlanStrip, mockDraftOn] =
+    await Promise.all([
+      content,
+      layout.homepage.blueprintStrip.enabled ? loadHomeStrip() : null,
+      isMockDraftListed(),
+    ]);
 
   // Started here, not awaited: Hero and CtaSection each read this same promise
   // from their own Suspense boundary, so the auth check and the Discord call
@@ -290,11 +302,12 @@ export default async function HomePage() {
   return (
     <main id="main">
       <Hero memberContext={memberContext} hasAuthCookie={hasAuthCookie} />
+      <MockDraftBar placement="home" thin className="mt-2" />
       <HomeGamePlanStrip
         strip={gamePlanStrip}
         eyebrow={<SectionEyebrow>New in League Pulse</SectionEyebrow>}
       />
-      <ToolsSection cards={layout.homepage.cards} />
+      <ToolsSection cards={listedTools(layout.homepage.cards, mockDraftOn)} />
       <GamesSection />
       <GuidesSection />
       <ArticlesSection latestBrief={latestBrief} relays={relays} newsFailed={newsFailed} />

@@ -6,6 +6,7 @@ import { ClipboardList, ListChecks, Plus, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatEastern } from "@/lib/datetime";
 import { Panel } from "@/components/dashboard-panel";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { listTrackers } from "@/lib/draft-tracker/store";
 import { teamLabel } from "@/lib/draft-tracker/order";
 import { SavedDraftsList, type SavedDraftRow } from "./saved-drafts-list";
@@ -104,6 +105,8 @@ export default async function DraftTrackerPage() {
       </Panel>
 
       <SavedDraftsList drafts={drafts} />
+
+      <MockDraftBar placement="draft-tracker" />
     </div>
   );
 }

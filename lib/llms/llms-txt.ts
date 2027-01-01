@@ -19,6 +19,7 @@
 import { SITE } from "@/lib/site";
 import { playableGames } from "@/lib/games-catalog";
 import { TOOL_CATALOG } from "@/lib/tools-catalog";
+import { listedTools } from "@/lib/listed-tools";
 import { PUBLISHED_GUIDES } from "@/lib/guides/published";
 import { TERM_COUNT } from "@/lib/guides/fantasy-football-terms";
 import { formatPhrase } from "@/lib/rankings-formats";
@@ -74,17 +75,48 @@ function opening(pitch: string): string {
   return taken.join(" ");
 }
 
+/** A benefit on sale. `from` is the paywall date, written out, while it is ahead. */
+type Sold = { from: string | null } | null;
+
+/** The Beacon Plus entry. The benefit sentence is dated, so the line is true when quoted alone. */
+function plusDescription(boards: Sold, mockBoards: Sold): string {
+  const from = boards?.from ?? mockBoards?.from;
+  let benefit = "";
+  if (from) {
+    if (boards && mockBoards) {
+      benefit = `From ${from} it also raises the limit on ranking boards, and you need it to use your own rankings in mock drafts.`;
+    } else if (mockBoards) benefit = `From ${from} you also need it to use your own rankings in mock drafts.`;
+    else benefit = `From ${from} it also raises the limit on ranking boards.`;
+  } else if (boards && mockBoards) {
+    benefit = "Members also get more ranking boards and can use their own rankings in mock drafts.";
+  } else if (mockBoards) benefit = "Members can also use their own rankings in mock drafts.";
+  else if (boards) benefit = "Members also get more ranking boards.";
+  return [
+    "The paid membership that opens the Game Plan for your Sleeper teams.",
+    benefit,
+    "The page has the plans, prices and common questions",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function buildLlmsTxt(
   data: LlmsData,
   /** /plus is listed only while memberships are on sale, the same rule as the sitemap. */
   {
     membershipsOnSale = false,
-    boardCost = null,
+    boards = null,
     membershipCost = null,
+    mockDraftOn = false,
+    mockBoards = null,
   }: {
+    /** The mock draft is listed only while its switch is on. */
+    mockDraftOn?: boolean;
     membershipsOnSale?: boolean;
-    /** The ranking board limits in words. Null while every account has the same limit. */
-    boardCost?: string | null;
+    /** A higher ranking board limit, when it is sold. */
+    boards?: Sold;
+    /** Ranking boards in mock drafts, when sold. Said only while mock drafts are on. */
+    mockBoards?: Sold;
     /** What the premium features cost today, in words. Null when it could not be read. */
     membershipCost?: string | null;
   } = {},
@@ -145,7 +177,11 @@ export function buildLlmsTxt(
           link(
             "Beacon Plus",
             u("/plus"),
-            `The paid membership that opens the Game Plan for your Sleeper teams${boardCost ? " and raises the limit on ranking boards" : ""}, with its plans, prices and common questions`,
+            // A failed settings read leaves no cost sentence, and claims no benefit either.
+            plusDescription(
+              membershipCost ? boards : null,
+              membershipCost && mockDraftOn ? mockBoards : null,
+            ),
           ),
         ]
       : []),
@@ -159,7 +195,9 @@ export function buildLlmsTxt(
   section(
     "Fantasy football tools",
     [
-      ...TOOL_CATALOG.map((tool) => link(tool.title, u(tool.href), opening(tool.pitch))),
+      ...listedTools(TOOL_CATALOG, mockDraftOn).map((tool) =>
+        link(tool.title, u(tool.href), opening(tool.pitch)),
+      ),
       link("Waiver wire", u("/waiver-wire"), "Waiver wire pickups, what they cost in FAAB, and how waivers work"),
       link("Season Pulse", u("/season"), "NFL season leaders, usage, defense matchups and weather"),
     ],

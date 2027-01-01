@@ -41,6 +41,7 @@ import {
 } from "@/lib/site-layout/default-settings";
 import { applyOrder, moveEntry } from "@/lib/site-layout/order";
 import type { ToolHref } from "@/lib/tools-catalog";
+import { MOCK_DRAFT_HREF } from "@/lib/listed-tools";
 import { saveSiteLayoutAction } from "./actions";
 
 type Announce = (message: string) => void;
@@ -154,12 +155,14 @@ function OrderList<T extends string>({
   idPrefix,
   items,
   nameOf,
+  noteOf,
   onChange,
   announce,
 }: {
   idPrefix: string;
   items: T[];
   nameOf: (item: T) => string;
+  noteOf?: (item: T) => string | null;
   onChange: (next: T[]) => void;
   announce: Announce;
 }) {
@@ -173,6 +176,9 @@ function OrderList<T extends string>({
         >
           <span className="text-sm text-ink">
             <span className="font-mono text-ink-muted">{i + 1}.</span> {nameOf(item)}
+            {noteOf?.(item) && (
+              <span className="block text-xs text-ink-muted">{noteOf(item)}</span>
+            )}
           </span>
           <MoveButtons
             idPrefix={idPrefix}
@@ -215,6 +221,8 @@ function Section({
   );
 }
 
+const MOCK_DRAFT_HIDDEN_NOTE = "Hidden on the site while mock drafts are off";
+
 function CardRow({
   card,
   index,
@@ -238,6 +246,9 @@ function CardRow({
         <legend className="text-sm font-semibold text-ink">
           <span className="font-mono text-ink-muted">{index + 1}.</span> {title}
         </legend>
+        {card.href === MOCK_DRAFT_HREF && (
+          <p className="mt-1 text-xs text-ink-muted">{MOCK_DRAFT_HIDDEN_NOTE}</p>
+        )}
 
         <div className="mt-3">
           <MoveButtons
@@ -361,6 +372,7 @@ export function SiteLayoutManager({
   }
 
   const toolName = (href: ToolHref) => TOOL_TITLES[href];
+  const toolNote = (href: ToolHref) => (href === MOCK_DRAFT_HREF ? MOCK_DRAFT_HIDDEN_NOTE : null);
   const cards = settings.homepage.cards;
   const moveCard = useReorder(
     cards,
@@ -436,6 +448,7 @@ export function SiteLayoutManager({
           idPrefix="menu-tool"
           items={settings.menu.toolOrder}
           nameOf={toolName}
+          noteOf={toolNote}
           onChange={(next) => patch((s) => ({ ...s, menu: { ...s.menu, toolOrder: next } }))}
           announce={announce}
         />
@@ -454,6 +467,7 @@ export function SiteLayoutManager({
           idPrefix="tools-page"
           items={settings.toolsPage.toolOrder}
           nameOf={toolName}
+          noteOf={toolNote}
           onChange={(next) => patch((s) => ({ ...s, toolsPage: { toolOrder: next } }))}
           announce={announce}
         />

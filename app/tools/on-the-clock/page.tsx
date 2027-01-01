@@ -31,6 +31,7 @@ import { MemberHeroCta } from "@/components/member-hero-cta";
 import { isDiscordMember } from "@/lib/discord-membership";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 
 const META_TITLE = "Live Draft Helper for Sleeper Drafts";
 const META_DESCRIPTION =
@@ -180,6 +181,13 @@ export default async function OnTheClockPage({
             The methodology behind every value on this board
           </Link>
         </p>
+        {/* No bar on a live draft. An address that names a room draws none, and
+            globals.css hides it once a room is opened without one. */}
+        {parseRoomTarget(params.league, params.view).leagueId === null && (
+          <div className="otc-mock-bar">
+            <MockDraftBar placement="on-the-clock" className="mt-12" />
+          </div>
+        )}
         <WrittenSections />
       </PageBody>
       <DiscordCtaSection
@@ -207,6 +215,7 @@ const OTC_FEATURES: { icon: LucideIcon; title: string; body: string }[] = [
 
 function Masthead({ isMember, season }: { isMember: boolean; season: string }) {
   return (
+    <div data-otc-intro="">
     <PageMasthead
       eyebrow="Tools"
       title="Your signal on the clock, live draft help by eye or by ear."
@@ -242,6 +251,7 @@ function Masthead({ isMember, season }: { isMember: boolean; season: string }) {
         </>
       }
     />
+    </div>
   );
 }
 

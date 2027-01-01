@@ -11,6 +11,7 @@ import { AccountUnreadNote } from "@/components/sleeper-handle/account-unread-no
 import { SleeperIdentityCard } from "@/components/sleeper-handle/identity-card";
 import { PageBody } from "@/components/app-shell/page-body";
 import { PageMasthead } from "@/components/app-shell/page-masthead";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { listRecentLookups } from "@/lib/manager-pulse/service";
 import { RecentLookups } from "@/components/manager-pulse/recent-lookups";
 import { WhatYouGet } from "@/components/manager-pulse/what-you-get";
@@ -138,6 +139,7 @@ export default async function ManagerPulsePage() {
           <div className="mt-12 max-w-3xl">
             <WhatYouGet />
           </div>
+          <MockDraftBar placement="manager-pulse" className="mt-12" />
           <WrittenSections />
         </PageBody>
       </main>
@@ -193,6 +195,7 @@ export default async function ManagerPulsePage() {
             How FF Beacon calculates these numbers
           </Link>
         </p>
+        <MockDraftBar placement="manager-pulse" className="mt-12" />
         <WrittenSections />
       </PageBody>
     </main>

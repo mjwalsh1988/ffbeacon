@@ -9,6 +9,7 @@ import { resolveFormatSlug, resolveSourceSlug } from "@/lib/preferences";
 import { getActiveFormats } from "@/lib/source";
 import { loadSuperflexPricePairs } from "@/lib/guides/superflex-price-pairs";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
@@ -313,6 +314,7 @@ export default async function SuperflexGuide({
             <ExampleSection />
             <ChecklistSection />
             <FaqSection />
+            <MockDraftBar placement="guide-superflex" className="mt-12" />
             <ClosingSection />
           </div>
         </article>

@@ -245,6 +245,7 @@ const IN_SEASON_TOOL_ORDER: ToolHref[] = [
   "/tools/faab",
   "/tools/manager-pulse",
   "/tools/on-the-clock",
+  "/tools/mock-draft",
   "/tools/custom-rankings",
   "/tools/free-agent-finder",
 ];
@@ -266,6 +267,7 @@ export const DEFAULT_SITE_LAYOUT: SiteLayoutSettings = {
       { href: "/tools/faab", width: 1, badge: null, highlight: null },
       { href: "/tools/manager-pulse", width: 1, badge: "new-tool", highlight: "cyan" },
       { href: "/tools/on-the-clock", width: 1, badge: null, highlight: null },
+      { href: "/tools/mock-draft", width: 1, badge: "new-tool", highlight: "cyan" },
       { href: "/tools/custom-rankings", width: 1, badge: "new-tool", highlight: "cyan" },
       { href: "/tools/free-agent-finder", width: 1, badge: null, highlight: null },
     ],

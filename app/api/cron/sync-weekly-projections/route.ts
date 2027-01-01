@@ -3,7 +3,7 @@ import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyCronRequest } from "@/lib/cron-auth";
 import { runWeeklyProjectionsSync } from "@/lib/sync-weekly-projections";
-import { recordCronRun } from "@/lib/cron-runs";
+import { recordCronRun, withTimeBudget } from "@/lib/cron-runs";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import { getActiveFormats } from "@/lib/source";
 import { submitIndexNow } from "@/lib/indexnow";
@@ -11,6 +11,7 @@ import { getNflState } from "@/lib/sleeper";
 import { projectionSyncWindow } from "@/lib/game-day-sync";
 import { loadPowerPulseSettings } from "@/lib/power-pulse/settings";
 import { runBuildBeaconProjections } from "@/lib/build-beacon-projections";
+import { runBuildPlayerInjuryHistory } from "@/lib/injury-history/build";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ export const maxDuration = 300;
 /** Record the run as failed before the platform limit can kill it. */
 const RUN_BUDGET_MS = 285_000;
 
+/** Time kept back from the run budget so the run is recorded after the injury build. */
+const INJURY_MARGIN_MS = 15_000;
+
 /**
  * GET /api/cron/sync-weekly-projections
  *
@@ -26,6 +30,10 @@ const RUN_BUDGET_MS = 285_000;
  * Monday in season also ten minutes after each game-day player
  * sync (the schedule and its Eastern times are in lib/cron-runs.ts), refreshing
  * only the live week and the next.
+ *
+ * The daily run then rebuilds player injury history (lib/injury-history), in
+ * whatever time the run has left. Its outcome is stored apart in the result as
+ * injuryHistory: a failed or hung build does not mark the sync failed.
  *
  * While the FF Beacon engine is switched on, a game-day run is followed by the
  * FF Beacon build, so late injury updates reach that engine's rows too. The
@@ -83,7 +91,14 @@ export async function GET(req: Request) {
         ];
         after(() => submitIndexNow(urls));
       }
-      return { ...sync, window: syncWindow };
+      // Player injury history is derived from the rows above, so it is rebuilt
+      // after the daily run. Also on a skipped run: the season's last games
+      // still have to be counted once the sync has nothing left to fetch.
+      const injuryHistory =
+        syncWindow.scope === "full"
+          ? await buildInjuryHistory(supabase, RUN_BUDGET_MS - INJURY_MARGIN_MS - (Date.now() - startedMs))
+          : undefined;
+      return { ...sync, window: syncWindow, injuryHistory };
     }, { timeoutMs: RUN_BUDGET_MS });
 
     if (result.window.scope === "near" && !result.skipped) {
@@ -94,6 +109,25 @@ export async function GET(req: Request) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[cron/sync-weekly-projections] failed", message);
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
+  }
+}
+
+/** Never throws: the sync has already stored its rows. */
+async function buildInjuryHistory(supabase: ReturnType<typeof createAdminClient>, timeoutMs: number) {
+  try {
+    if (timeoutMs <= 0) throw new Error("no time left in this run");
+    await withTimeBudget(runBuildPlayerInjuryHistory(supabase), timeoutMs, "injury history build");
+    return { ok: true as const };
+  } catch (err) {
+    // The budget error's own wording says the run was recorded as failed. It was not.
+    const message =
+      err instanceof Error && err.name === "CronTimeBudgetError"
+        ? "did not finish in the time left in this run"
+        : err instanceof Error
+          ? err.message
+          : String(err);
+    console.error("[cron/sync-weekly-projections] injury history failed", message);
+    return { ok: false as const, error: message };
   }
 }
 

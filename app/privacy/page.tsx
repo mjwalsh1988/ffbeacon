@@ -8,6 +8,7 @@ import { LOGIN_EVENT_RETENTION_DAYS } from "@/lib/account-tracking/store";
 import { formatEasternLongDate } from "@/lib/datetime";
 import { BLUEPRINT_CACHE_RETENTION_DAYS } from "@/lib/league-maintenance";
 import { POLICY_NOTICE_DAYS } from "@/lib/legal/policy-notice";
+import { getMockDraftSettings } from "@/lib/mock-draft/settings-store";
 import { pageShareMetadata } from "@/lib/page-og";
 import { SITE } from "@/lib/site";
 import { VISITOR_HASH_RETENTION_DAYS } from "@/lib/visitor-hash-retention";
@@ -84,6 +85,11 @@ const CONTACT = SITE.legalContactEmail;
  * United Kingdom, Switzerland, an unknown country and the Global Privacy Control
  * signal, and the switch in the footer beats all of them. The words here follow
  * lib/analytics-consent.ts.
+ *
+ * MOCK DRAFTS. Both blocks show only while the mock draft switch is on. The times
+ * are the admin's own settings, and follow lib/mock-draft/server/cleanup.ts. What
+ * a deletion does follows lib/mock-draft/server/leave-rooms.ts and the forget
+ * triggers on the mock draft tables.
  */
 
 const LINK_CLASS = "ss-link text-violet-ink";
@@ -98,7 +104,11 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  // A failed read gives the switch off, so nothing is said about mock drafts.
+  const settings = await getMockDraftSettings().catch(() => null);
+  const mock = settings?.feature.enabled ? settings : null;
+
   return (
     <main id="main">
       <PageBody>
@@ -249,6 +259,40 @@ export default function PrivacyPage() {
               rankings&quot; switch. Boards built without an account are deleted within
               48 hours of their last change.
             </p>
+
+            {mock && (
+              <>
+                <h3 id="mock-drafts" className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
+                  Mock drafts
+                </h3>
+                <p className="mt-2">
+                  For mock drafts we store each room and its settings, who has each team and its team
+                  name, every pick and whether a person or the computer made it, and the grades. We
+                  store chat messages, reports of them, who was muted and who the room owner removed
+                  from the room. We also keep a record of changes to the room, when you were last in
+                  it, and your queue, your copied rankings and your other choices there.
+                </p>
+                <p className="mt-2">
+                  People in a room with you can see your display name, your photo, your badge, your
+                  bio and the month you joined. This includes people who are only watching. Anyone
+                  signed in who has the link can open a room before its draft starts. After that they
+                  can watch, unless the room is set to people with a team only. The room owner and our
+                  staff can still open it. Someone the room owner removed cannot open that room again,
+                  unless they are our staff. Anyone who can open a room can read its chat. In a room set
+                  to people with a team only, someone who has not taken a team cannot. A message
+                  removed from the chat is kept until the chat is deleted, so that our staff can check
+                  a report.
+                </p>
+                <p className="mt-2">
+                  A public draft card is made only if you turn it on. We store the name you type for
+                  it with your account and team. Anyone who has the link can see that name, your
+                  grade, place, projected points, awards, steals and your team&apos;s picks, with the
+                  draft&apos;s size, format and finish date. They do not need an account. The card
+                  never shows the room or the other people in it. Turning it off removes the public
+                  address. Pictures people already saved or posted stay where they are.
+                </p>
+              </>
+            )}
 
             <h3 className="ss-display mt-8 text-[22px] text-ink sm:text-[24px]">
               Donations and purchases
@@ -486,8 +530,9 @@ export default function PrivacyPage() {
               two years after your last visit unless you clear them. With them, Google
               Analytics records the pages you view, including each page&apos;s address
               and title. Some of those contain identifiers: a league&apos;s name and
-              number on league pages, and a public Sleeper username you looked up in
-              Manager Pulse. It also records the page you arrived from, your
+              number on league pages{mock ? "," : ", and"} a public Sleeper username you looked up
+              in Manager Pulse{mock && ", and the code of a mock draft room in its address"}. It
+              also records the page you arrived from, your
               device type, browser and operating system, and an approximate location
               worked out from your IP address. Google Analytics does not store the IP
               address itself.
@@ -763,6 +808,32 @@ export default function PrivacyPage() {
                 Synced public Sleeper league data: while the league remains in use, or
                 until you request removal of the leagues you brought in.
               </li>
+              {mock && (
+                <li>
+                  Mock drafts: a room that made at least one pick is kept with no end date. That
+                  includes its settings, teams, picks, grades, record of changes, who the room owner
+                  removed, and your choices and last visit. A daily cleanup removes a room that never made a pick once it has gone
+                  unused for {mock.retention.unusedRoomHours} hours. It closes a paused room that
+                  nobody returns to for {mock.retention.pausedRoomHours} hours, and the picks stay.
+                  People can keep writing in the chat for{" "}
+                  {mock.chat.chatAfterFinishMinutes === 1
+                    ? "1 minute"
+                    : `${mock.chat.chatAfterFinishMinutes} minutes`}{" "}
+                  after the draft finishes. All chat messages, and reports about them, are deleted
+                  about {mock.retention.chatDays} days after the draft finishes or its room closes. A
+                  public draft card stays until you turn it off or your account is deleted.
+                </li>
+              )}
+              {mock && (
+                <li>
+                  Mock drafts when an account is deleted: we take you out of every open room, and a
+                  computer can draft for your team. A room you own passes to another person in it, or
+                  closes. Picks are kept, and your name and team name are removed from your old teams.
+                  Your name is removed from your chat messages, and their text stays until the chat is
+                  deleted. Your public draft cards are deleted. The record that a room owner removed
+                  you is deleted.
+                </li>
+              )}
               <li>
                 Donation records: kept indefinitely as a financial record, but they
                 identify nobody. A row holds an amount, Stripe&apos;s identifiers,

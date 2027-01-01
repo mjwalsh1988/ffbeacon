@@ -22,6 +22,11 @@ import { loadRankingBuilderSettings } from "@/lib/ranking-boards/settings";
 import { createAdminClient } from "@/lib/supabase/server";
 import { BoardEditor } from "./board-editor";
 import { CommunityPanel } from "./community-panel";
+import { MockDraftOfferPanel } from "./mock-draft-offer-panel";
+import { defaultOfferLabel } from "@/lib/mock-draft/offer-label";
+import { publishedLabel } from "@/lib/mock-draft/public-boards";
+import { hasPermission } from "@/lib/permissions/check";
+import { resolveUserIdentities } from "@/lib/user-identity";
 import { ReadOnlyBoard } from "@/components/ranking-boards/read-only-board";
 import { GetPlusLink } from "@/components/membership/get-plus-link";
 import { loadBoardOffer, loadBoardUsage } from "@/lib/membership/board-limit";
@@ -147,6 +152,41 @@ export default async function BoardEditorPage({
     formats: importFormats,
   };
 
+  // Staff only. A failed read draws no switch, since its position would be a
+  // guess.
+  let offerState: { label: string | null; defaultLabel: string } | "failed" | null = null;
+  if (await hasPermission("mock_draft.publish_board")) {
+    try {
+      const [label, identities] = await Promise.all([
+        publishedLabel(board.id, board.user_id),
+        resolveUserIdentities(createAdminClient(), [board.user_id], "public"),
+      ]);
+      offerState = {
+        label,
+        defaultLabel: defaultOfferLabel(identities.get(board.user_id)!.displayName),
+      };
+    } catch (err) {
+      console.error("[ranking board] mock draft offer read failed", err);
+      offerState = "failed";
+    }
+  }
+
+  const offerPanel =
+    offerState === "failed" ? (
+      <p className="border-t border-line pt-4 text-base text-ink-muted">
+        The mock draft setting for this board could not be loaded. Reload the page to try again.
+      </p>
+    ) : (
+      offerState && (
+        <MockDraftOfferPanel
+          boardId={board.id}
+          boardName={board.name}
+          initialLabel={offerState.label}
+          defaultLabel={offerState.defaultLabel}
+        />
+      )
+    );
+
   return (
     <div className="space-y-8">
       {/* The last crumb is the board's name as saved, not its id. A rename in
@@ -224,6 +264,7 @@ export default async function BoardEditorPage({
             formats={communitySettings.formats}
             canSetFormat={false}
           />
+          {offerPanel}
         </>
       ) : (
         <BoardEditor
@@ -243,6 +284,7 @@ export default async function BoardEditorPage({
             (c): c is NonNullable<typeof c> => c !== null,
           )}
           community={communitySettings}
+          offerPanel={offerPanel}
         />
       )}
     </div>

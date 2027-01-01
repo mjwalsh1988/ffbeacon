@@ -7,6 +7,10 @@
 
 import { Loader2, AlertTriangle, Inbox, Hourglass, type LucideIcon } from "lucide-react";
 
+/** Why a draft saved before grades existed shows none, on both screens that would. */
+export const NEVER_REGRADED =
+  "Its results are frozen as computed, so it will not be regraded. New drafts are graded automatically.";
+
 export function LoadingCard({ label = "Loading draft..." }: { label?: string }) {
   return (
     <div

@@ -1,3 +1,4 @@
+import { isMockDraftListed } from "@/lib/mock-draft/listed";
 import { buildNavTree } from "@/lib/nav-tree";
 import { getNavViewer } from "@/lib/nav-viewer";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
@@ -14,6 +15,10 @@ import { SectionSubnav } from "./section-subnav";
  * Suspense boundary, so the page never waits on it.
  */
 export async function SectionSubnavSlot() {
-  const [viewer, layout] = await Promise.all([getNavViewer(), loadSiteLayout()]);
-  return <SectionSubnav sections={buildNavTree(viewer, layout)} />;
+  const [viewer, layout, mockDraftOn] = await Promise.all([
+    getNavViewer(),
+    loadSiteLayout(),
+    isMockDraftListed(),
+  ]);
+  return <SectionSubnav sections={buildNavTree(viewer, layout, mockDraftOn)} />;
 }

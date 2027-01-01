@@ -28,6 +28,7 @@ const state = {
   fullReads: 0,
   /** What a build answers. Null means a build is a mistake. */
   build: null as null | (() => unknown),
+  mockDraft: false as boolean | "fails",
   builds: [] as Record<string, unknown>[],
 };
 
@@ -40,10 +41,16 @@ vi.mock("@/lib/membership/settings", async () => {
       ...DEFAULT_MEMBERSHIP_SETTINGS,
       programStartsOn: state.startsOn,
       sales: { ...DEFAULT_MEMBERSHIP_SETTINGS.sales, enabled: state.salesOpen },
-      features: { "game-plan": { premium: state.premium } },
+      features: { "game-plan": { premium: state.premium }, "mock-draft-boards": { premium: true } },
     }),
   };
 });
+vi.mock("@/lib/mock-draft/settings-store", () => ({
+  isMockDraftEnabled: async () => {
+    if (state.mockDraft === "fails") throw new Error("down");
+    return state.mockDraft;
+  },
+}));
 vi.mock("@/lib/admin-auth", () => ({ getIsAdmin: async () => state.admin }));
 vi.mock("@/lib/membership/store", () => ({
   loadPeriods: async () => {
@@ -195,7 +202,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "test-secret");
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2027-03-01T12:00:00Z"));
-  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, grace: false, periodsFail: false, handleReadFails: false, sellsReviews: false, salesOpen: false, notice: null, savedSleeperId: "s1", rosterReadFails: false, linkUser: null, clientProps: [], fullReads: 0, build: null, builds: [] });
+  Object.assign(state, { premium: true, user: { id: "u" }, admin: false, member: false, grace: false, periodsFail: false, handleReadFails: false, sellsReviews: false, salesOpen: false, notice: null, savedSleeperId: "s1", rosterReadFails: false, linkUser: null, clientProps: [], fullReads: 0, build: null, builds: [], mockDraft: false });
   state.row = {
     standing: { overall: 7.25, status: { label: SECRET }, rosterArchetype: SECRET, reasons: [SECRET] },
     model_version: BLUEPRINT_MODEL_VERSION,
@@ -221,6 +228,15 @@ describe("the gate", () => {
 });
 
 describe("the locked page", () => {
+  it.each([
+    [false, false],
+    ["fails", false],
+    [true, true],
+  ] as const)("with the mock draft switch %s, names mock drafts: %s", async (on, named) => {
+    state.mockDraft = on;
+    expect(/mock draft/i.test(await locked("1"))).toBe(named);
+  });
+
   it("shows the grade and nothing else from the report", async () => {
     const html = await locked("1");
     expect(html).toContain("7.3");

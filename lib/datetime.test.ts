@@ -1,5 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatRfc822Eastern } from "@/lib/datetime";
+import { formatEasternMonthYear, formatRfc822Eastern } from "@/lib/datetime";
+
+describe("formatEasternMonthYear", () => {
+  it("gives the month and year in Eastern time", () => {
+    expect(formatEasternMonthYear("2026-03-15T12:00:00Z")).toBe("March 2026");
+    // Still December 31 in New York.
+    expect(formatEasternMonthYear("2027-01-01T03:00:00Z")).toBe("December 2026");
+  });
+
+  it("says n/a for a missing or broken date", () => {
+    for (const bad of [null, undefined, "", "not a date"]) expect(formatEasternMonthYear(bad)).toBe("n/a");
+  });
+});
 
 /**
  * RSS pubDate formatting.

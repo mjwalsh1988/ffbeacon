@@ -15,6 +15,7 @@ import {
 } from "@/lib/guides/dynasty-rookie-draft";
 import { loadRookieGuideData } from "@/lib/guides/rookie-draft-data";
 import { PageBody } from "@/components/app-shell/page-body";
+import { MockDraftBar } from "@/components/mock-draft/mock-draft-bar";
 import { GuideMasthead } from "@/components/guides/guide-masthead";
 import { GuideShell } from "@/components/guides/guide-shell";
 import { GuideToc } from "@/components/guides/guide-toc";
@@ -859,6 +860,8 @@ export default async function DynastyRookieDraftGuide({
               <FaqAccordion items={FAQ} />
             </div>
           </section>
+
+          <MockDraftBar placement="guide-rookie" className="mt-12" />
 
           <section aria-labelledby="sources-heading" className="mt-12">
             <h2 id="sources-heading" className="text-lg font-semibold text-ink">

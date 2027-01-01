@@ -4,7 +4,7 @@
  *
  * A version 2 snapshot whose Draft Pulse has no weeks left to project was
  * graded with a "lineup" score built on zero points. This runs the current
- * computeDraftGrades on each such row's OWN stored board, draft, trades and
+ * gradeDraft on each such row's OWN stored board, draft, trades and
  * Draft Pulse, and writes the grades column and nothing else. No snapshot is
  * deleted or rebuilt (that would price the draft again) and Sleeper is never
  * called. A row whose market, future or trades scores would move is skipped.
@@ -25,13 +25,13 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { getServiceClient } from "./_supabase";
 import { excludeDrafted, draftShapeFromMeta } from "../lib/on-the-clock/draft-derive";
-import { computeDraftGrades, type DraftGrade, type GradeComponentKey } from "../lib/on-the-clock/draft-grade";
+import { gradeDraft } from "../lib/draft-grading/grade-draft";
+import type { DraftGrade, GradeComponentKey } from "../lib/on-the-clock/draft-grade";
 import type { DraftPulseResult } from "../lib/on-the-clock/draft-pulse";
 import { normalizeTradedPicks, resolveCurrentDraftPicks } from "../lib/on-the-clock/pick-ownership";
 import { buildTeamRollups } from "../lib/on-the-clock/rosters";
 import { readOnTheClockSettings } from "../lib/on-the-clock/settings";
 import type { FrozenBoard } from "../lib/on-the-clock/snapshot-types";
-import { buildMarketCurve, computePickSurplus } from "../lib/on-the-clock/surplus";
 import type { HistoryTransaction, TradeHistoryContext } from "../lib/on-the-clock/trade-history";
 import { tradeMarginsFor } from "../lib/on-the-clock/trade-margins";
 import type { OnTheClockSettings, ShapedDraftCache } from "../lib/on-the-clock/types";
@@ -106,7 +106,7 @@ function malformedInput(row: StoredSnapshot): string | null {
 }
 
 /**
- * The inputs lib/on-the-clock/draft-snapshot.ts hands computeDraftGrades, read
+ * The inputs lib/on-the-clock/draft-snapshot.ts hands gradeDraft, read
  * back from the stored row. All of the math is in the imported functions.
  */
 function gradeStoredSnapshot(row: StoredSnapshot, settings: OnTheClockSettings): DraftGrade[] {
@@ -163,28 +163,16 @@ function gradeStoredSnapshot(row: StoredSnapshot, settings: OnTheClockSettings):
     currentSeason: seasonNum,
   };
 
-  const valueByPlayerId = new Map<string, number>();
-  const valueBySleeperId = new Map<string, number>();
-  for (const p of players) {
-    valueByPlayerId.set(p.playerId, p.value);
-    if (p.sleeperId) valueBySleeperId.set(p.sleeperId, p.value);
-  }
-  return computeDraftGrades({
+  return gradeDraft({
     rollups,
-    pulseTeams: pulse.teams,
-    pickSurpluses: computePickSurplus({
-      picks: cache.picks,
-      valueByPlayerId,
-      valueBySleeperId,
-      curve: buildMarketCurve(players),
-    }),
+    pulse: { teams: pulse.teams, slotCount: pulse.slots.length },
+    picks: cache.picks,
+    board: players,
     tradeMarginByRoster: tradeMarginsFor(trades, tradeContext),
-    startingSlotCount: pulse.slots.length,
     isDynasty: /dynasty/i.test(row.format_slug ?? ""),
     settings: settings.grades,
     inProgress: false,
-    picks: cache.picks,
-  });
+  }).grades;
 }
 
 function componentScore(grade: DraftGrade, key: GradeComponentKey): number | null {

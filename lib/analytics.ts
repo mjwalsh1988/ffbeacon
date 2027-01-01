@@ -54,6 +54,15 @@ export function isAdminPath(pathname: string): boolean {
 }
 
 /**
+ * A public draft card's address is the only key to it, so it must not reach Google or
+ * Vercel. Those pages and admin are not measured. The inline script in
+ * components/google-analytics.tsx carries the same pattern.
+ */
+export function isUnmeasuredPath(pathname: string): boolean {
+  return isAdminPath(pathname) || pathname.startsWith("/draft-card/");
+}
+
+/**
  * The tools a `tool_use` event can name.
  *
  * WHAT COUNTS AS A USE. Where the tool answers in place (Signal Check, Trade
@@ -173,7 +182,7 @@ declare global {
 export function trackEvent<E extends AnalyticsEvent>(name: E["name"], params: E["params"]): void {
   if (typeof window === "undefined") return;
   try {
-    if (isAdminPath(window.location?.pathname ?? "")) return;
+    if (isUnmeasuredPath(window.location?.pathname ?? "")) return;
     // The reader has analytics off (lib/analytics-consent.ts).
     if (window.ffAnalyticsOn && !window.ffAnalyticsOn()) return;
     window.gtag?.("event", name, params);

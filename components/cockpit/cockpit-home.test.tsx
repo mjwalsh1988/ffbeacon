@@ -1,8 +1,14 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ fails: false, limit: vi.fn(async () => null) }));
+const m = vi.hoisted(() => ({ fails: false, barOn: false, limit: vi.fn(async () => null) }));
 
+vi.mock("@/lib/mock-draft/listed", () => ({ isMockDraftListed: async () => m.barOn }));
+vi.mock("@/lib/supabase/server", () => ({ createAdminClient: () => ({}) }));
+vi.mock("@/lib/on-the-clock/settings", () => ({
+  readOnTheClockSettings: async () => ({ ok: true, settings: { grades: { enabled: true } } }),
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/sleeper-handle/resolve", () => ({
   signedInUserId: async () => "u1",
@@ -24,11 +30,32 @@ vi.mock("@/components/membership/plus-cockpit-line", () => ({ PlusCockpitLine: (
 import { CockpitHome } from "./cockpit-home";
 
 const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: null, error: null }) };
-const html = async () => renderToStaticMarkup(await CockpitHome({ supabase: { from: () => q } as never }));
+const html = async () => draw(await CockpitHome({ supabase: { from: () => q } as never }));
+
+/** The bar is async, so the page is drawn as a stream. */
+async function draw(node: ReactNode) {
+  const stream = await renderToReadableStream(node);
+  await stream.allReady;
+  return new Response(stream).text();
+}
+
 
 beforeEach(() => {
   m.fails = false;
+  m.barOn = false;
   m.limit.mockClear();
+});
+
+describe("CockpitHome and the mock draft bar", () => {
+  const barHeadings = (html: string) => html.split('id="mock-draft-bar-my-signal-heading"').length - 1;
+
+  it("draws none while off and one while on", async () => {
+    const off = await html();
+    expect(barHeadings(off)).toBe(0);
+    expect(off).not.toContain('href="/tools/mock-draft"');
+    m.barOn = true;
+    expect(barHeadings(await html())).toBe(1);
+  });
 });
 
 describe("CockpitHome with no saved account to show", () => {

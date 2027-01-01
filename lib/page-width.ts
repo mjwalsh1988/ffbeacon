@@ -56,6 +56,7 @@ const WIDE_PREFIXES = [
   "/rankings",
   "/leagues",
   "/tools/on-the-clock",
+  "/mock-draft",
   "/season/stats",
   "/season/leaders",
   "/admin/orders",

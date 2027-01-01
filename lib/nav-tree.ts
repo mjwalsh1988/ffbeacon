@@ -32,6 +32,7 @@ import { cache } from "react";
 import type { Route } from "next";
 import { TOOLS_NAV, GAMES_NAV } from "@/lib/site";
 import { applyOrder } from "@/lib/site-layout/order";
+import { listedTools } from "@/lib/listed-tools";
 import { homeNavLabel } from "@/lib/cockpit/home-label";
 import type { SiteLayoutSettings } from "@/lib/site-layout/default-settings";
 import type { NavNode, NavViewer, SiteNavNode } from "@/lib/nav-types";
@@ -44,6 +45,7 @@ export { findActiveTrail } from "@/lib/nav-types";
 const TOOL_ICONS: Record<string, NavIconName> = {
   "/tools/league-pulse": "workflow",
   "/tools/on-the-clock": "timer",
+  "/tools/mock-draft": "users",
   "/tools/manager-pulse": "users",
   "/tools/trade-calculator": "scale",
   "/tools/who-should-i-start": "swords",
@@ -448,6 +450,20 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "timer",
       },
       {
+        id: "/admin/mock-draft",
+        label: "Mock Draft Settings",
+        href: "/admin/mock-draft",
+        hint: "Rooms, computer picks and chat",
+        icon: "users",
+      },
+      {
+        id: "/admin/mock-draft/reports",
+        label: "Mock Draft Chat Reports",
+        href: "/admin/mock-draft/reports",
+        hint: "Reported chat messages",
+        icon: "users",
+      },
+      {
         id: "/admin/signal-scout",
         label: "Signal Scout",
         href: "/admin/signal-scout",
@@ -539,6 +555,7 @@ export const buildNavTree = cache(
   (
     { isAuthenticated, isAdmin }: NavViewer,
     layout: SiteLayoutSettings,
+    mockDraftOn = false,
   ): NavNode[] =>
     applyOrder(ALL_SECTIONS, layout.menu.sectionOrder, (section) => section.id)
       .filter((section) => {
@@ -550,10 +567,9 @@ export const buildNavTree = cache(
         section.id === "tools" && section.children
           ? {
               ...section,
-              children: applyOrder(
-                section.children,
-                layout.menu.toolOrder,
-                (child) => child.id,
+              children: listedTools(
+                applyOrder(section.children, layout.menu.toolOrder, (tool) => tool.id),
+                mockDraftOn,
               ),
             }
           : section,

@@ -40,6 +40,16 @@ export const boardBenefitSentence = (memberLimit: number): string =>
   `Beacon Plus also gives you up to ${boards(memberLimit)}.`;
 
 /**
+ * Ranking boards in mock drafts. Shared by /plus, the home offer, the cockpit
+ * line, My Beacon membership and the locked Game Plan. `from` is the paywall
+ * date while it is ahead.
+ */
+export const mockBoardsSentence = (from: string | null): string =>
+  from
+    ? `From ${from}, using your own rankings or a staff member's in a mock draft is part of Beacon Plus too.`
+    : "With Beacon Plus you can also use your own rankings, or a staff member's, in a mock draft.";
+
+/**
  * What happens to boards over the limit when a membership ends. `from` is the
  * date the limit starts, set only while it is still ahead.
  */

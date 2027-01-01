@@ -117,6 +117,8 @@ export type CronJobName =
   | "league-maintenance"
   | "order-maintenance"
   | "league-view-alerts"
+  | "mock-draft-advance"
+  | "mock-draft-cleanup"
   | "cron-health";
 
 export type CronRunStatus = "running" | "success" | "error" | "skipped";
@@ -133,7 +135,8 @@ export type CronRunStatus = "running" | "success" | "error" | "skipped";
  * boundary.
  *
  * An empty `schedule` means the route exists and is callable but is not wired
- * into vercel.json yet. Nothing is in that state right now.
+ * into vercel.json yet. The two mock draft jobs are in that state until their
+ * migrations are applied.
  *
  * `schedule` is the job's one DAILY (or sub-hourly) run, the one cron-health
  * measures a gap against and the admin panels describe. `extraSchedules` are
@@ -347,7 +350,7 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     schedule: "0 12 * * *",
     extraSchedules: PROJECTIONS_GAME_DAY_SCHEDULES,
     description:
-      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs from Thursday to Monday in season (ten minutes after each player sync) refresh only the live week and the next one. A game that has kicked off keeps its stored projection, so those runs carry inactives announced before kickoff, and an in-game injury changes next week only.",
+      "Refreshes Sleeper per-week projected points for the current season's upcoming weeks into player_weekly_projections (overwrite in place). Skips cleanly when nothing is published yet. The 12:00 UTC run covers every remaining week; the game-day runs from Thursday to Monday in season (ten minutes after each player sync) refresh only the live week and the next one. A game that has kicked off keeps its stored projection, so those runs carry inactives announced before kickoff, and an in-game injury changes next week only. The 12:00 UTC run then rebuilds player injury history.",
   },
   {
     name: "sync-nfl-odds",
@@ -473,6 +476,22 @@ export const CRON_JOBS: ReadonlyArray<CronJobEntry> = [
     addedOn: "2026-11-28",
     description:
       "Totals the league page refusal counters for the last 60 minutes per cap (the refusal reason plus signed-in or signed-out) and emails once when a cap reaches the threshold, then stays quiet for the cooldown. Threshold, cooldown and recipient are set at /admin/system/league-view-alerts. Also deletes counter rows older than 7 days. Reads counters only and never iterates leagues. A run with no refusals writes no ledger row except once an hour.",
+  },
+  {
+    name: "mock-draft-advance",
+    label: "Mock draft worker",
+    schedule: "* * * * *",
+    addedOn: "2027-01-01",
+    description:
+      "Keeps mock drafts moving when nobody has the room open: makes the computer picks and the picks whose time ran out, finishes a draft nobody is at, and pauses one that nobody can move. Goes through live mock draft rooms, never leagues. Does nothing while mock drafts are switched off. A run that changed nothing is written down once an hour.",
+  },
+  {
+    name: "mock-draft-cleanup",
+    label: "Mock draft cleanup",
+    schedule: "20 11 * * *",
+    addedOn: "2027-01-01",
+    description:
+      "Removes mock draft rooms that never made a pick, closes rooms left waiting or paused too long, and deletes old chat lines and the player lists of finished drafts, using the times set in the mock draft settings. A room with a pick is never removed and no pick is deleted. Goes through mock draft rooms, never leagues.",
   },
   {
     name: "cron-health",

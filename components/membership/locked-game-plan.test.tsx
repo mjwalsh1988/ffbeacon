@@ -151,3 +151,12 @@ describe("ExampleGamePlan", () => {
     for (const heading of headings) expect(heading).toMatch(/example/i);
   });
 });
+
+describe("mock drafts on the locked page", () => {
+  it("is named beside the board limit only when they are sold", () => {
+    expect(page()).not.toMatch(/mock draft/i);
+    expect(page({ mockBoards: { from: null } })).toContain(
+      "in every league. With Beacon Plus you can also use your own rankings",
+    );
+  });
+});

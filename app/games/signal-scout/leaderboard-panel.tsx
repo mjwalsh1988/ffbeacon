@@ -4,6 +4,7 @@ import { useId, useRef, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { Zap, Trophy, Flame, ChevronLeft, ChevronRight, AlertTriangle, type LucideIcon } from "lucide-react";
 import { ImageWithFallback } from "@/components/image-with-fallback";
+import { MemberName } from "@/components/member-name";
 import type {
   Board,
   LeaderboardRow,
@@ -133,10 +134,8 @@ function RowContent({ board, row }: { board: Board; row: LeaderboardRow }) {
       <ImageWithFallback src={row.avatarUrl} alt="" size={26} className="mt-0.5" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span
-            className={`min-w-0 flex-1 truncate text-sm ${row.isYou ? "font-semibold text-ink" : "text-ink"}`}
-          >
-            {row.scout}
+          <span className="min-w-0 flex-1 text-sm">
+            <MemberName name={row.scout} badge={row.badge} truncate />
           </span>
           {row.isYou && (
             <span className="ss-tag ss-tag-ink shrink-0">

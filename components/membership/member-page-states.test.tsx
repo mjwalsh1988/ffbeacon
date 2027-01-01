@@ -89,6 +89,27 @@ it("says when a reported PayPal payment's access starts, not that it starts at o
   expect(waiting(null)).toContain("Your access starts then and we will email you.");
 });
 
+it("sells ranking boards in mock drafts only when the page says they are sold", () => {
+  const offer = (mockBoards?: { from: string | null }) =>
+    renderToStaticMarkup(
+      <MemberStatusPanel
+        state={state({ kind: "never", hasAccess: false })}
+        waitingOrder={null}
+        monthlyPrice="$7.77"
+        paywallDate={null}
+        canSell
+        suspended={false}
+        canCancel={false}
+        hasCardRenewal={false}
+        activationHours={24}
+        mockBoards={mockBoards}
+      />,
+    );
+  expect(offer()).not.toMatch(/mock draft/i);
+  expect(offer({ from: null })).toContain("a month. With Beacon Plus you can also use your own rankings");
+  expect(offer({ from: "February 1, 2027" })).toContain("From February 1, 2027, using your own rankings");
+});
+
 describe("the welcome", () => {
   it("names the review and links to League Pulse once confirmed", () => {
     const html = renderToStaticMarkup(

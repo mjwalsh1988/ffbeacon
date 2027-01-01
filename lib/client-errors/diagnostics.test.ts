@@ -297,3 +297,40 @@ describe("createReporter", () => {
     expect(() => broken("error", "a", "")).not.toThrow();
   });
 });
+
+describe("a draft card address", () => {
+  it("is masked in the path, the message and the stack", () => {
+    const token = "0123456789abcdef".repeat(2);
+    const report = buildClientReport(
+      {
+        kind: "error",
+        message: `Failed to load /api/og/draft-card/${token}/story`,
+        stack: `Error: x\n at f (https://ffbeacon.com/draft-card/${token}:12:5)`,
+      },
+      { ...page, pathname: `/draft-card/${token}` },
+    );
+    expect(report.path).toBe("/draft-card/[token]");
+    expect(report.message).toBe("Failed to load /api/og/draft-card/[token]/story");
+    expect(report.stack).toContain("/draft-card/[token]:12:5");
+    expect(JSON.stringify(report)).not.toContain(token);
+    // The server scrubs the path again with this.
+    expect(scrubText(`/draft-card/${token}`)).toBe("/draft-card/[token]");
+    expect(scrubText("/draft-card/[token]")).toBe("/draft-card/[token]");
+  });
+
+  it("never carries a mock draft room's code", () => {
+    const code = "abc123def4";
+    const report = buildClientReport(
+      {
+        kind: "error",
+        message: `Failed to load /api/mock-draft/${code}/picks`,
+        stack: `Error: x\n at f (https://ffbeacon.com/mock-draft/${code}:12:5)`,
+      },
+      { ...page, pathname: `/mock-draft/${code}/results` },
+    );
+    expect(report.path).toBe("/mock-draft/[code]/results");
+    expect(JSON.stringify(report)).not.toContain(code);
+    expect(scrubText("/mock-draft/new")).toBe("/mock-draft/new");
+    expect(scrubText("/admin/mock-draft/reports")).toBe("/admin/mock-draft/reports");
+  });
+});
