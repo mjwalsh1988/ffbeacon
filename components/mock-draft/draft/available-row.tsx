@@ -6,8 +6,9 @@ import type { PoolViewRow } from "@/lib/mock-draft/orderings";
 import {
   adpStat,
   ageWords,
+  beatRateNote,
   beatRateStat,
-  finishStat,
+  finishCellText,
   pointsPerGameStat,
   rookieRankWords,
   statText,
@@ -15,6 +16,7 @@ import {
 import type { PlayerEntry } from "@/lib/mock-draft/types";
 import { dropWords } from "@/lib/mock-draft/value-steps";
 import { InjuryFlag } from "../injury-flag";
+import { NaFigure } from "../na-figure";
 import {
   DraftButton,
   EntryPhoto,
@@ -142,6 +144,7 @@ export const AvailableRow = memo(function AvailableRow({
             <StatCells
               stats={entry.stats}
               position={entry.position}
+              rowId={row.key}
               className="mt-1.5 font-normal normal-case xl:hidden"
               lead={
                 <>
@@ -160,13 +163,13 @@ export const AvailableRow = memo(function AvailableRow({
             </td>
             {canQueue && <td className="hidden xl:table-cell">{mark && <GoneMark level={mark} />}</td>}
             <td className="ss-fig hidden text-sm font-bold xl:table-cell">
-              {statText(finishStat(entry.stats, entry.position))}
+              {finishCellText(entry.stats, entry.position)}
             </td>
             <td className="ss-fig hidden !pr-4 text-sm font-bold xl:table-cell">
               {statText(pointsPerGameStat(entry.stats))}
             </td>
             <td className="ss-fig hidden text-sm font-bold xl:table-cell">
-              {statText(beatRateStat(entry.stats))}
+              <BeatCell stats={entry.stats} rowId={row.key} />
               <BeatLine weekly={entry.stats?.weekly} className="mt-1 block" />
             </td>
           </>
@@ -230,6 +233,11 @@ export const AvailableRow = memo(function AvailableRow({
     </Fragment>
   );
 }, sameRowProps);
+
+function BeatCell({ stats, rowId }: { stats: PlayerEntry["stats"]; rowId: string }) {
+  const note = beatRateNote(stats);
+  return note ? <NaFigure note={note} rowId={rowId} /> : <>{statText(beatRateStat(stats))}</>;
+}
 
 /** Team and age. His ADP is under his value at every width. */
 function PlayerLine({ entry }: { entry: PlayerEntry }) {

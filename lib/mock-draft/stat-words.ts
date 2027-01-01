@@ -8,6 +8,7 @@
 
 import { ordinal } from "@/lib/league-team-status";
 import type { DraftPosition } from "@/lib/on-the-clock/board-types";
+import { MIN_GRADED_WEEKS } from "@/lib/start-sit/reasons";
 
 import type { DrafterStats, RookiePickEntry } from "./types";
 
@@ -30,6 +31,13 @@ export function finishStat(stats: DrafterStats | null, position: DraftPosition):
   return { figure: `${position}${stats.positionFinish}` };
 }
 
+/** The finish in the wide table's narrow column, where the full phrase does not fit. */
+export function finishCellText(stats: DrafterStats | null, position: DraftPosition): string {
+  if (stats?.missingReason === "rookie") return "Rookie";
+  if (stats?.missingReason === "did_not_play" && stats.season !== null) return `Missed ${stats.season}`;
+  return statText(finishStat(stats, position));
+}
+
 export function pointsPerGameStat(stats: DrafterStats | null): StatValue {
   if (!stats) return { words: NOT_AVAILABLE };
   return stats.pointsPerGame === null ? { words: "No games" } : { figure: stats.pointsPerGame.toFixed(1) };
@@ -40,6 +48,20 @@ export function beatRateStat(stats: DrafterStats | null): StatValue {
   return stats.beatRate === null
     ? { words: "Not enough games yet" }
     : { figure: `${Math.round(stats.beatRate * 100)}%` };
+}
+
+/** What a tight cell shows where there is no beat rate. */
+export const NA = "N/A";
+
+/** Why there is no beat rate, said with an "N/A". Null when there is a figure. */
+export function beatRateNote(stats: DrafterStats | null): string | null {
+  if (!stats) return "Stats are not available for this player, so there is no beat rate.";
+  if (stats.beatRate !== null) return null;
+  if (stats.missingReason === "rookie") return "This rookie has no games yet, so there is no beat rate.";
+  if (stats.missingReason === "did_not_play" && stats.season !== null) {
+    return `He did not play in ${stats.season} and has fewer than ${MIN_GRADED_WEEKS} games with a projection, so there is no beat rate.`;
+  }
+  return `He has fewer than ${MIN_GRADED_WEEKS} games with a projection, so there is no beat rate yet.`;
 }
 
 export function totalPointsStat(stats: DrafterStats | null): StatValue {
@@ -56,7 +78,7 @@ export function statText(value: StatValue): string {
 }
 
 /** One part of the stacked stats line under a player's name. */
-export type StackedPart = { figure: string; suffix: string } | { words: string };
+export type StackedPart = { figure: string; suffix: string; note?: string } | { words: string };
 
 export function stackedStats(stats: DrafterStats | null, position: DraftPosition): StackedPart[] {
   if (!stats) return [{ words: "Stats not available" }];
@@ -72,10 +94,11 @@ export function stackedStats(stats: DrafterStats | null, position: DraftPosition
     parts.push("figure" in ppg ? { figure: ppg.figure, suffix: " PPG" } : ppg);
   }
   const beat = beatRateStat(stats);
+  const note = beatRateNote(stats);
   parts.push(
-    "figure" in beat
+    "figure" in beat && note === null
       ? { figure: beat.figure, suffix: " beat rate" }
-      : { words: "Beat rate: not enough games yet" },
+      : { figure: NA, suffix: " beat rate", note: note ?? "" },
   );
   return parts;
 }

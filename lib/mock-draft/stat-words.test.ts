@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   adpStat,
   ageWords,
+  beatRateNote,
   beatRateStat,
   finishStat,
   pointsPerGameStat,
@@ -61,7 +62,7 @@ describe("stat words", () => {
   it("stacks a missed season once, with no suffix and no points per game", () => {
     expect(stackedStats({ ...nulls, missingReason: "did_not_play" }, "RB")).toEqual([
       { words: "Did not play in 2026" },
-      { words: "Beat rate: not enough games yet" },
+      { figure: "N/A", suffix: " beat rate", note: "He did not play in 2026 and has fewer than 4 games with a projection, so there is no beat rate." },
     ]);
     expect(stackedStats(stats, "QB").map((p) => ("figure" in p ? p.figure + p.suffix : p.words))).toEqual(
       ["QB3 in 2026", "24.8 PPG", "62% beat rate"],
@@ -71,6 +72,18 @@ describe("stat words", () => {
 
   it("says what is not available on a stacked line", () => {
     expect(stackedStats(nulls, "QB")[0]).toEqual({ words: "Finish not available" });
+  });
+
+  it("says why there is no beat rate, and nothing where there is one", () => {
+    expect(beatRateNote(stats)).toBeNull();
+    expect(beatRateNote(null)).toBe("Stats are not available for this player, so there is no beat rate.");
+    expect(beatRateNote(nulls)).toBe("He has fewer than 4 games with a projection, so there is no beat rate yet.");
+    expect(beatRateNote({ ...nulls, missingReason: "rookie" })).toBe(
+      "This rookie has no games yet, so there is no beat rate.",
+    );
+    expect(beatRateNote({ ...nulls, missingReason: "did_not_play" })).toBe(
+      "He did not play in 2026 and has fewer than 4 games with a projection, so there is no beat rate.",
+    );
   });
 
   it("pads a rookie pick number", () => {

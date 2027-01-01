@@ -75,6 +75,7 @@ export const TrayRow = memo(function TrayRow({
           <StatCells
             stats={entry.stats}
             position={entry.position}
+            rowId={row.key}
             className={docked ? "" : "sm:ml-auto sm:w-60 sm:shrink-0"}
           />
         ) : (

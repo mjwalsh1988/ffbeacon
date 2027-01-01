@@ -13,9 +13,11 @@ import { INJURY_LEVEL_NAMES, currentInjuryText } from "./injury-words";
 import { previewLineup } from "./lineup-preview";
 import { REAL_DRAFTS_MIN, realDraftsShort, roomPicks, trendShort } from "./market-words";
 import {
+  NA,
   NOT_AVAILABLE,
   NO_MARKET_VALUE,
   adpStat,
+  beatRateNote,
   beatRateStat,
   finishStat,
   pointsPerGameStat,
@@ -28,6 +30,8 @@ export const MAX_COMPARE = 3;
 
 export interface CompareCell {
   text: string;
+  /** The reason behind an "N/A". */
+  note?: string;
   /** True for the best figure of a row that has one. */
   best: boolean;
 }
@@ -73,9 +77,14 @@ export function compareRows({ entries, sourceName, teams, team, draftedWords }: 
     text: (entry: PlayerEntry) => string,
     /** Higher is better. */
     figure?: (entry: PlayerEntry) => number | null | undefined,
+    note?: (entry: PlayerEntry) => string | null,
   ) => {
     const best = figure ? bestOf(entries.map(figure)) : new Set<number>();
-    rows.push({ key, label, cells: entries.map((entry, index) => ({ text: text(entry), best: best.has(index) })) });
+    const cells = entries.map((entry, index) => {
+      const why = note?.(entry);
+      return { text: text(entry), best: best.has(index), ...(why ? { note: why } : {}) };
+    });
+    rows.push({ key, label, cells });
   };
   const season = entries[0]?.stats?.season ?? null;
   const samePosition = new Set(entries.map((entry) => entry.position)).size === 1;
@@ -124,8 +133,9 @@ export function compareRows({ entries, sourceName, teams, team, draftedWords }: 
   add(
     "beat",
     "Beat rate",
-    (entry) => statText(beatRateStat(entry.stats)),
+    (entry) => (beatRateNote(entry.stats) ? NA : statText(beatRateStat(entry.stats))),
     (entry) => entry.stats?.beatRate,
+    (entry) => beatRateNote(entry.stats),
   );
   add("age", "Age", (entry) => (entry.ageDecimal === null ? NOT_AVAILABLE : String(Math.floor(entry.ageDecimal))));
   add("injuries", "Injuries", injuryText);

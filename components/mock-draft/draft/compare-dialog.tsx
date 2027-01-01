@@ -5,6 +5,7 @@ import { SlideUpDialog } from "@/components/slide-up-dialog";
 import { compareRows, type CompareInput } from "@/lib/mock-draft/compare-rows";
 import { roomPicksNote } from "@/lib/mock-draft/market-words";
 import type { PlayerEntry } from "@/lib/mock-draft/types";
+import { NaFigure } from "../na-figure";
 import { EntryPhoto } from "../player-parts";
 import { AnnouncerOutlet, useRoomAnnouncer } from "../room-announcer";
 import { BeatLine } from "../visuals/beat-line";
@@ -87,7 +88,11 @@ export function CompareDialog({
                   const entry = entries[index];
                   return (
                     <td key={entry.entryId} className="hyphens-auto break-words !text-[13px] text-ink sm:!text-[15px]">
-                      <span className={cell.best ? "font-bold" : ""}>{cell.text}</span>
+                      {cell.note ? (
+                        <NaFigure note={cell.note} />
+                      ) : (
+                        <span className={cell.best ? "font-bold" : ""}>{cell.text}</span>
+                      )}
                       {cell.best && (
                         <>
                           {" "}

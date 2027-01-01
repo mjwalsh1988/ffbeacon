@@ -105,7 +105,7 @@ describe("compareRows", () => {
       finish: "Not available",
       ppg: "Not available",
       points: "Not available",
-      beat: "Not available",
+      beat: "N/A",
       age: "Not available",
       injuries: "Not available",
       lineup: "He would start at QB.",

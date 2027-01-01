@@ -3,6 +3,7 @@
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { LineupSpot } from "@/lib/mock-draft/lineup-spot";
 import {
+  beatRateNote,
   beatRateStat,
   finishStat,
   pointsPerGameStat,
@@ -12,6 +13,7 @@ import {
 import type { PoolEntry } from "@/lib/mock-draft/types";
 import { nflTeamName } from "@/lib/nfl-teams";
 import { positionHeading } from "@/lib/site";
+import { NaFigure } from "../na-figure";
 import { EntryPhoto } from "../player-parts";
 import { AnnouncerOutlet } from "../room-announcer";
 import { LineupCells } from "../visuals/lineup-row";
@@ -61,12 +63,14 @@ export function DraftConfirm({
                   [
                     ["Finish", finishStat(entry.stats, entry.position)],
                     ["PPG", pointsPerGameStat(entry.stats)],
-                    ["Beat rate", beatRateStat(entry.stats)],
+                    ["Beat rate", beatRateStat(entry.stats), beatRateNote(entry.stats)],
                   ] as const
-                ).map(([label, value]) => (
+                ).map(([label, value, note]) => (
                   <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line-soft pb-1">
                     <dt className="text-ink-muted">{label}</dt>
-                    <dd className="ss-fig text-right font-bold text-ink">{statText(value)}</dd>
+                    <dd className="ss-fig text-right font-bold text-ink">
+                      {note ? <NaFigure note={note} /> : statText(value)}
+                    </dd>
                   </div>
                 ))}
               </dl>

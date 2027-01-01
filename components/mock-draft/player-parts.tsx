@@ -13,6 +13,7 @@ import { nflTeamName } from "@/lib/nfl-teams";
 import { useCardHost } from "./card-host";
 import { STILL_SENDING } from "./draft/reason-line";
 import { useRoomAnnouncer } from "./room-announcer";
+import { NaFigure } from "./na-figure";
 import { BeatLine } from "./visuals/beat-line";
 
 /** The small pieces every mock draft list uses, so a player looks the same everywhere. */
@@ -154,14 +155,18 @@ const STAT_COLUMN_LED: Record<string, string> = {
 
 /**
  * Finish, points per game and beat rate in three equal columns, so a figure starts at the
- * same place on every row. A figure that is missing is a phrase on a line of its own.
+ * same place on every row. A figure that is missing is a phrase on a line of its own, except
+ * the one phrase of a rookie or a missed season, which sits beside the beat rate.
  */
 export function StatCells({
   stats,
   position,
   className = "",
   lead,
+  rowId,
 }: {
+  /** Set in a list row, for the row focus keeper. */
+  rowId?: string;
   stats: DrafterStats | null;
   position: DraftPosition;
   className?: string;
@@ -169,6 +174,12 @@ export function StatCells({
   lead?: ReactNode;
 }) {
   const parts = stackedStats(stats, position);
+  // A rookie or a missed season has one phrase, and it takes the columns beside the figure.
+  const phrasePlace = !stats?.missingReason
+    ? "col-span-full"
+    : lead
+      ? "col-start-2 row-start-1 sm:col-span-2"
+      : "col-span-2 col-start-1 row-start-1";
   const column = (suffix: string) =>
     lead
       ? (STAT_COLUMN_LED[suffix] ?? "col-start-2 row-start-1")
@@ -179,12 +190,20 @@ export function StatCells({
       {parts.map((part) =>
         "figure" in part ? (
           <span key={part.suffix} className={`min-w-0 ${column(part.suffix)}`}>
-            <b className="ss-fig block text-sm font-bold text-ink">{part.figure}</b>
+            {part.note ? (
+              <span className="block text-sm">
+                <NaFigure note={part.note} rowId={rowId} control="beat-line" fromTop />
+              </span>
+            ) : (
+              <b className="ss-fig block text-sm font-bold text-ink">{part.figure}</b>
+            )}
             {part.suffix}
-            {part.suffix === " beat rate" && <BeatLine weekly={stats?.weekly} className="mt-1 max-w-full" />}
+            {part.suffix === " beat rate" && (
+              <BeatLine weekly={stats?.weekly} className="mt-1 max-w-full" />
+            )}
           </span>
         ) : (
-          <span key={part.words} className="col-span-full">
+          <span key={part.words} className={phrasePlace}>
             {part.words}
           </span>
         ),
