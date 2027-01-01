@@ -35,6 +35,7 @@ import type { DraftJobLeague, DraftJobState } from "./draft-job";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
 import { readDraftJobState } from "./read-draft-job";
 import { readPlusMark } from "./read-plus-mark";
+import { readPlayoffBracket } from "./read-playoff-bracket";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
 
@@ -103,6 +104,11 @@ export async function LeagueShell({
     readJobsState(masthead.draftLeague),
     readPlusMark(),
   ]);
+  // Only the job navigation carries the bracket entry.
+  const playoffBracket = jobs && (await readPlayoffBracket(masthead.bracketLeague)) === true;
+  // A ?view=bracket address with no entry to mark stays under Matchups.
+  const section =
+    activeSection === "bracket" && !playoffBracket ? activeTab : (activeSection ?? activeTab);
   return (
     <main id="main" className="w-full">
       {/* The league's five sections go into the site rail, opened, rather than
@@ -117,6 +123,8 @@ export async function LeagueShell({
         jobs={jobs}
         guest={guest}
         draft={draft}
+        playoffBracket={playoffBracket}
+        currentSection={section === "bracket" ? section : undefined}
       />
       {/* Remembers this league as the member's current one (cockpit spec,
           CK-T104). Only for a reader on their own saved handle; the slot checks
@@ -178,7 +186,8 @@ export async function LeagueShell({
             {jobs && (
               <LeagueSectionNav
                 sleeperLeagueId={sleeperLeagueId}
-                currentSection={activeSection ?? activeTab}
+                currentSection={section}
+                playoffBracket={playoffBracket}
                 viewer={viewer}
                 draft={draft}
               />

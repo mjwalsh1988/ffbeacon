@@ -37,6 +37,7 @@ import {
   LEAGUE_RAIL_SECTION_ID,
   jobForTab,
   jobLinkLabel,
+  jobSections,
   leagueJobRowId,
   leagueJobsFor,
 } from "./jobs";
@@ -72,6 +73,7 @@ export function leagueRailRows({
   draft = "none",
   plusMark,
   paywallOn = false,
+  playoffBracket = false,
 }: {
   sleeperLeagueId: string;
   viewer: SleeperViewer | null;
@@ -80,6 +82,7 @@ export function leagueRailRows({
   draft?: DraftJobState;
   plusMark?: NavPlusMark;
   paywallOn?: boolean;
+  playoffBracket?: boolean;
 }): LeagueRailRow[] {
   if (!jobs) {
     return LEAGUE_NAV_ITEMS.map((item) => ({
@@ -100,7 +103,7 @@ export function leagueRailRows({
     icon: job.icon,
     ...(job.sections.length > 1
       ? {
-          children: job.sections.map((id) => {
+          children: jobSections(job, playoffBracket).map((id) => {
             const item = leagueNavItem(id);
             return {
               id: leagueSectionRowId(id),
@@ -136,6 +139,8 @@ export function LeagueRailSections({
   draft = "none",
   plusMark,
   paywallOn = false,
+  playoffBracket = false,
+  currentSection,
 }: {
   sleeperLeagueId: string;
   leagueName: string;
@@ -154,6 +159,10 @@ export function LeagueRailSections({
   plusMark?: NavPlusMark;
   /** The Game Plan paywall date has arrived. */
   paywallOn?: boolean;
+  /** Whether this league has a playoff bracket to show. */
+  playoffBracket?: boolean;
+  /** The section marked inside the job, when it is not `activeTab`. */
+  currentSection?: LeagueTabId;
 }) {
   const { refresh, pending, status, announcement } = useLeagueRefresh(sleeperLeagueId);
 
@@ -187,6 +196,7 @@ export function LeagueRailSections({
             draft,
             plusMark,
             paywallOn,
+            playoffBracket,
           }),
           {
             id: "league-refresh",
@@ -198,7 +208,7 @@ export function LeagueRailSections({
         ],
       },
     ],
-    [sleeperLeagueId, leagueName, viewer, jobs, guest, draft, plusMark, paywallOn, pending, refreshHint, refresh],
+    [sleeperLeagueId, leagueName, viewer, jobs, guest, draft, plusMark, paywallOn, playoffBracket, pending, refreshHint, refresh],
   );
 
   return (
@@ -209,7 +219,7 @@ export function LeagueRailSections({
         active={{
           sectionId: LEAGUE_RAIL_SECTION_ID,
           childId: leagueRailActiveChildId(activeTab, jobs, draft),
-          grandchildId: jobs ? leagueSectionRowId(activeTab) : null,
+          grandchildId: jobs ? leagueSectionRowId(currentSection ?? activeTab) : null,
         }}
       />
       <p className="sr-only" aria-live="polite" role="status">

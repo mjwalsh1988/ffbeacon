@@ -17,6 +17,7 @@ import { LeagueLogo } from "@/components/league-logo";
 import { humanizeLeagueStatus } from "@/lib/league-status";
 import type { FormatTag } from "@/lib/league-format-tags";
 import type { DraftJobLeague } from "./draft-job";
+import type { BracketLeague } from "./read-playoff-bracket";
 import { ScoringTagList } from "./scoring-tag-list";
 
 export type LeagueMastheadProps = {
@@ -76,6 +77,12 @@ export type LeagueMastheadProps = {
    * never rendered here.
    */
   draftLeague?: DraftJobLeague;
+  /**
+   * The stored facts the "Playoff Brackets" entry is decided on
+   * (./read-playoff-bracket.ts). Absent for a league with no playoffs. Read by
+   * LeagueShell, never rendered here.
+   */
+  bracketLeague?: BracketLeague;
 };
 
 export function LeagueMasthead({

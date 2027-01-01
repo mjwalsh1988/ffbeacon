@@ -518,8 +518,8 @@ export default async function LeagueDeepViewPage({
             </Suspense>
             )}
 
-            {/* While the playoffs run, a strip pointing at the bracket; once
-                every place is final, the final standings. Public like the log
+            {/* From the start of the playoffs, a strip pointing at the bracket;
+                once every place is final, the final standings too. Public like the log
                 below it, and nothing otherwise. */}
             <Suspense fallback={null}>
               <FinalStandingsSection
@@ -1095,8 +1095,8 @@ async function FinalStandingsSection(props: Parameters<typeof loadFinalStandings
 }
 
 /**
- * The final standings once every place is final, or the strip that leads to the
- * bracket while the playoffs run. It awaits pulseLeagueDerived, which captures
+ * The strip that leads to the bracket, from the start of the playoffs on, and
+ * the final standings once every place is final. It awaits pulseLeagueDerived, which captures
  * the brackets it reads; the call coalesces with the other sections' own.
  */
 async function loadFinalStandingsSection({
@@ -1122,20 +1122,23 @@ async function loadFinalStandingsSection({
     undefined,
     loadRostersOnce(leagueRowId),
   );
-  const shown = overviewStandingsView(standings.state);
+  const shown = overviewStandingsView(standings.state, standings.byRecord);
   if (shown === null) return null;
   const candidates = await loadViewerCandidates(await createClient(), leagueRowId);
   // No focused roster: ?roster= may name somebody else's team.
   const ownRosterId = matchViewerRoster(candidates, searchedUsername, null, viewerSleeperUserId);
-  return shown === "block" ? (
-    <FinalStandings standings={standings} ownRosterId={ownRosterId} />
-  ) : (
-    <BracketStrip
-      standings={standings}
-      ownRosterId={ownRosterId}
-      sleeperLeagueId={sleeperLeagueId}
-      linkUsername={linkUsername}
-    />
+  return (
+    <>
+      {shown !== "block" && (
+        <BracketStrip
+          standings={standings}
+          ownRosterId={ownRosterId}
+          sleeperLeagueId={sleeperLeagueId}
+          linkUsername={linkUsername}
+        />
+      )}
+      {shown !== "strip" && <FinalStandings standings={standings} ownRosterId={ownRosterId} />}
+    </>
   );
 }
 

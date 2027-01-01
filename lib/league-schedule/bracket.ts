@@ -32,6 +32,7 @@
 
 import { playoffRoundLength } from "@/lib/playoff-round-type";
 import { losersLeaguePlace } from "@/lib/power-pulse/bracket-places";
+import { playoffsHaveBegun } from "./playoffs-begun";
 import type { SleeperBracketMatch } from "@/lib/sleeper";
 import type { ScheduleBoard, ScheduleMatchupSide } from "./types";
 import { ordinal } from "@/components/league-schedule/format";
@@ -39,6 +40,8 @@ import { ordinal } from "@/components/league-schedule/format";
 export type BracketStyle = "championship" | "toilet" | "consolation";
 
 export type BracketSettings = {
+  /** Sleeper's league status. */
+  status?: string | null;
   playoffWeekStart: number;
   /** Sleeper's playoff_type: 0 toilet bowl, 1 consolation. */
   playoffType: number;
@@ -245,9 +248,12 @@ export function buildBracketView(
   const style: BracketStyle =
     kind === "winners" ? "championship" : settings.playoffType === 0 ? "toilet" : "consolation";
   const empty = { style, playoffWeekStart: settings.playoffWeekStart, entrants: [], rounds: [] };
-  const started =
-    board.currentWeek >= settings.playoffWeekStart ||
-    board.weeks.some((w) => w.week >= settings.playoffWeekStart && w.isFinal);
+  const started = playoffsHaveBegun({
+    status: settings.status ?? null,
+    currentWeek: board.currentWeek,
+    playoffWeekStart: settings.playoffWeekStart,
+    hasPlayoffResult: board.weeks.some((w) => w.week >= settings.playoffWeekStart && w.isFinal),
+  });
   if (!rows || rows.length === 0) {
     const state = !started ? "not_started" : rows === null ? "failed" : "empty";
     return { ...empty, state };

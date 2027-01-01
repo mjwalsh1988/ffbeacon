@@ -61,7 +61,23 @@ export function leagueMastheadProps(
     draft_id: stored?.draft_id,
     settings: { last_scored_leg: stored?.settings?.last_scored_leg },
   };
+  const playoffWeekStart = Number(
+    (league.metadata as { settings?: { playoff_week_start?: unknown } } | null)?.settings
+      ?.playoff_week_start,
+  );
+  const season = Number(league.season);
+  const bracketLeague =
+    playoffWeekStart > 0 && season > 0
+      ? {
+          leagueRowId: teamSlotLeague?.leagueRowId ?? null,
+          season,
+          status: league.status,
+          playoffWeekStart,
+          settings: (settings ?? {}) as Record<string, unknown>,
+        }
+      : undefined;
   return {
+    ...(bracketLeague ? { bracketLeague } : {}),
     ...(teamSlotLeague ? { teamSlotLeague } : {}),
     ...(hasUsableDraftId(draftLeague) ? { draftLeague } : {}),
     leagueName: league.name,

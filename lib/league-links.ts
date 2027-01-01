@@ -109,6 +109,12 @@ export function leagueSectionHref(
     return leagueHrefWithParams(sleeperLeagueId, "/trade-ideas", qs);
   }
 
+  if (tabId === "bracket") {
+    qs.set("view", "bracket");
+    if (linkUsername) qs.set("username", linkUsername);
+    return leagueHrefWithParams(sleeperLeagueId, "/matchups", qs);
+  }
+
   if (linkUsername) qs.set("username", linkUsername);
 
   if (tabId === "overview" || tabId === "teams") {

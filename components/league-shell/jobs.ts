@@ -118,9 +118,16 @@ export function leagueJobRowId(jobId: LeagueJobId): string {
 /** The job a section belongs to. Every section belongs to exactly one, except
  *  Draft with nothing linking to it, whose address counts as League. */
 export function jobForTab(tabId: LeagueTabId, draft: DraftJobState = "none"): LeagueJobId {
+  if (tabId === "bracket") return "week";
   const job = leagueJobsFor(draft).find((entry) => entry.sections.includes(tabId));
   // jobs.test.ts pins that every LeagueTabId is in exactly one job.
   return job ? job.id : "league";
+}
+
+/** A job's sections for one league: This Week ends in the bracket once the
+ *  league has one to show. */
+export function jobSections(job: LeagueJob, playoffBracket: boolean): readonly LeagueTabId[] {
+  return playoffBracket && job.id === "week" ? [...job.sections, "bracket"] : job.sections;
 }
 
 export function leagueJob(jobId: LeagueJobId, draft: DraftJobState = "none"): LeagueJob {

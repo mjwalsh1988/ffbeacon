@@ -408,12 +408,13 @@ describe("games left", () => {
 });
 
 describe("the overview", () => {
-  it("draws the block when final, the strip in progress and nothing otherwise", () => {
-    expect(overviewStandingsView("final")).toBe("block");
+  it("keeps the strip from the start of the playoffs on, and adds the block when final", () => {
+    expect(overviewStandingsView("final")).toBe("both");
+    expect(overviewStandingsView("final", true)).toBe("block");
     expect(overviewStandingsView("in_progress")).toBe("strip");
-    for (const state of ["hidden", "no_bracket", "unrecorded"] as const) {
-      expect(overviewStandingsView(state)).toBeNull();
-    }
+    expect(overviewStandingsView("no_bracket")).toBe("strip");
+    expect(overviewStandingsView("unrecorded")).toBe("strip");
+    expect(overviewStandingsView("hidden")).toBeNull();
   });
 });
 

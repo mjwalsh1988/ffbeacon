@@ -21,7 +21,7 @@ import type { Route } from "next";
 import { leagueTabHref } from "@/lib/league-links";
 import type { SleeperViewer } from "@/lib/sleeper-handle/types";
 import type { DraftJobState } from "./draft-job";
-import { jobForTab, leagueJob } from "./jobs";
+import { jobForTab, jobSections, leagueJob } from "./jobs";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
 import { SectionStrip } from "./section-strip";
 
@@ -38,6 +38,7 @@ export function LeagueSectionNav({
   currentSection,
   viewer,
   draft = "none",
+  playoffBracket = false,
 }: {
   sleeperLeagueId: string;
   /** The section the page is showing. */
@@ -45,12 +46,15 @@ export function LeagueSectionNav({
   viewer: SleeperViewer | null;
   /** Whether this league has the Draft job. */
   draft?: DraftJobState;
+  /** Whether this league has a playoff bracket to show. */
+  playoffBracket?: boolean;
 }) {
   const job = leagueJob(jobForTab(currentSection, draft), draft);
-  if (job.sections.length < 2) return null;
+  const sections = jobSections(job, playoffBracket);
+  if (sections.length < 2) return null;
   // The Draft page with the Draft job off: no row, because no link in it would
   // be the current one.
-  if (!job.sections.includes(currentSection)) return null;
+  if (!sections.includes(currentSection)) return null;
 
   const currentPath = pathOf(leagueTabHref(sleeperLeagueId, currentSection, viewer));
 
@@ -62,7 +66,7 @@ export function LeagueSectionNav({
       className="mt-6 scroll-mt-4 outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
     >
       <SectionStrip currentKey={currentSection}>
-        {job.sections.map((id) => {
+        {sections.map((id) => {
           const href = leagueTabHref(sleeperLeagueId, id, viewer);
           const current = id === currentSection;
           const samePath = pathOf(href) === currentPath;

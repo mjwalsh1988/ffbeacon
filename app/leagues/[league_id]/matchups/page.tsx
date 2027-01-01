@@ -45,6 +45,7 @@ import { loadBracketData } from "@/lib/league-schedule/bracket-data";
 import { FinalStandings } from "@/components/league-schedule/final-standings";
 import { loadFinalStandingsData } from "@/lib/league-schedule/final-standings-data";
 import { showsStandings } from "@/lib/league-schedule/final-standings";
+import { hasPlayoffBracket, playoffsHaveBegun } from "@/lib/league-schedule/playoffs-begun";
 import { guardPanel } from "@/lib/guard-league-panel";
 import {
   TeamSeason,
@@ -75,10 +76,14 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ league_id: string }>;
+  searchParams?: Promise<{ view?: string }>;
 }): Promise<Metadata> {
   const { league_id } = await params;
+  const bracket = (await searchParams)?.view === "bracket";
+  const heading = bracket ? "Playoff Brackets" : "Matchups";
   // Signed out: the preview card only, from the stored row, with no sync
   // (lib/league-locked-pages.ts).
   const lockedMetadata = await lockedLeagueMetadata(
@@ -88,10 +93,12 @@ export async function generateMetadata({
   );
   if (lockedMetadata) return lockedMetadata;
   const league = await storedLeagueForMetadata(league_id);
-  if (!league) return { title: "Matchups", robots: { index: false, follow: true } };
+  if (!league) return { title: heading, robots: { index: false, follow: true } };
 
-  const title = `${league.name} Matchups`;
-  const description = `Every week and every matchup in ${league.name}, with both lineups, projected totals, win probability, and strength of schedule.`;
+  const title = `${league.name} ${heading}`;
+  const description = bracket
+    ? `The playoff brackets of ${league.name}, round by round, with who played whom and the scores.`
+    : `Every week and every matchup in ${league.name}, with both lineups, projected totals, win probability, and strength of schedule.`;
   const ogPath = `/api/og/league/${league_id}`;
   return {
     title,
@@ -203,6 +210,7 @@ export default async function LeagueMatchupsPage({
     <LeagueShell
       sleeperLeagueId={sleeperLeagueId}
       activeTab="matchups"
+      activeSection={view === "bracket" ? "bracket" : undefined}
       viewer={viewer}
       homeHref={homeHref}
       crumbs={[{ label: league.name, href: leagueHref }, { label: "Matchups" }]}
@@ -224,7 +232,7 @@ export default async function LeagueMatchupsPage({
             id="schedule-intro"
             className="ss-display mt-2 text-[28px] text-ink sm:text-[32px]"
           >
-            Matchups
+            {view === "bracket" ? "Playoff Brackets" : "Matchups"}
           </h2>
           {mayBeChopped ? (
             <Suspense fallback={null}>
@@ -262,6 +270,7 @@ export default async function LeagueMatchupsPage({
               Number((league.metadata as { settings?: { playoff_week_start?: unknown } } | null)
                 ?.settings?.playoff_week_start) > 0
             }
+            leagueStatus={league.status}
             resynced={!pulseCached}
             searchedUsername={searchedUsername}
             viewerSleeperUserId={viewer?.sleeperUserId ?? null}
@@ -354,6 +363,7 @@ async function ScheduleBody({
   season,
   playoffWeekStart,
   hasPlayoffs,
+  leagueStatus,
   resynced,
   searchedUsername,
   viewerSleeperUserId,
@@ -367,6 +377,7 @@ async function ScheduleBody({
   season: number;
   playoffWeekStart: number;
   hasPlayoffs: boolean;
+  leagueStatus: string | null;
   resynced: boolean;
   searchedUsername: string | null;
   /** The viewer's Sleeper user id, tried before the handle: a saved handle is
@@ -388,6 +399,19 @@ async function ScheduleBody({
   // Nothing to control, nothing to rank, nothing to link to. The empty state
   // names the reason rather than rendering a page of empty panels.
   if (board.noScheduleYet) {
+    if (view === "bracket" && hasPlayoffBracket(hasPlayoffs, board.chopped)) {
+      return (
+        <div className="mt-6">
+          <Panel eyebrow="Playoffs" title="Playoff bracket">
+            <p className="text-sm leading-relaxed text-ink-muted">
+              {leagueStatus === "complete"
+                ? "Sleeper has no playoff games on file for this league, so there is no bracket to show."
+                : "The bracket appears here once Sleeper posts this league's games."}
+            </p>
+          </Panel>
+        </div>
+      );
+    }
     return (
       <div className="mt-6">
         <ScheduleEmpty kind="no-schedule" season={season} />
@@ -439,16 +463,19 @@ async function ScheduleBody({
   );
   const viewerRosterId = leagueJobs ? ownRosterId : null;
 
-  const showBracket = hasPlayoffs && !board.chopped;
+  const showBracket = hasPlayoffBracket(hasPlayoffs, board.chopped);
   // After the board above, whose derived pulse is what captures the brackets.
   const brackets =
     view === "bracket" && showBracket
       ? await loadBracketData(createAdminClient(), board, leagueRowId)
       : null;
 
-  const started =
-    board.currentWeek >= board.playoffWeekStart ||
-    board.weeks.some((w) => w.week >= board.playoffWeekStart && w.isFinal);
+  const started = playoffsHaveBegun({
+    status: leagueStatus,
+    currentWeek: board.currentWeek,
+    playoffWeekStart: board.playoffWeekStart,
+    hasPlayoffResult: board.weeks.some((w) => w.week >= board.playoffWeekStart && w.isFinal),
+  });
   // A league with no playoffs has no bracket view, so its week view carries
   // the final standings.
   const showStandings = showsStandings(view, hasPlayoffs, board.chopped);

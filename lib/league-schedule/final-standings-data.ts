@@ -4,6 +4,7 @@ import type { Database } from "@/lib/database.types";
 import { loadLeague, loadRosters, type RosterRow } from "@/lib/power-pulse/load";
 import { resolveScheduleWeek } from "./data";
 import { buildFinalStandings, type FinalStandings } from "./final-standings";
+import { playoffsHaveBegun } from "./playoffs-begun";
 
 /**
  * The finishing places of one league, worked out on demand and cached nowhere.
@@ -27,14 +28,23 @@ export async function loadFinalStandingsData(
   const winners = league.winnersBracket ?? null;
   const losers = league.losersBracket ?? null;
   const hasPlayoffs = league.hasPlayoffs !== false;
-  let begun = started ?? league.status === "complete";
+  let begun =
+    started ??
+    playoffsHaveBegun({
+      status: league.status,
+      currentWeek: null,
+      playoffWeekStart: league.playoffWeekStart,
+    });
   if (started === undefined && !begun && hasPlayoffs && !league.chopped) {
     const week = await resolveScheduleWeek(league.season, league.playoffWeekStart);
     // With no NFL week to read, a stored result is the proof the playoffs began.
-    begun =
-      week === null
-        ? [...(winners ?? []), ...(losers ?? [])].some((g) => g.w !== null)
-        : week >= league.playoffWeekStart;
+    begun = playoffsHaveBegun({
+      status: league.status,
+      currentWeek: week,
+      playoffWeekStart: league.playoffWeekStart,
+      hasPlayoffResult:
+        week === null && [...(winners ?? []), ...(losers ?? [])].some((g) => g.w !== null),
+    });
   }
 
   return buildFinalStandings({

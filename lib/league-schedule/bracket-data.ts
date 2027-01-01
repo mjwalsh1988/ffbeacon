@@ -48,6 +48,7 @@ export async function loadBracketData(
   }
 
   const settings = {
+    status: league.status,
     playoffWeekStart: league.playoffWeekStart,
     playoffType: league.playoffType ?? 0,
     playoffRoundType: league.playoffRoundType,

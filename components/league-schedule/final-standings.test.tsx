@@ -157,6 +157,40 @@ describe("BracketStrip", () => {
     expect(text(html)).toContain("See the playoff bracket");
   });
 
+  it("stays past tense once the season is over", () => {
+    const draw = (state: "final" | "unrecorded") =>
+      text(
+        renderToStaticMarkup(
+          <BracketStrip
+            standings={{ state, notes: [], rows: decided }}
+            ownRosterId={2}
+            sleeperLeagueId="123"
+            linkUsername={null}
+          />,
+        ),
+      );
+    expect(draw("final")).toContain("The title is decided. Your team finished 5th.");
+    expect(draw("final")).not.toContain("under way");
+    expect(draw("unrecorded")).toContain("Open the bracket view for the playoff games.");
+    expect(draw("unrecorded")).not.toMatch(/under way|can still|title is decided/);
+  });
+
+  it("says why when there is no bracket to open", () => {
+    const note = "Sleeper has no bracket for this league, so there are no finishing places to show.";
+    const words = text(
+      renderToStaticMarkup(
+        <BracketStrip
+          standings={{ state: "no_bracket", notes: [note], rows: [] }}
+          ownRosterId={null}
+          sleeperLeagueId="123"
+          linkUsername={null}
+        />,
+      ),
+    );
+    expect(words).toContain(note);
+    expect(words).not.toContain("for the playoff games");
+  });
+
   it("carries the handle the reader arrived on", () => {
     expect(strip(open, null, "sam")).toContain(
       'href="/leagues/123/matchups?view=bracket&amp;username=sam"',

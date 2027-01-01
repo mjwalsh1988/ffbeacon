@@ -79,12 +79,17 @@ const PLACE_GAME_NAMES: Record<number, string> = {
 };
 
 /**
- * What the league overview draws: the whole block once every place is final,
- * the strip pointing at the bracket while the playoffs run, otherwise nothing.
+ * What the league overview draws. The strip pointing at the bracket shows from
+ * the start of the playoffs and stays; the whole block joins it once every
+ * place is final. A league with no playoffs (`byRecord`) has no bracket.
  */
-export function overviewStandingsView(state: StandingsState): "block" | "strip" | null {
-  if (state === "final") return "block";
-  return state === "in_progress" ? "strip" : null;
+export function overviewStandingsView(
+  state: StandingsState,
+  byRecord = false,
+): "block" | "strip" | "both" | null {
+  if (state === "hidden") return null;
+  if (state === "final") return byRecord ? "block" : "both";
+  return "strip";
 }
 
 /**

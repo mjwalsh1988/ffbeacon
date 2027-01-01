@@ -44,7 +44,10 @@ export type LeagueTabId =
   | "trade"
   // The league's draft room (Stage 3). Which job it is in depends on the league
   // (components/league-shell/draft-job.ts), so it is not in the list below.
-  | "draft";
+  | "draft"
+  // The bracket view of Matchups, not a route of its own. It joins the This
+  // Week job once a league has one to show (./read-playoff-bracket.ts).
+  | "bracket";
 
 /** Every section id that is in the same job for every league. */
 export const LEAGUE_TAB_IDS: readonly LeagueTabId[] = [
@@ -174,9 +177,18 @@ const LEAGUE_DRAFT_ITEM: LeagueNavItem = {
   icon: "timer",
 };
 
+/** The bracket entry. Kept out of both lists: a league earns it. */
+const LEAGUE_BRACKET_ITEM: LeagueNavItem = {
+  id: "bracket",
+  label: "Playoff Brackets",
+  hint: "Who played whom in the playoffs",
+  icon: "trophy",
+};
+
 /** The nav item for any section id, cockpit sections included. */
 export function leagueNavItem(tabId: LeagueTabId): LeagueNavItem {
   if (tabId === "draft") return LEAGUE_DRAFT_ITEM;
+  if (tabId === "bracket") return LEAGUE_BRACKET_ITEM;
   const item =
     LEAGUE_NAV_ITEMS.find((entry) => entry.id === tabId) ??
     LEAGUE_COCKPIT_ITEMS.find((entry) => entry.id === tabId);

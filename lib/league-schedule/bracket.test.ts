@@ -104,6 +104,12 @@ const byes = (v: BracketView, round: number) =>
   v.rounds[round - 1].cells.flatMap((c) => (c.type === "bye" ? [c.team.teamName] : []));
 
 describe("buildBracketView", () => {
+  it("counts a complete league as started whatever the week reads", () => {
+    const done = { ...settings, status: "complete" };
+    expect(view(null, "winners", board([], 1), done).state).toBe("failed");
+    expect(view([], "winners", board([], 1), done).state).toBe("empty");
+  });
+
   it("lays out a six team fixed bracket with byes and placement games", () => {
     const v = view(SIX, "winners", board([]), settings, new Map([[1, 1], [2, 2]]));
     expect(v.state).toBe("ready");
