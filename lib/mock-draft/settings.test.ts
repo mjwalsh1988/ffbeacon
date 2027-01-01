@@ -92,6 +92,15 @@ describe("validateRoomSettings", () => {
     expect(result.ok && result.settings.cpuPickSpeedSeconds).toBe(0);
   });
 
+  it("picks instantly or after 2 or 5 seconds, and 2 unless told", () => {
+    expect(DYNASTY_DEFAULTS.cpuPickSpeedSeconds).toBe(2);
+    for (const cpuPickSpeedSeconds of [0, 2, 5]) expect(check({ cpuPickSpeedSeconds }).ok).toBe(true);
+    // 3 and 8 were the choices before 2027-01-01.
+    for (const cpuPickSpeedSeconds of [1, 3, 8]) {
+      expect(fields(check({ cpuPickSpeedSeconds }))).toEqual(["cpuPickSpeedSeconds"]);
+    }
+  });
+
   it("reports every bad field at once", () => {
     const result = check({
       roomName: "   ",

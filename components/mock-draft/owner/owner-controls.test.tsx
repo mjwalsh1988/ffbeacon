@@ -27,7 +27,7 @@ const props = (over: Partial<OwnerControlsProps> = {}): OwnerControlsProps => ({
   status: "live",
   onClockTeamName: "Team 7",
   lastPick: { pickNo: 17, name: "Ashton Jeanty" },
-  settings: { pickTimerSeconds: 60, cpuAutopick: true, cpuPickSpeedSeconds: 3 },
+  settings: { pickTimerSeconds: 60, cpuAutopick: true, cpuPickSpeedSeconds: 2 },
   teams: [team(1, "Michael", true), team(2, "Jo"), team(3, null)],
   onPause: vi.fn(),
   onResume: vi.fn(),
@@ -80,7 +80,7 @@ describe("OwnerControls", () => {
     await show();
     expect(tags("h3").map((h) => h.textContent)).toEqual(["Clock", "This pick", "Fix a pick", "Teams", "Room"]);
     expect(text()).toContain("Time per pick: 1 minute");
-    expect(text()).toContain("Computer speed: 3 seconds");
+    expect(text()).toContain("Computer speed: 2 seconds");
     expect(text()).toContain("Pause the draft to change these.");
     expect(tags("select")).toHaveLength(0);
     expect(buttonNames()).toEqual(
@@ -222,11 +222,11 @@ describe("OwnerControls", () => {
     expect(heard()).toBe("The clock was restarted.");
     await restarted.set({ status: "paused" });
     const speed = tags("select")[1]!;
-    (speed as unknown as { value: string }).value = "8";
+    (speed as unknown as { value: string }).value = "5";
     await fire(speed, "change");
     await click(button("Save clock settings"));
     await restarted.set({ busy: "settings" });
-    await restarted.set({ busy: null, settings: { pickTimerSeconds: 60, cpuAutopick: true, cpuPickSpeedSeconds: 8 } });
+    await restarted.set({ busy: null, settings: { pickTimerSeconds: 60, cpuAutopick: true, cpuPickSpeedSeconds: 5 } });
     await tick(5000);
     expect(heard()).toBe("Saved.");
     await unmount();

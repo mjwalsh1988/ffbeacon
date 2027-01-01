@@ -506,8 +506,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
 
   const pickSpeedHelp: Record<number, [string, string]> = {
     0: ["Instant", "No wait"],
-    3: ["3 seconds", "Easy to follow"],
-    8: ["8 seconds", "Slower"],
+    2: ["2 seconds", "Easy to follow"],
+    5: ["5 seconds", "Slower"],
   };
 
   // In the dialog the headings sit under its h2.

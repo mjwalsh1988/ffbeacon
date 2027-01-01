@@ -310,7 +310,7 @@ labels). Each tile is a `label` holding a native `input type="radio"` with
 | | "Rounds" | "15" "Quick", "20" "Standard", "25" "Deep", "30" "Full startup", then a select, below |
 | 3 "Set the clock" | "Time per pick" | "No timer" "No rush", "30 seconds", "1 minute", "90 seconds", "2 minutes", "5 minutes". No sr-only words |
 | | "When time runs out" | "Autopick" "The computer picks for anyone out of time, and for empty teams". "Wait" "Nobody is picked for. You pick for empty teams" |
-| | "Computer speed" | "Instant" "No wait", "3 seconds" "Easy to follow", "8 seconds" "Slower". Left out when Wait is chosen |
+| | "Computer speed" | "Instant" "No wait", "2 seconds" "Easy to follow", "5 seconds" "Slower". Left out when Wait is chosen |
 | 4 "Add extras" | "Draft order" | "Snake" "The order turns around every round". "3RR" "Third round reversal. Round 3 runs the same way as round 2, which helps teams that picked late in round 1" |
 | | "Next year's rookie picks" | "Leave out" "Players only". "Include" "Adds picks like {2027} 1.01 to the player list" |
 | | "Rounds of rookie picks" | "1", "2", "3", "4". Only when Include is chosen |
@@ -1260,7 +1260,7 @@ and rows of outline buttons with a one-line help under each.
 | "Room" | "Close the room" (flare) |
 
 While the draft is live the last three clock settings are plain text rows ("Time
-per pick: 1 minute", "When time runs out: Autopick", "Computer speed: 3
+per pick: 1 minute", "When time runs out: Autopick", "Computer speed: 2
 seconds") with the line "Pause the draft to change these." While it is paused
 they are a select, the two tiles of 3.3 and a select, then the button "Save clock
 settings". The three controls change nothing until that button is pressed, which

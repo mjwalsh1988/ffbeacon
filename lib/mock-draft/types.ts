@@ -94,7 +94,7 @@ export const PICK_TIMER_OPTIONS = [null, 30, 60, 90, 120, 300] as const;
 export type PickTimerSeconds = (typeof PICK_TIMER_OPTIONS)[number];
 
 /** Seconds a computer team waits before it picks. 0 is instant. */
-export const CPU_SPEED_OPTIONS = [0, 3, 8] as const;
+export const CPU_SPEED_OPTIONS = [0, 2, 5] as const;
 export type CpuPickSpeedSeconds = (typeof CPU_SPEED_OPTIONS)[number];
 
 export const ROOKIE_ROUND_OPTIONS = [1, 2, 3, 4] as const;

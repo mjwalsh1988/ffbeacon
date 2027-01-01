@@ -11597,6 +11597,17 @@ export type Database = {
         };
         Returns: string;
       };
+      mock_draft_delete_room: {
+        Args: { p_room_id: string };
+        Returns: {
+          removed_messages: number;
+          removed_name: string;
+          removed_picks: number;
+          removed_reports: number;
+          removed_seats: number;
+          removed_share_code: string;
+        }[];
+      };
       mock_draft_edit_lobby: {
         Args: {
           p_actor_id: string;

@@ -146,12 +146,12 @@ describe("a run of computer teams", () => {
   });
 
   it("does nothing early, unless it was asked to wait", async () => {
-    speed = 3000;
-    setUp({ pick_deadline_at: at(3000) });
-    expect(await advanceRoom(ROOM_ID)).toEqual({ outcome: "waiting", picksMade: 0, dueAt: at(3000) });
+    speed = 2000;
+    setUp({ pick_deadline_at: at(2000) });
+    expect(await advanceRoom(ROOM_ID)).toEqual({ outcome: "waiting", picksMade: 0, dueAt: at(2000) });
     const running = advanceRoom(ROOM_ID, { waitForDue: true, budgetMs: 10_000 });
     await vi.advanceTimersByTimeAsync(11_000);
-    expect(await running).toMatchObject({ outcome: "waiting", picksMade: 3 });
+    expect(await running).toMatchObject({ outcome: "waiting", picksMade: 4 });
   });
 
   it("picks for a computer team that has no deadline", async () => {
@@ -167,7 +167,7 @@ describe("waiting for a deadline", () => {
     ]);
 
   it("sees a person's early pick and does not sleep to their old deadline", async () => {
-    speed = 3000;
+    speed = 2000;
     maxUp();
     const running = advanceRoom(ROOM_ID, { waitForDue: true, budgetMs: 70_000, maxPicks: 1 });
     await vi.advanceTimersByTimeAsync(2000);
@@ -210,7 +210,7 @@ describe("waiting for a deadline", () => {
 
   it("waits for a deadline under a second away without being asked", async () => {
     setUp({ pick_deadline_at: at(500) });
-    speed = 3000;
+    speed = 2000;
     const running = advanceRoom(ROOM_ID);
     await vi.advanceTimersByTimeAsync(1000);
     expect(await running).toMatchObject({ outcome: "waiting", picksMade: 1 });
@@ -296,7 +296,7 @@ describe("a room nobody is in", () => {
   it("drafts on at the computer's speed when the worker asks", async () => {
     twoPeople(at(-121_000));
     const result = await advanceRoom(ROOM_ID, { finishUnattended: true });
-    expect(result).toEqual({ outcome: "waiting", picksMade: 1, dueAt: at(3000) });
+    expect(result).toEqual({ outcome: "waiting", picksMade: 1, dueAt: at(2000) });
     expect(commits()).toMatchObject([{ p_made_by: "timer", p_force: true }]);
     expect(commits()[0]).not.toHaveProperty("p_actor_id");
   });

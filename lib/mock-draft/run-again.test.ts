@@ -38,7 +38,7 @@ const ROOM: RoomSettings = {
   seatOrder: "manual",
   pickTimerSeconds: null,
   cpuAutopick: false,
-  cpuPickSpeedSeconds: 8,
+  cpuPickSpeedSeconds: 5,
   rookiePicks: true,
   rookieRounds: 2,
   watch: "seated",
@@ -99,7 +99,7 @@ describe("what is carried", () => {
   });
 
   it("carries the computer settings as the room stores them", () => {
-    expect(carriedComputerSettings(ROOM)).toStrictEqual({ cpuAutopick: false, cpuPickSpeedSeconds: 8 });
+    expect(carriedComputerSettings(ROOM)).toStrictEqual({ cpuAutopick: false, cpuPickSpeedSeconds: 5 });
   });
 
   it.each([

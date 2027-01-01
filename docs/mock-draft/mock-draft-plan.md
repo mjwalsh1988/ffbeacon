@@ -230,10 +230,12 @@ changed while the draft is paused.
 | Seat order | Random at start, or set by hand | Random |
 | Pick timer (live) | None, 30 s, 60 s, 90 s, 2 min, 5 min | 60 s |
 | CPU autopick (live) | On or off | On |
-| CPU pick speed (live) | Instant, 3 s, 8 s | 3 s |
+| CPU pick speed (live) | Instant, 2 s, 5 s | 2 s |
 | Rookie picks | Off or on; rounds 1 to 4 | Off; 4 rounds when on |
 | Who can watch | Anyone signed in with the link, or seated members only | Anyone with the link |
 | Chat | On or off | On |
+
+The owner changed the CPU pick speeds from 3 and 8 seconds to 2 and 5 on 2027-01-01.
 
 ### 6.1 Formats
 

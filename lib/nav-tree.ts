@@ -464,6 +464,13 @@ const ALL_SECTIONS: SiteNavNode[] = [
         icon: "users",
       },
       {
+        id: "/admin/mock-draft/rooms",
+        label: "Mock Draft Rooms",
+        href: "/admin/mock-draft/rooms",
+        hint: "Every room, and deleting one",
+        icon: "users",
+      },
+      {
         id: "/admin/signal-scout",
         label: "Signal Scout",
         href: "/admin/signal-scout",

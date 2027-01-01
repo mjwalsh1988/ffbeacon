@@ -28,6 +28,7 @@ describe("links to and from the chat reports", () => {
     const html = renderToStaticMarkup(await SettingsPage());
     expect(html).toContain('href="/admin/mock-draft/reports"');
     expect(html).toContain("Chat reports");
+    expect(html).toContain('href="/admin/mock-draft/rooms"');
   });
 
   it("says a suspension also stops mock drafts", async () => {

@@ -174,7 +174,7 @@ export function roomRow(extra: Row = {}): Row {
     seat_order: "manual",
     pick_timer_seconds: 60,
     cpu_autopick: true,
-    cpu_pick_speed_seconds: 3,
+    cpu_pick_speed_seconds: 2,
     rookie_picks: false,
     rookie_rounds: 4,
     rookie_class_year: null,

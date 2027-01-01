@@ -35,7 +35,7 @@ export const SETTINGS: RoomSettings = {
   seatOrder: "random",
   pickTimerSeconds: 60,
   cpuAutopick: true,
-  cpuPickSpeedSeconds: 3,
+  cpuPickSpeedSeconds: 2,
   rookiePicks: false,
   rookieRounds: 4,
   watch: "anyone",

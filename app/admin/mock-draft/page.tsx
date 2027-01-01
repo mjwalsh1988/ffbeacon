@@ -21,12 +21,18 @@ export default async function MockDraftAdminPage() {
         Turn mock drafts on or off, set room and chat limits, adjust how the computer picks and keep
         the list of blocked words. Computer pick numbers apply to drafts started after you save.
       </p>
-      <p className="mt-2 text-sm">
+      <p className="mt-2 flex flex-wrap gap-x-6 text-sm">
         <Link
           href="/admin/mock-draft/reports"
           className="inline-flex min-h-11 items-center underline underline-offset-4"
         >
           Chat reports
+        </Link>
+        <Link
+          href="/admin/mock-draft/rooms"
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          Rooms
         </Link>
       </p>
       {read.ok ? (

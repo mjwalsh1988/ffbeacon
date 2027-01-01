@@ -475,7 +475,7 @@ it.each([
 it.each([
   [{ teams: 10 as const, formatMissing: true as const }, "Filled in from your last draft: teams. That draft's format is no longer offered, so check the format."],
   [{ pickTimerSeconds: null }, "Filled in from your last draft: clock."],
-  [{ cpuAutopick: false, cpuPickSpeedSeconds: 3 as const, rookiePicks: false, rookieRounds: 2 as const }, "Filled in from your last draft: computer picking and rookie picks."],
+  [{ cpuAutopick: false, cpuPickSpeedSeconds: 2 as const, rookiePicks: false, rookieRounds: 2 as const }, "Filled in from your last draft: computer picking and rookie picks."],
   [{ chat: false, notAllowed: ["rounds" as const, "lineup" as const] }, "Filled in from your last draft: chat. No longer allowed, so back to the usual setting: rounds and starting lineup."],
   [{ formatMissing: true as const }, "That draft's format is no longer offered, so check the format."],
   [{ unread: true as const }, "The settings from that draft did not load. Check each step before you create the room."],
@@ -502,7 +502,7 @@ it("fills every setting from a finished draft and creates with them", async () =
     seatOrder: "manual" as const,
     pickTimerSeconds: null,
     cpuAutopick: true,
-    cpuPickSpeedSeconds: 8 as const,
+    cpuPickSpeedSeconds: 5 as const,
     rookiePicks: true,
     rookieRounds: 2 as const,
     watch: "seated" as const,
