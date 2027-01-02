@@ -9,10 +9,12 @@ vi.mock("@/lib/mock-draft/pool-loader", () => ({ readPoolAdpDate: adpDate }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/account-tracking/reader-access", () => ({ readerAccess: access }));
 vi.mock("@/lib/mock-draft/settings-store", () => ({
-  requireMockDraftSettings: async () => ({ feature: { enabled: await enabled() } }),
+  requireMockDraftSettings: async () => ({ feature: { enabled: await enabled() }, blockedWords: ["badword"] }),
 }));
 const readRoom = vi.fn();
 vi.mock("@/lib/mock-draft/server/run-again", () => ({ readRunAgainRoom: readRoom }));
+const readLeague = vi.fn();
+vi.mock("@/lib/mock-draft/server/league-setup", () => ({ readLeagueForSetup: readLeague }));
 vi.mock("@/lib/preferences", () => ({ resolveFormatSlug: async () => ({ slug: "sf" }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 vi.mock("../page-data", () => ({
@@ -59,6 +61,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock.mockReset());
   adpDate.mockReset().mockResolvedValue(null);
   readRoom.mockReset().mockResolvedValue({ ok: false, code: "room_closed" });
+  readLeague.mockReset();
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -84,6 +87,15 @@ describe("the setup page", () => {
     const back = "/mock-draft/new?from=abc123def4";
     await expect(open(query)).rejects.toThrow(`REDIRECT /login?next=${encodeURIComponent(back)}`);
     expect(readRoom).not.toHaveBeenCalled();
+  });
+
+  it("keeps the league through sign in, by its id only", async () => {
+    access.mockResolvedValue({ state: "guest" });
+    const back = encodeURIComponent("/mock-draft/new?league=1312");
+    await expect(open({ league: "1312", teams: "10" })).rejects.toThrow(`REDIRECT /login?next=${back}`);
+    const plain = encodeURIComponent("/mock-draft/new");
+    await expect(open({ league: "1312/../x" })).rejects.toThrow(new RegExp(`next=${plain}$`));
+    expect(readLeague).not.toHaveBeenCalled();
   });
 
   it("has a main landmark and stays out of search", async () => {
@@ -122,7 +134,7 @@ describe("what the setup form is given", () => {
       } },
     });
     const prefill = formProps(await open({ from: "abc123def4" }))?.prefill;
-    expect(readRoom).toHaveBeenCalledWith({ userId: "u", settings: { feature: { enabled: true } } }, "abc123def4");
+    expect(readRoom).toHaveBeenCalledWith({ userId: "u", settings: { feature: { enabled: true }, blockedWords: ["badword"] } }, "abc123def4");
     expect(prefill).toMatchObject({ formatSlug: "one", rounds: 25, chat: false, notAllowed: ["teams"] });
     expect(prefill).toHaveProperty("cpuPlans", ["mix", "rebuild"]);
     expect(prefill).not.toHaveProperty("teams");
@@ -139,6 +151,45 @@ describe("what the setup form is given", () => {
   it.each(["failed", "rate_limited"])("says the settings did not load: %s", async (code) => {
     readRoom.mockResolvedValue({ ok: false, code });
     expect(formProps(await open({ from: "abc123def4" }))?.prefill).toEqual({ unread: true });
+  });
+});
+
+describe("what a league fills in", () => {
+  const league = {
+    name: "DARN",
+    totalRosters: 14,
+    rosterPositions: ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "SUPER_FLEX", ...Array<string>(14).fill("BN")],
+    scoringSettings: { rec: 1 },
+    settings: { type: 2 },
+  };
+
+  it("works every setting out from the id, and takes none from the address", async () => {
+    readLeague.mockResolvedValue({ ok: true, league, resolvedFormatSlug: "sf" });
+    const props = formProps(await open({ league: "1312", teams: "10", rounds: "12" }));
+    expect(readLeague).toHaveBeenCalledWith("u", "1312");
+    expect(props?.prefill).toMatchObject({ leagueName: "DARN", leagueId: "1312", roomName: "DARN mock draft", formatSlug: "sf", teams: 14, rounds: 22 });
+    expect(props?.leagueProblem).toBeNull();
+  });
+
+  it("offers the usual room name when the league's has a blocked word", async () => {
+    readLeague.mockResolvedValue({ ok: true, league: { ...league, name: "BadWord FC" }, resolvedFormatSlug: "sf" });
+    const prefill = formProps(await open({ league: "1312" }))?.prefill as { roomName?: string; teams: number };
+    expect(prefill.roomName).toBeUndefined();
+    expect(prefill.teams).toBe(14);
+  });
+
+  it("is the plain form with a reason when the league cannot be used", async () => {
+    const problem = { code: "failed", leagueId: "1312" };
+    readLeague.mockResolvedValue({ ok: false, problem });
+    const props = formProps(await open({ league: "1312" }));
+    expect(props?.prefill).toBeNull();
+    expect(props?.leagueProblem).toEqual(problem);
+  });
+
+  it("is not read on a plain visit, or when a finished room is named", async () => {
+    await open();
+    await open({ from: "abc123def4", league: "1312" });
+    expect(readLeague).not.toHaveBeenCalled();
   });
 });
 

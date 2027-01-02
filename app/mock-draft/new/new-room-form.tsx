@@ -16,6 +16,7 @@ import {
   putBackCreationNote,
   reachStep,
 } from "@/components/mock-draft/setup/room-creation";
+import { LeagueProblemNotice } from "@/components/mock-draft/setup/league-problem-notice";
 import {
   SetupForm,
   type SetupCreateResult,
@@ -23,6 +24,7 @@ import {
   type SetupRoomSettings,
 } from "@/components/mock-draft/setup/setup-form";
 import { MOCK_DRAFT_HREF } from "@/lib/listed-tools";
+import type { LeagueProblem } from "@/lib/mock-draft/league-setup";
 import { callRoomApi, roomApi } from "@/lib/mock-draft/room-api";
 import type { BoardChoices } from "@/lib/mock-draft/server/board-choices";
 import type { RoomSettingsError } from "@/lib/mock-draft/settings";
@@ -96,12 +98,16 @@ export async function createRoomWithProgress(
   return result;
 }
 
-export function NewRoomForm(
-  props: Omit<
+export function NewRoomForm({
+  leagueProblem,
+  ...props
+}: Omit<
     SetupFormProps,
     "mode" | "boardOffer" | "myBoards" | "staffBoards" | "boardsProblem" | "adpDates" | "onCreate"
-  >,
-) {
+  > & {
+  /** Why the league in the address was not used. The form is then the normal one. */
+  leagueProblem?: LeagueProblem | null;
+}) {
   const [boards, setBoards] = useState<BoardChoices>(LOADING);
   useArrivalFocus();
   const router = useRouter();
@@ -153,6 +159,7 @@ export function NewRoomForm(
           </Link>
         </div>
       )}
+      {leagueProblem && <LeagueProblemNotice problem={leagueProblem} />}
       <SetupForm {...props} {...boards} onCreate={create} />
     </RoomAnnouncerProvider>
   );

@@ -6,7 +6,7 @@ import { LINEUP_SLOT_KEYS, type LineupSlotKey, type LineupSlots } from "@/lib/mo
 /**
  * The starting lineup as one row of cells in the position colors (design spec 3, P16). A
  * spot that is added drops in. The list of steppers under it has every count, so the row
- * is decoration.
+ * is decoration. `compact` is for a row that only reports: smaller cells on a phone.
  */
 
 const CELLS: Record<LineupSlotKey, { letters: string; look: string }> = {
@@ -20,7 +20,7 @@ const CELLS: Record<LineupSlotKey, { letters: string; look: string }> = {
   DEF: { letters: "DEF", look: "border-line bg-wash text-ink" },
 };
 
-export function LineupSpots({ lineup }: { lineup: LineupSlots }) {
+export function LineupSpots({ lineup, compact = false }: { lineup: LineupSlots; compact?: boolean }) {
   const before = useRef(lineup);
   useEffect(() => {
     before.current = lineup;
@@ -29,11 +29,13 @@ export function LineupSpots({ lineup }: { lineup: LineupSlots }) {
     Array.from({ length: lineup[slot] }, (_, index) => ({ slot, index, added: index >= before.current[slot] })),
   );
   return (
-    <div aria-hidden="true" className="flex min-h-9 flex-wrap gap-1.5">
+    <div aria-hidden="true" className={`flex flex-wrap ${compact ? "gap-[3px] sm:gap-1.5" : "min-h-9 gap-1.5"}`}>
       {spots.map(({ slot, index, added }) => (
         <span
           key={`${slot}-${index}`}
-          className={`ss-fig flex h-9 min-w-11 items-center justify-center border px-1.5 text-xs font-semibold ${CELLS[slot].look} ${added ? "md-cell-in" : ""}`}
+          className={`ss-fig flex items-center justify-center border text-xs font-semibold ${
+            compact ? "h-6 min-w-[22px] px-0.5 sm:h-9 sm:min-w-11 sm:px-1.5" : "h-9 min-w-11 px-1.5"
+          } ${CELLS[slot].look} ${added ? "md-cell-in" : ""}`}
         >
           {CELLS[slot].letters}
         </span>

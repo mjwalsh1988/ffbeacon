@@ -261,7 +261,7 @@ it("ignores a prefilled size that the form cannot offer", async () => {
   await mount(
     <SetupForm
       {...props}
-      prefill={{ leagueName: "DARN", formatSlug: "dynasty-ppr-1qb", nearestFormat: false, rounds: 8, teams: 8 as never }}
+      prefill={{ leagueName: "DARN", formatSlug: "dynasty-ppr-1qb", rounds: 8, teams: 8 as never }}
     />,
   );
   expect(text()).toContain("240 picks. 12 teams, 20 rounds.");
@@ -300,14 +300,6 @@ it("moves between steps and focuses the step heading", async () => {
   expect(active().textContent).toBe("Step 1 Pick a format");
   await click(button("5 Invite"));
   expect(active().textContent).toBe("Step 5 Invite people");
-});
-
-it("says where a league prefill came from", async () => {
-  await mount(
-    <SetupForm {...props} prefill={{ leagueName: "DARN", formatSlug: "dynasty-ppr-1qb", nearestFormat: true, teams: 10 }} />,
-  );
-  expect(text()).toContain("Filled in from your league, DARN. This is the closest format we have.");
-  expect(text()).toContain("200 picks. 10 teams, 20 rounds.");
 });
 
 it("shows the Plus offer only without board access", async () => {

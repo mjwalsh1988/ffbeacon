@@ -28,7 +28,7 @@ export type DerivedFormat = {
  */
 export type KeeperStyle = "redraft" | "keeper" | "dynasty";
 
-export function deriveKeeperStyle(league: SleeperLeague): KeeperStyle {
+export function deriveKeeperStyle(league: Pick<SleeperLeague, "settings">): KeeperStyle {
   const type = Number(league.settings?.type ?? 0);
   if (type === 2) return "dynasty";
   if (type === 1) return "keeper";

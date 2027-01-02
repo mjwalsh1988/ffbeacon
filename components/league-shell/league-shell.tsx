@@ -35,6 +35,8 @@ import type { DraftJobLeague, DraftJobState } from "./draft-job";
 import { leagueNavItem, type LeagueTabId } from "./nav-items";
 import { readDraftJobState } from "./read-draft-job";
 import { readPlusMark } from "./read-plus-mark";
+import { MockLeagueEntry } from "./mock-league-entry";
+import { readMockLeague } from "./read-mock-league";
 import { readPlayoffBracket } from "./read-playoff-bracket";
 import { loadSiteLayout } from "@/lib/site-layout/settings";
 import { leagueReaderSignedIn } from "@/lib/league-reader";
@@ -100,9 +102,10 @@ export async function LeagueShell({
   noOffer?: boolean;
   children: ReactNode;
 }) {
-  const [{ jobs, guest, draft }, plus] = await Promise.all([
+  const [{ jobs, guest, draft }, plus, mockLeague] = await Promise.all([
     readJobsState(masthead.draftLeague),
     readPlusMark(),
+    readMockLeague(masthead.teamSlotLeague?.leagueType),
   ]);
   // Only the job navigation carries the bracket entry.
   const playoffBracket = jobs && (await readPlayoffBracket(masthead.bracketLeague)) === true;
@@ -144,6 +147,7 @@ export async function LeagueShell({
             {alert}
             <LeagueMasthead
               {...masthead}
+              mockEntry={mockLeague ? <MockLeagueEntry sleeperLeagueId={sleeperLeagueId} /> : undefined}
               team={
                 jobs ? (
                   <Suspense fallback={null}>

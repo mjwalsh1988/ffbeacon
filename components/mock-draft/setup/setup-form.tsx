@@ -8,6 +8,14 @@ import { pickTimerWords } from "@/lib/mock-draft/clock-words";
 import { cpuPlanLabel, RANDOM_CPU_PLAN, RANDOM_MODE_NOTE } from "@/lib/mock-draft/cpu-modes";
 import { getKind } from "@/lib/mock-draft/kinds";
 import { fillCpuPlans, lostCpuPlans, type LostCpuPlans, type RunAgainSettings } from "@/lib/mock-draft/run-again";
+import { plainFormatName, sharesShortName, shortFormatName } from "@/lib/mock-draft/format-words";
+import {
+  leagueSetupLine,
+  lineupChangeLine,
+  lineupForFormat,
+  type LeagueSetupField,
+  type LeagueSetupNote,
+} from "@/lib/mock-draft/league-setup";
 import type { OpenRoomLink } from "@/lib/mock-draft/server/results";
 import { defaultRoomName, validateRoomSettings, type RoomSettingsError } from "@/lib/mock-draft/settings";
 import {
@@ -36,10 +44,11 @@ import { wantArrivalFocus } from "../arrival-focus";
 import { useRoomAnnouncer } from "../room-announcer";
 import { ChoiceTiles, type ChoiceTile } from "./choice-tiles";
 import { DisclosureMark } from "./disclosure-mark";
+import { LeagueSettingsPanel, type LeagueFact } from "./league-settings-panel";
 import { LineupSpots } from "./lineup-spots";
 import { LineupStepper } from "./lineup-stepper";
 import { RoomSummary } from "./room-summary";
-import { SETUP_STEPS, StepRail } from "./step-rail";
+import { ALL_STEPS, SETUP_STEPS, StepRail } from "./step-rail";
 
 /**
  * The setup walkthrough (design spec section 3). It reads and writes nothing:
@@ -80,8 +89,12 @@ export type SetupStaffBoardRow = StaffBoardPickerRow & { formatSlug: string | nu
 /** From a league, or from a finished draft when leagueName is left out. */
 export type SetupPrefill = RunAgainSettings & {
   leagueName?: string;
-  /** True when the league's format is not offered and this is the nearest. */
-  nearestFormat?: boolean;
+  /** The Sleeper id, for the way back to the league. */
+  leagueId?: string;
+  /** Made from the league's name, and sent with the room like a typed one. */
+  roomName?: string;
+  /** What could not match the league, and what to know about it. */
+  notes?: readonly LeagueSetupNote[];
 };
 
 export interface SetupFormProps {
@@ -134,6 +147,9 @@ export type SetupEditProps = Pick<
   /** The lobby closes the dialog. */
   onSaved: () => void;
 };
+
+/** A league says the format and the size, so only these steps are left. */
+const LEAGUE_STEPS: readonly number[] = [3, 4, 5];
 
 /** Stands in while there is no format, so the form still draws. */
 const NO_FORMAT: FormatChoice = {
@@ -247,17 +263,14 @@ function modeNote(plans: readonly CpuPlan[], lost: LostCpuPlans): string {
 
 /** The short names of design spec 3.3. Two formats that would share one keep their own. */
 export function formatTiles(formats: readonly FormatChoice[]): ChoiceTile[] {
-  const short = (f: FormatChoice) => {
-    const base = f.isSuperflex ? "Superflex" : "1QB";
-    const qb = f.isSuperflex ? "Two quarterbacks can start" : "One quarterback starts";
-    return f.isTePremium
-      ? { title: `${base}, TE premium`, help: `${qb}, tight ends score more` }
-      : { title: base, help: qb };
-  };
   return formats.map((format) => {
-    const own = short(format);
-    const shared = formats.filter((other) => short(other).title === own.title).length > 1;
-    return shared ? { value: format.slug, title: format.displayName } : { value: format.slug, ...own };
+    if (sharesShortName(format, formats)) return { value: format.slug, title: format.displayName };
+    const qb = format.isSuperflex ? "Two quarterbacks can start" : "One quarterback starts";
+    return {
+      value: format.slug,
+      title: shortFormatName(format),
+      help: format.isTePremium ? `${qb}, tight ends score more` : qb,
+    };
   });
 }
 
@@ -280,6 +293,9 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   const make = props.mode === "edit" ? null : props;
   const prefill = make?.prefill;
   const current = edit?.current;
+  const leagueName = prefill?.leagueName;
+  const fromLeague = leagueName !== undefined;
+  const steps = fromLeague ? LEAGUE_STEPS : ALL_STEPS;
   const router = useRouter();
   const kind = getKind(props.kindSlug)!;
   const d = kind.defaults;
@@ -300,7 +316,7 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
     // Editing starts from the room, creating from the kind's defaults.
     const from = current ?? d;
     return {
-      roomName: current?.roomName ?? defaultRoomName(memberName),
+      roomName: current?.roomName ?? prefill?.roomName ?? defaultRoomName(memberName),
       // A league size the form does not offer would show one number and send another.
       teams: current?.teams ?? TEAM_COUNT_OPTIONS.find((teams) => teams === prefill?.teams) ?? d.teams,
       rounds: current?.rounds ?? ROUND_OPTIONS.find((rounds) => rounds === prefill?.rounds) ?? d.rounds,
@@ -317,7 +333,7 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
       chat: prefill?.chat ?? from.chat,
     };
   });
-  const [nameEdited, setNameEdited] = useState(edit !== null);
+  const [nameEdited, setNameEdited] = useState(edit !== null || prefill?.roomName !== undefined);
   /** Set once the member changes a spot, so a new format leaves it alone. */
   const [edited, setEdited] = useState<LineupSlots | null>(() => {
     // A finished draft's spots are kept like the room's own. A league's follow its format.
@@ -329,7 +345,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   });
   const [ordering, setOrdering] = useState<OrderingSelection>({ id: "values", formatSlug: null });
   const [boardName, setBoardName] = useState<string | null>(null);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(steps[0]!);
+  const [leagueOpen, setLeagueOpen] = useState(false);
   const [errors, setErrors] = useState<RoomSettingsError[]>([]);
   const [failure, setFailure] = useState<{ message: string; openRooms: OpenRoomLink[]; unknown?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -342,7 +359,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   const noteSaid = useRef(false);
   // Worked out once, from the room as it was filled in. The note in step 3 follows later changes.
   const [note] = useState(() => {
-    if (!prefill || prefill.leagueName !== undefined) return "";
+    if (!prefill) return "";
+    if (prefill.leagueName !== undefined) return leagueSetupLine(prefill.leagueName, prefill.notes ?? []);
     const plans = prefill.cpuPlans ?? [];
     const room = { draftKind: kind.slug, formatSlug, teams: values.teams };
     const kept = fillCpuPlans(plans, room).filter((plan) => plan !== RANDOM_CPU_PLAN).length;
@@ -357,11 +375,33 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   }, [note, announcer]);
 
   const format = formats.find((f) => f.slug === formatSlug);
-  const lineup =
-    edited ??
-    (prefill?.lineup && prefill.formatSlug === formatSlug
-      ? prefill.lineup
-      : kind.defaultLineup(format ?? NO_FORMAT));
+  const lineupFor = (chosen: FormatChoice | undefined): LineupSlots => {
+    if (edited) return edited;
+    if (prefill?.lineup && prefill.formatSlug === chosen?.slug) return prefill.lineup;
+    if (!fromLeague || !prefill?.lineup || !chosen) return kind.defaultLineup(chosen ?? NO_FORMAT);
+    // A league's own spots stay. Only the quarterback spots follow the format.
+    const same = chosen.isSuperflex === formats.find((f) => f.slug === prefill.formatSlug)?.isSuperflex;
+    return same ? prefill.lineup : lineupForFormat(prefill.lineup, chosen.isSuperflex);
+  };
+  const lineup = lineupFor(format);
+  /** What the league filled in, to mark what is changed after that. */
+  const [filledIn] = useState({ formatSlug, teams: values.teams, rounds: values.rounds, lineup });
+  const changed: Record<LeagueSetupField, boolean> = {
+    formatSlug: formatSlug !== filledIn.formatSlug,
+    teams: values.teams !== filledIn.teams,
+    rounds: values.rounds !== filledIn.rounds,
+    lineup: !sameLineup(lineup, filledIn.lineup),
+  };
+  /** A new format moved the quarterback spots, which the member did not ask for. */
+  const lineupMoved = fromLeague && !edited ? lineupChangeLine(filledIn.lineup, lineup) : null;
+  // The sentences about a league's spots hold until the member changes a spot.
+  // What is said about tight ends holds in any format with the same bonus.
+  const sameBonus = format?.tePremiumBonus === formats.find((f) => f.slug === prefill?.formatSlug)?.tePremiumBonus;
+  const leagueNotes = (prefill?.notes ?? []).filter(({ field, kind }) => {
+    if (field === "lineup") return !(edited && changed.lineup);
+    if (field === "formatSlug" && kind === "about") return sameBonus;
+    return !changed[field];
+  });
   const totalPicks = values.teams * values.rounds;
   const planRoom = { draftKind: kind.slug, formatSlug, teams: values.teams };
   const cpuPlans = prefill?.cpuPlans && fillCpuPlans(prefill.cpuPlans, planRoom);
@@ -392,7 +432,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   const openField = (field: Field) => {
     const where = FIELDS[field];
     if (!where) return;
-    setStep(where.step);
+    if (steps.includes(where.step)) setStep(where.step);
+    else setLeagueOpen(true);
     if (field === "lineup") setLineupOpen(true);
     focus(where.target);
   };
@@ -415,6 +456,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
   const report = (found: RoomSettingsError[], refused: typeof failure) => {
     setErrors(found);
     setFailure(refused);
+    // A refused setting is never left behind a closed button.
+    if (found.some(({ field }) => field && !steps.includes(FIELDS[field]?.step ?? steps[0]!))) setLeagueOpen(true);
     setReported((count) => count + 1);
   };
 
@@ -523,15 +566,143 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
       onFocus={() => setStep(number)}
     >
       <Heading id={`${id}-step-${number}`} tabIndex={-1} className="ss-display flex flex-wrap items-baseline gap-3 text-[28px] text-ink">
-        <span className="ss-kicker">{`Step ${number}`}</span> {STEP_TITLES[number - 1]}
+        <span className="ss-kicker">{`Step ${steps.indexOf(number) + 1}`}</span> {STEP_TITLES[number - 1]}
       </Heading>
       {children}
     </section>
   );
 
+  // With the league panel there, the whole page uses its plain names for a format.
+  const namedFormats = fromLeague
+    ? formats.map((f) => ({ ...f, displayName: plainFormatName(f, formats) }))
+    : formats;
+  const formatWords = format ? plainFormatName(format, formats) : NO_FORMAT.displayName;
+  const fact = (field: LeagueSetupField, label: string, value: string): LeagueFact => ({
+    label,
+    value,
+    changed: changed[field],
+  });
+
   const roundsError = errorFor("rounds");
   const lineupError = errorFor("lineup");
   const nameError = errorFor("roomName");
+
+  // Step 1 and step 2, or the league panel when a league filled them in.
+  const formatFields = (
+    <ChoiceTiles
+      id={`${id}-format`}
+      legend="Format"
+      options={formatTiles(formats)}
+      value={formatSlug}
+      error={errorFor("formatSlug")}
+      onChange={(slug) => {
+        setFormatSlug(slug);
+        clear("formatSlug");
+        clear("lineup");
+        if (!fromLeague) return;
+        const next = lineupFor(formats.find((f) => f.slug === slug));
+        const line = lineupChangeLine(lineup, next);
+        if (line) {
+          announcer.polite(
+            sameLineup(next, filledIn.lineup) ? "The starting lineup is the one from your league again." : line,
+          );
+        }
+      }}
+    />
+  );
+
+  const sizeFields = (
+    <>
+      <ChoiceTiles
+        id={`${id}-teams`}
+        legend="Teams"
+        options={numberTiles(TEAM_COUNT_OPTIONS)}
+        value={String(values.teams)}
+        error={errorFor("teams")}
+        onChange={(value) => set("teams", Number(value) as RoomSettings["teams"])}
+      />
+      {edit && edit.peopleCount > 0 && values.teams < edit.current.teams && (
+        <p className="text-sm text-ink-muted">People in the teams you remove move to an open team.</p>
+      )}
+      <div id={`${id}-rounds`} className="space-y-3">
+        <ChoiceTiles
+          id={`${id}-roundtiles`}
+          legend="Rounds"
+          options={[
+            { value: "15", title: "15", help: "Quick" },
+            { value: "20", title: "20", help: "Standard" },
+            { value: "25", title: "25", help: "Deep" },
+            { value: "30", title: "30", help: "Full startup" },
+          ]}
+          value={String(values.rounds)}
+          error={roundsError}
+          onChange={(value) => set("rounds", Number(value))}
+        />
+        <div>
+          <label className="ss-field-label" htmlFor={`${id}-roundlist`}>
+            Or choose another length
+          </label>
+          <select
+            id={`${id}-roundlist`}
+            className="ss-field max-w-40"
+            value={String(values.rounds)}
+            aria-invalid={roundsError ? true : undefined}
+            aria-describedby={roundsError ? `${id}-roundtiles-error` : undefined}
+            onChange={(event) => set("rounds", Number(event.target.value))}
+          >
+            {Array.from({ length: MAX_ROUNDS - MIN_ROUNDS + 1 }, (_, i) => String(MIN_ROUNDS + i)).map(
+              (rounds) => (
+                <option key={rounds} value={rounds}>
+                  {rounds}
+                </option>
+              ),
+            )}
+          </select>
+        </div>
+      </div>
+      <details
+        className="group"
+        open={lineupOpen}
+        onToggle={(event) => setLineupOpen(event.currentTarget.open)}
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-ink [&::-webkit-details-marker]:hidden">
+          <DisclosureMark />
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
+            <span className="font-bold underline underline-offset-4">Starting lineup</span>{" "}
+            <span className="text-sm text-ink-muted">{lineupText(lineup)}</span>
+          </span>
+        </summary>
+        <div
+          id={`${id}-lineup`}
+          role="group"
+          aria-label="Starting lineup"
+          aria-describedby={lineupError ? `${id}-lineup-error` : undefined}
+        >
+          <div className="pb-3 pt-2">
+            <LineupSpots lineup={lineup} />
+          </div>
+          <ul role="list" className="grid border-t border-line sm:grid-cols-2 sm:gap-x-8">
+            {LINEUP_SLOT_KEYS.map((slot) => (
+              <LineupStepper
+                key={slot}
+                slot={slot}
+                count={lineup[slot]}
+                onChange={(count) => {
+                  setEdited({ ...lineup, [slot]: count });
+                  clear("lineup");
+                }}
+              />
+            ))}
+          </ul>
+        </div>
+      </details>
+      {lineupError && (
+        <p id={`${id}-lineup-error`} className="text-sm text-flare-ink">
+          {lineupError}
+        </p>
+      )}
+    </>
+  );
 
   return (
     <form
@@ -618,128 +789,46 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
 
       <div className={edit ? undefined : "grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"}>
         <div className="min-w-0">
-          <StepRail current={step} errorSteps={errorSteps} onGo={goTo} />
-
-          {section(
-            1,
-            <>
-              {prefill && (
-                <p className="text-sm text-ink-muted">
-                  {prefill.leagueName === undefined
-                    ? note
-                    : `Filled in from your league, ${prefill.leagueName}.${
-                        prefill.nearestFormat ? " This is the closest format we have." : ""
-                      }`}
-                </p>
-              )}
-              <ChoiceTiles
-                id={`${id}-format`}
-                legend="Format"
-                options={formatTiles(formats)}
-                value={formatSlug}
-                error={errorFor("formatSlug")}
-                onChange={(slug) => {
-                  setFormatSlug(slug);
-                  clear("formatSlug");
-                  clear("lineup");
-                }}
-              />
-            </>,
+          {fromLeague && (
+            <LeagueSettingsPanel
+              id={`${id}-league`}
+              leagueName={leagueName}
+              leagueId={prefill?.leagueId}
+              format={fact("formatSlug", "Format", formatWords)}
+              teams={fact("teams", "Teams", String(values.teams))}
+              rounds={fact("rounds", "Rounds", String(values.rounds))}
+              lineupFact={fact("lineup", "Starting lineup", lineupText(lineup))}
+              lineup={lineup}
+              lineupMoved={leagueOpen ? null : lineupMoved}
+              notes={leagueNotes}
+              open={leagueOpen}
+              onToggle={() => {
+                setLeagueOpen(!leagueOpen);
+                // The heading inside says what opened. Closing leaves focus on the button.
+                if (!leagueOpen) focus("league-heading");
+              }}
+              onDone={() => {
+                setLeagueOpen(false);
+                focus("league-toggle");
+              }}
+            >
+              {formatFields}
+              {lineupMoved && <p className="text-sm text-ink">{lineupMoved}</p>}
+              {sizeFields}
+            </LeagueSettingsPanel>
           )}
+          <StepRail current={step} steps={steps} errorSteps={errorSteps} onGo={goTo} />
 
-          {section(
-            2,
-            <>
-              <ChoiceTiles
-                id={`${id}-teams`}
-                legend="Teams"
-                options={numberTiles(TEAM_COUNT_OPTIONS)}
-                value={String(values.teams)}
-                error={errorFor("teams")}
-                onChange={(value) => set("teams", Number(value) as RoomSettings["teams"])}
-              />
-              {edit && edit.peopleCount > 0 && values.teams < edit.current.teams && (
-                <p className="text-sm text-ink-muted">People in the teams you remove move to an open team.</p>
-              )}
-              <div id={`${id}-rounds`} className="space-y-3">
-                <ChoiceTiles
-                  id={`${id}-roundtiles`}
-                  legend="Rounds"
-                  options={[
-                    { value: "15", title: "15", help: "Quick" },
-                    { value: "20", title: "20", help: "Standard" },
-                    { value: "25", title: "25", help: "Deep" },
-                    { value: "30", title: "30", help: "Full startup" },
-                  ]}
-                  value={String(values.rounds)}
-                  error={roundsError}
-                  onChange={(value) => set("rounds", Number(value))}
-                />
-                <div>
-                  <label className="ss-field-label" htmlFor={`${id}-roundlist`}>
-                    Or choose another length
-                  </label>
-                  <select
-                    id={`${id}-roundlist`}
-                    className="ss-field max-w-40"
-                    value={String(values.rounds)}
-                    aria-invalid={roundsError ? true : undefined}
-                    aria-describedby={roundsError ? `${id}-roundtiles-error` : undefined}
-                    onChange={(event) => set("rounds", Number(event.target.value))}
-                  >
-                    {Array.from({ length: MAX_ROUNDS - MIN_ROUNDS + 1 }, (_, i) => String(MIN_ROUNDS + i)).map(
-                      (rounds) => (
-                        <option key={rounds} value={rounds}>
-                          {rounds}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </div>
-              </div>
-              <details
-                className="group"
-                open={lineupOpen}
-                onToggle={(event) => setLineupOpen(event.currentTarget.open)}
-              >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-ink [&::-webkit-details-marker]:hidden">
-                  <DisclosureMark />
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-3">
-                    <span className="font-bold underline underline-offset-4">Starting lineup</span>{" "}
-                    <span className="text-sm text-ink-muted">{lineupText(lineup)}</span>
-                  </span>
-                </summary>
-                <div
-                  id={`${id}-lineup`}
-                  role="group"
-                  aria-label="Starting lineup"
-                  aria-describedby={lineupError ? `${id}-lineup-error` : undefined}
-                >
-                  <div className="pb-3 pt-2">
-                    <LineupSpots lineup={lineup} />
-                  </div>
-                  <ul role="list" className="grid border-t border-line sm:grid-cols-2 sm:gap-x-8">
-                    {LINEUP_SLOT_KEYS.map((slot) => (
-                      <LineupStepper
-                        key={slot}
-                        slot={slot}
-                        count={lineup[slot]}
-                        onChange={(count) => {
-                          setEdited({ ...lineup, [slot]: count });
-                          clear("lineup");
-                        }}
-                      />
-                    ))}
-                  </ul>
-                </div>
-              </details>
-              {lineupError && (
-                <p id={`${id}-lineup-error`} className="text-sm text-flare-ink">
-                  {lineupError}
-                </p>
-              )}
-            </>,
-          )}
+          {!fromLeague &&
+            section(
+              1,
+              <>
+                {prefill && <p className="text-sm text-ink-muted">{note}</p>}
+                {formatFields}
+              </>,
+            )}
+
+          {!fromLeague && section(2, sizeFields)}
 
           {section(
             3,
@@ -863,8 +952,8 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
                       setBoardName(null);
                     }}
                     sourceName={make.sourceName}
-                    formats={formats}
-                    roomFormat={format ?? NO_FORMAT}
+                    formats={namedFormats}
+                    roomFormat={namedFormats.find((f) => f.slug === formatSlug) ?? NO_FORMAT}
                     adpAsOf={make.adpDates?.[formatSlug]?.date ?? null}
                     adpSinceAtLeast={make.adpDates?.[formatSlug]?.changed === false}
                     adpUnread={make.adpDates === null || make.adpDates?.[formatSlug] === null}
@@ -935,12 +1024,12 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
               <p className="text-sm text-ink">{`${totalPicks} picks. ${values.teams} teams, ${values.rounds} rounds.`}</p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              {!edit && step === 1 && (
+              {!edit && step === steps[0] && (
                 <button type="submit" className="ss-btn ss-btn-lamp" aria-disabled={busy ? true : undefined}>
                   {busy ? "Creating" : "Create the room now"}
                 </button>
               )}
-              {step > 1 && (
+              {step !== steps[0] && (
                 <button type="button" className="ss-btn ss-btn-outline" onClick={() => goTo(step - 1)}>
                   Back
                 </button>
@@ -976,7 +1065,7 @@ export function SetupForm(props: SetupFormProps | SetupEditProps) {
             busy={busy}
             rows={[
               { label: "Type", value: kind.label },
-              { label: "Format", value: format?.displayName ?? NO_FORMAT.displayName },
+              { label: "Format", value: fromLeague ? formatWords : (format?.displayName ?? NO_FORMAT.displayName) },
               { label: "Teams", value: String(values.teams) },
               { label: "Rounds", value: String(values.rounds) },
               {

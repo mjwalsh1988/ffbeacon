@@ -55,6 +55,10 @@ export type LeagueMastheadProps = {
   /** The reader's own team strip (MastheadTeamSlot). Paints nothing when the
    *  reader has no team here, so it carries its own spacing. */
   team?: ReactNode;
+  /** "Mock This League" (./mock-league-entry.tsx), which places itself in the facts
+   *  grid. Set by LeagueShell for a dynasty league. It comes after the league facts,
+   *  so it pushes none of them down. */
+  mockEntry?: ReactNode;
   /**
    * True on a page whose value source is forced (Blueprint, Trade Ideas,
    * Waivers): the reader's header source changes nothing there, so the closest
@@ -91,6 +95,7 @@ export function LeagueMasthead({
   pageDescription,
   actions,
   team,
+  mockEntry,
   avatarId = null,
   season,
   teamCount,
@@ -114,6 +119,21 @@ export function LeagueMasthead({
   const positionTags = formatTags.filter((t) => t.key.startsWith("pos-"));
   const rosterTags = startTag ? [startTag, ...positionTags] : positionTags;
   const statusLabel = humanizeLeagueStatus(status);
+  const footer = (className: string) => (
+    <MetaFooter
+      className={className}
+      lastUpdatedLabel={lastUpdatedLabel}
+      cached={cached}
+      coverage={coverage}
+      sourceDisplay={sourceDisplay}
+      formatDisplay={formatDisplay}
+      derivedLabel={derivedLabel}
+      fallbackDisplay={fallbackDisplay}
+      pickSourceDisplay={pickSourceDisplay}
+      sourceIsFixed={sourceIsFixed}
+      namesDraftRoomSource={namesDraftRoomSource}
+    />
+  );
 
   return (
     <section aria-labelledby="league-masthead-title" >
@@ -154,10 +174,20 @@ export function LeagueMasthead({
 
       {team}
 
-      <p className="mt-6 text-base font-bold text-ink">{derivedLabel}</p>
+      <p className={`mt-6 text-base font-bold text-ink ${mockEntry ? "md:max-2xl:mt-3" : ""}`}>{derivedLabel}</p>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <Section title="Roster">
+      {/* With the mock draft entry, the header must be no taller than without it.
+          On a wide page the entry is a third column. From md to there it shares
+          the last row with "Last updated": the first two tracks together are
+          the Roster column, and the entry's button is the first one alone. */}
+      <div
+        className={`mt-6 grid gap-6 ${
+          mockEntry
+            ? "md:max-2xl:mt-4 md:max-2xl:grid-cols-[216px_calc(50%-252px)_minmax(0,1fr)] md:max-2xl:gap-y-0 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_240px]"
+            : "md:grid-cols-2"
+        }`}
+      >
+        <Section title="Roster" className={mockEntry ? "md:max-2xl:col-span-2" : ""}>
           {rosterTags.length > 0 ? (
             <TagList tags={rosterTags} />
           ) : (
@@ -171,27 +201,21 @@ export function LeagueMasthead({
             <p className="text-sm text-ink-subtle">Standard scoring.</p>
           )}
         </Section>
+        {mockEntry}
+        {mockEntry &&
+          footer(
+            "min-w-0 border-t border-line-soft pt-4 md:max-2xl:col-span-2 md:max-2xl:border-t-0 md:max-2xl:pt-0 md:max-2xl:[&>p:first-child]:gap-y-0 md:max-2xl:[&>p:first-child]:leading-5 2xl:col-span-3",
+          )}
       </div>
 
-      <MetaFooter
-        lastUpdatedLabel={lastUpdatedLabel}
-        cached={cached}
-        coverage={coverage}
-        sourceDisplay={sourceDisplay}
-        formatDisplay={formatDisplay}
-        derivedLabel={derivedLabel}
-        fallbackDisplay={fallbackDisplay}
-        pickSourceDisplay={pickSourceDisplay}
-        sourceIsFixed={sourceIsFixed}
-        namesDraftRoomSource={namesDraftRoomSource}
-      />
+      {!mockEntry && footer("mt-6 border-t border-line-soft pt-4")}
     </section>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className={`min-w-0 ${className}`}>
       <p className="ss-label font-semibold text-ink-subtle">{title}</p>
       <div className="mt-2">{children}</div>
     </div>
@@ -213,6 +237,7 @@ function TagList({ tags }: { tags: FormatTag[] }) {
 }
 
 function MetaFooter({
+  className,
   lastUpdatedLabel,
   cached,
   coverage,
@@ -224,6 +249,8 @@ function MetaFooter({
   sourceIsFixed,
   namesDraftRoomSource,
 }: {
+  /** Where it sits, and the rule above it. */
+  className: string;
   sourceIsFixed: boolean;
   namesDraftRoomSource: boolean;
   lastUpdatedLabel: string;
@@ -236,7 +263,7 @@ function MetaFooter({
   pickSourceDisplay: string | null;
 }) {
   return (
-    <div className="mt-6 border-t border-line-soft pt-4">
+    <div className={className}>
       <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-subtle">
         <span>
           Last updated {lastUpdatedLabel}
