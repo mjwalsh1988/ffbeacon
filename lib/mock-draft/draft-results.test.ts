@@ -139,7 +139,7 @@ describe("computeDraftResults", () => {
   it("opens the review with the grade in words, and names no person", () => {
     const { grades } = computeDraftResults(input());
     for (const grade of grades ?? []) {
-      expect(grade.review).toMatch(/^[A-F][+-]?, \d+(st|nd|rd|th) of 12 in the room\./);
+      expect(grade.review).toMatch(/^[A-F][+-]?, (tied for )?\d+(st|nd|rd|th) of 12 in the room\./);
       expect(grade).toMatchObject({ ownerName: `Team ${grade.rosterId}`, teamName: null, isYou: false });
     }
   });

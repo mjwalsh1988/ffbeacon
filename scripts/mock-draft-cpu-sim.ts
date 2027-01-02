@@ -12,15 +12,18 @@
  *     --formats=a,b     format slugs. Default: one quarterback, superflex and both with
  *                       tight end premium
  *     --teams=12        teams in a room
+ *     --order=snake     snake, snake_3rr or linear, in every part
  *     --rounds=20,25    draft lengths in the shape part
- *     --parts=a,b       shape, bench, checks, starters, lineups, injury, fall, overlap. Default:
- *                       all of those. print shows one draft pick by pick
+ *     --parts=a,b       early, shape, bench, checks, starters, lineups, injury, fall, overlap.
+ *                       Default: all of those. print shows one draft pick by pick
  *     --room=name       the room the print part plays. A real room's id plays that room again
  *     --seats=a,b       the mode of each seat in the print part, in order
  *     --lineup=TE:2     lineup changes for the print part
  *     --kickers=1       start a kicker and a defense too
  *     --names=a,b       players whose average pick the injury part always prints
  *     --set=now         now, before (the numbers before MD-T115) or both
+ *     --change=a:1,b:2  try other numbers, by their path in the weights. A path starting with
+ *                       "all." is set in every mode, such as all.patience:0.5
  *     --pools=folder    keep the players read in this folder and use them again
  */
 
@@ -32,7 +35,7 @@ import { addInjuries, injuryClass, isOutNow } from "@/lib/mock-draft/availabilit
 import { chooseCpuPick, type CpuPick } from "@/lib/mock-draft/cpu";
 import { CPU_MODES } from "@/lib/mock-draft/cpu-modes";
 import { FIRST_CPU_WEIGHTS } from "@/lib/mock-draft/cpu-modes/first-numbers-fixture";
-import { DEFAULT_CPU_WEIGHTS, type RoomCpuWeights } from "@/lib/mock-draft/cpu-weights";
+import { DEFAULT_CPU_WEIGHTS, withWeight, type RoomCpuWeights } from "@/lib/mock-draft/cpu-weights";
 import { resolveRoomCpu } from "@/lib/mock-draft/cpu-plans";
 import { getKind } from "@/lib/mock-draft/kinds";
 import { roundForPick, seatForRoomPick } from "@/lib/mock-draft/order";
@@ -41,6 +44,7 @@ import { nextRookieClassYear } from "@/lib/mock-draft/rookie-picks";
 import { buildTeamRoster } from "@/lib/mock-draft/roster";
 import {
   savedPickFields,
+  type DraftOrderType,
   type FormatChoice,
   type LineupSlots,
   type PlayerEntry,
@@ -50,6 +54,7 @@ import {
 import { getServiceClient } from "./_supabase";
 
 const TEAMS = Number(option("teams", "12")) as 10 | 12 | 14 | 16;
+const ORDER = option("order", "snake") as DraftOrderType;
 const EARLY = 10;
 const KICKERS = option("kickers", "0") === "1";
 const MODES = CPU_MODES.map((mode) => mode.slug);
@@ -145,13 +150,13 @@ function playDraft(input: DraftInput): RoomPick[] {
   const without = held ? pool.filter((entry) => entry.entryId !== held.entryId) : pool;
   const picks: RoomPick[] = [];
   for (let pickNo = 1; pickNo <= Math.min(input.until ?? Infinity, TEAMS * rounds); pickNo += 1) {
-    const seat = seatForRoomPick(pickNo, TEAMS, "snake");
+    const seat = seatForRoomPick(pickNo, TEAMS, ORDER);
     const choice = chooseCpuPick({
       roomId,
       kind: "dynasty-startup",
       pickNo,
       seat,
-      settings: { teams: TEAMS, rounds, lineup: data.lineup },
+      settings: { teams: TEAMS, rounds, lineup: data.lineup, draftOrder: ORDER },
       format: data.format,
       pool: held && pickNo < held.release ? without : pool,
       picks,
@@ -648,7 +653,7 @@ function fallReport(data: Data, weights: RoomCpuWeights, drafts: number): void {
             kind: "dynasty-startup",
             pickNo: release,
             seat,
-            settings: { teams: TEAMS, rounds: 20, lineup: data.lineup },
+            settings: { teams: TEAMS, rounds: 20, lineup: data.lineup, draftOrder: ORDER },
             format: data.format,
             pool,
             picks: picks.slice(0, release - 1),
@@ -701,7 +706,7 @@ function overlapReport(data: Data, weights: RoomCpuWeights, drafts: number): voi
             kind: "dynasty-startup",
             pickNo: round * TEAMS + 1,
             seat: i + 1,
-            settings: { teams: TEAMS, rounds: 20, lineup: data.lineup },
+            settings: { teams: TEAMS, rounds: 20, lineup: data.lineup, draftOrder: ORDER },
             format: data.format,
             pool,
             picks: picks.slice(0, round * TEAMS),
@@ -728,7 +733,123 @@ function overlapReport(data: Data, weights: RoomCpuWeights, drafts: number): voi
   }
 }
 
-const REPORTS = { shape: shapeReport, bench: benchReport, checks: checksReport, print: printReport, starters: startersReport, lineups: lineupReport, injury: injuryReport, fall: fallReport, overlap: overlapReport };
+/** When quarterbacks and tight ends go, and how alike the first 24 picks of two drafts are (MD-T138). */
+function earlyReport(data: Data, weights: RoomCpuWeights, drafts: number): void {
+  const pool = data.entries.filter(isPlayer);
+  const { lineup } = data;
+  const qbSpots = lineup.QB + lineup.SUPER_FLEX;
+  const range = (list: readonly number[]) => {
+    const sorted = [...list].sort((a, b) => a - b);
+    const at = (share: number) => sorted[Math.floor((sorted.length - 1) * share)];
+    return `${show(mean(list))} (${at(0)} to ${at(1)}, middle 80% ${at(0.1)} to ${at(0.9)})`;
+  };
+  const counted = (list: readonly number[]) =>
+    [...new Set(list)].sort((a, b) => a - b).map((n) => `${n}: ${percent(mean(list.map((m) => Number(m === n))))}`).join(", ");
+  const spreadOf = (list: readonly number[]) => Math.sqrt(mean(list.map((n) => (n - mean(list)) ** 2)));
+  const names = (position: string) => pool.filter((entry) => entry.position === position).slice(0, 12);
+  const went = new Map<string, number[]>();
+  const perRound = { QB: Array<number>(10).fill(0), TE: Array<number>(10).fill(0) };
+  const earlyQbs: number[] = [];
+  const roundOneQbs: number[] = [];
+  const earlyTes: number[] = [];
+  const bunches: number[] = [];
+  const streaks: number[] = [];
+  /** The round of rounds 1 to 10 in which most went, the first of any that are level. */
+  const heaviest: number[] = [];
+  const nth = { first: [] as number[], second: [] as number[] };
+  const firstTe: number[] = [];
+  let shortTeams = 0;
+  let firstQbPicks: number[] = [];
+  const openings: string[][] = [];
+  const why = new Map<string, number>();
+  for (let draft = 0; draft < drafts; draft += 1) {
+    const roomId = `early-${data.format.slug}-${TEAMS}-${draft}`;
+    const seats = Array.from({ length: TEAMS }, (_, i) => ({ seat: i + 1, plan: "mix" as const }));
+    const { plans } = resolveRoomCpu({ roomId, kind: "dynasty-startup", override: null, teams: seats });
+    const picks = playDraft({ data, weights, roomId, rounds: 20, pool, modeOf: (seat) => plans.get(seat)!,
+      onPick: (pickNo, _seat, { entry, explanation }) => {
+        const round = roundForPick(pickNo, TEAMS);
+        if (entry.kind !== "player" || entry.position !== "QB" || round > 8) return;
+        const key = `${round} ${explanation.reason}`;
+        why.set(key, (why.get(key) ?? 0) + 1 / drafts);
+      },
+    });
+    const inRounds = (position: string, last: number) =>
+      picks.filter((pick) => pick.round <= last && pick.kind === "player" && pick.position === position);
+    for (const pick of picks) {
+      went.set(pick.entryId, [...(went.get(pick.entryId) ?? []), pick.pickNo]);
+      if (pick.kind === "player" && pick.round <= 10 && (pick.position === "QB" || pick.position === "TE")) {
+        perRound[pick.position][pick.round - 1] += 1 / drafts;
+      }
+    }
+    earlyQbs.push(inRounds("QB", 2).length);
+    roundOneQbs.push(inRounds("QB", 1).length);
+    earlyTes.push(inRounds("TE", 2).length);
+    firstQbPicks = [...firstQbPicks, inRounds("QB", 20)[0]?.pickNo ?? 0];
+    const spots = inRounds("QB", 10).map((pick) => pick.pickNo);
+    /** The most quarterbacks in any six picks of rounds 1 and 2, and the most in a row in ten rounds. */
+    bunches.push(Math.max(0, ...spots.filter((at) => at <= 2 * TEAMS).map((at) => spots.filter((n) => n >= at && n < at + 6 && n <= 2 * TEAMS).length)));
+    streaks.push(Math.max(...spots.map((at) => { let n = 1; while (spots.includes(at + n)) n += 1; return n; })));
+    const byRound = Array.from({ length: 10 }, (_, i) => spots.filter((at) => roundForPick(at, TEAMS) === i + 1).length);
+    heaviest.push(byRound.indexOf(Math.max(...byRound)) + 1);
+    for (let seat = 1; seat <= TEAMS; seat += 1) {
+      const qbs = inRounds("QB", 20).filter((pick) => pick.seat === seat);
+      nth.first.push(qbs[0]?.round ?? 21);
+      nth.second.push(qbs[1]?.round ?? 21);
+      firstTe.push(inRounds("TE", 20).find((pick) => pick.seat === seat)?.round ?? 21);
+      shortTeams += Number(qbs.length < Math.max(1, qbSpots));
+    }
+    openings.push(picks.slice(0, 24).map((pick) => pick.entryId));
+  }
+  const shared: number[] = [];
+  const sameSpot: number[] = [];
+  openings.forEach((one, a) =>
+    openings.slice(a + 1).forEach((other) => {
+      shared.push(one.filter((id) => other.includes(id)).length);
+      sameSpot.push(one.filter((id, i) => other[i] === id).length);
+    }),
+  );
+  const pickLine = (entry: PlayerEntry) => {
+    const list = went.get(entry.entryId) ?? [];
+    return `${entry.name} (rank ${entry.overallRank}) ${show(mean(list))} spread ${show(spreadOf(list))} from ${Math.min(...list)} to ${Math.max(...list)}`;
+  };
+  console.log(`\n${data.format.displayName}, ${TEAMS} teams, quarterbacks and tight ends, ${drafts} drafts of dealt modes`);
+  console.log(`  QBs by round 1 to 10: ${perRound.QB.map((n) => show(n)).join(", ")}`);
+  console.log(`  why, by round: ${[...why].sort().map(([key, count]) => `${key} ${show(count)}`).join(", ")}`);
+  console.log(`  TEs by round 1 to 10: ${perRound.TE.map((n) => show(n)).join(", ")}`);
+  console.log(`  QBs in rounds 1 and 2: ${range(earlyQbs)}, inside 3 to 5 ${percent(mean(earlyQbs.map((n) => Number(n >= 3 && n <= 5))))}; ${counted(earlyQbs)}`);
+  console.log(`  QBs in round 1: ${counted(roundOneQbs)}; most in any 6 picks of rounds 1 and 2: ${counted(bunches)}; most in a row in 10 rounds: ${counted(streaks)}; heaviest round of 10: ${counted(heaviest)}`);
+  console.log(`  first QB at pick ${range(firstQbPicks)}`);
+  console.log(`  each team's first QB, round: ${counted(nth.first)}; mean ${show(mean(nth.first))}`);
+  console.log(`  each team's second QB, round: ${counted(nth.second)}; mean ${show(mean(nth.second))}`);
+  console.log(`  teams short of ${Math.max(1, qbSpots)} QBs: ${shortTeams} of ${drafts * TEAMS}`);
+  console.log(`  TEs in rounds 1 and 2: ${range(earlyTes)}; ${counted(earlyTes)}; each team's first TE, mean round ${show(mean(firstTe))}`);
+  const top = went.get(names("TE")[0].entryId) ?? [];
+  console.log(
+    `  ${names("TE")[0].name}: first overall ${percent(mean(top.map((n) => Number(n === 1))))}, top 3 ${percent(mean(top.map((n) => Number(n <= 3))))}, round 1 ${percent(mean(top.map((n) => Number(n <= TEAMS))))}, ` +
+      `by pick ${1.5 * TEAMS} ${percent(mean(top.map((n) => Number(n <= 1.5 * TEAMS))))}, latest ${Math.max(...top)}`,
+  );
+  console.log(
+    `  first overall: ${[...went].map(([id, list]) => [pool.find((entry) => entry.entryId === id)!.name, mean(Array.from({ length: drafts }, (_, i) => Number(i < list.filter((n) => n === 1).length)))] as const).filter(([, share]) => share > 0).sort((a, b) => b[1] - a[1]).map(([name, share]) => `${name} ${percent(share)}`).join(", ")}`,
+  );
+  console.log(
+    `  first 24 picks, two drafts share ${show(mean(shared))} players (most ${Math.max(...shared)}) and ${show(mean(sameSpot))} at the same pick (most ${Math.max(...sameSpot)}); ` +
+      `pairs sharing 22 or more ${show(100 * mean(shared.map((n) => Number(n >= 22))), 2)}%`,
+  );
+  console.log(`  QBs: ${names("QB").map(pickLine).join("; ")}`);
+  console.log(`  TEs: ${names("TE").slice(0, 6).map(pickLine).join("; ")}`);
+}
+
+const REPORTS = { early: earlyReport, shape: shapeReport, bench: benchReport, checks: checksReport, print: printReport, starters: startersReport, lineups: lineupReport, injury: injuryReport, fall: fallReport, overlap: overlapReport };
+
+/** The numbers in use, with any --change laid over them. */
+function numbersNow(): RoomCpuWeights {
+  return option("change", "").split(",").filter(Boolean).reduce((weights, part) => {
+    const [path, value] = part.split(":");
+    const paths = path.startsWith("all.") ? MODES.map((mode) => `modes.${mode}.${path.slice(4)}`) : [path];
+    return paths.reduce((next, at) => withWeight(next, at, Number(value)), weights);
+  }, structuredClone(DEFAULT_CPU_WEIGHTS) as RoomCpuWeights);
+}
 
 async function main(): Promise<void> {
   const drafts = Number(option("drafts", "30"));
@@ -738,11 +859,11 @@ async function main(): Promise<void> {
   const pools = await readPools(formats, option("pools", ""));
   const sets: [string, RoomCpuWeights][] = [
     ["before", FIRST_CPU_WEIGHTS],
-    ["now", DEFAULT_CPU_WEIGHTS],
+    ["now", numbersNow()],
   ];
   for (const [name, weights] of sets) {
     if (wanted !== "both" && wanted !== name) continue;
-    console.log(`\n==== Numbers: ${name}. ${drafts} drafts for each setup, ${TEAMS} teams, snake`);
+    console.log(`\n==== Numbers: ${name}. ${drafts} drafts for each setup, ${TEAMS} teams, ${ORDER}`);
     for (const data of pools) for (const part of parts) REPORTS[part](data, weights, drafts);
   }
 }

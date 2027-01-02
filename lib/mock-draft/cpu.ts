@@ -35,10 +35,11 @@ import { takeoverCpuMode, type CpuModeProfile } from "./cpu-modes";
 import { scoreSignals, weighSignals, type SignalFacts, type SignalId } from "./cpu-signals";
 import type { RoomCpuWeights } from "./cpu-weights";
 import { picksPastPrice, positionLeans, storedValue, teamWorth, type WorthContext } from "./cpu-worth";
+import { patienceOf, worryOf } from "./patience";
 import { countRookiePicks, remainingRookiePicks } from "./rookie-picks";
 import { buildTeamRoster, type TeamRoster } from "./roster";
 import { BENCH_FOR_BACKUPS, ROSTER_POSITIONS, rosterShape, type RosterPosition, type RosterShape } from "./roster-shape";
-import { roomRandom } from "./seed";
+import { roomRandom, textRandom } from "./seed";
 import { maxAtPosition } from "./settings";
 import {
   lastCallOf,
@@ -80,6 +81,11 @@ const SETTLE_SHARE = 0.7;
 /** A spare quarterback or tight end almost never plays, so each one counts as this many. */
 const SPARE_COUNTS = 2;
 
+/** How far topFall moves by player and room, as times the mode's number. */
+const TOP_FALL_RANGE = [0.6, 2] as const;
+/** The best few never fall further than the mode's number, only less far. People do not let them. */
+const TOP_FEW = 3;
+
 /** The earlier of a player's rank and ADP. Nobody has to take him before it. A rookie pick has none. */
 function earliestPrice(entry: PoolEntry): number {
   return entry.kind === "player" ? Math.min(entry.overallRank, entry.adp ?? Infinity) : 0;
@@ -96,6 +102,8 @@ export function maxOutFor(maxOut: CpuModeProfile["maxOut"], rounds: number, rule
 }
 
 const NO_OPEN_SPOTS: OpenSlots = { QB: 0, RB: 0, WR: 0, TE: 0, FLEX: 0, SUPER_FLEX: 0, K: 0, DEF: 0 };
+/** Need for a quarterback the team still owes itself when somebody else sits in the superflex spot. */
+const OWED_NEED = 0.7;
 /** Need for an entry that can only sit on the bench, such as a rookie pick. */
 const BENCH_FIT = slotFitFor("QB", NO_OPEN_SPOTS);
 
@@ -106,7 +114,8 @@ export interface CpuPickInput {
   /** The overall pick being made. With the room id it seeds the draw. */
   pickNo: number;
   seat: number;
-  settings: Pick<RoomSettings, "teams" | "rounds" | "lineup">;
+  /** The draft order says how long the team waits for its next pick. Left out means snake. */
+  settings: Pick<RoomSettings, "teams" | "rounds" | "lineup"> & Partial<Pick<RoomSettings, "draftOrder">>;
   format: Pick<FormatChoice, "isSuperflex" | "isTePremium">;
   /** The room's whole frozen pool, in PoolSnapshot order. */
   pool: readonly PoolEntry[];
@@ -239,6 +248,9 @@ function drawFromTop(ranked: readonly CandidateScore[], odds: readonly number[],
 function openSpots(have: Record<DraftPosition, number>, lineup: LineupSlots): number {
   return Object.values(assignToSlots(have, lineup)).reduce((sum, open) => sum + open, 0);
 }
+
+/** Spots for backs and receivers, the flex spots included. */
+const wideSpots = ({ RB, WR, FLEX }: Pick<LineupSlots, "RB" | "WR" | "FLEX">) => RB + WR + FLEX;
 
 /** Picks it takes to reach minQbs quarterbacks and fill every starting spot. */
 function picksToFinish(have: Record<DraftPosition, number>, lineup: LineupSlots, minQbs: number): number {
@@ -381,8 +393,13 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
     return fitFor(entry).slot === null && have[entry.position] + 1 > other * profile.roster.backReceiverRatio;
   };
 
-  // One spare quarterback or tight end is plenty while another team still needs a starter.
   const required = requiredStarters(settings.lineup, superflex);
+  // A back or receiver may sit in the superflex spot. The second quarterback is still owed
+  // then, and is no spare. A mode that never waits takes them before it comes to that.
+  const isOwedQb = (entry: PoolEntry) =>
+    profile.patience > 0 && entry.kind === "player" && entry.position === "QB" && have.QB < required.QB;
+
+  // One spare quarterback or tight end is plenty while another team still needs a starter.
   const isHoard = (entry: PoolEntry) =>
     profile.lastCall > 0 &&
     entry.kind === "player" &&
@@ -479,7 +496,17 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
   const otherPick = recent.findIndex((pick) => pick.kind !== "player" || !isSingleSlot(pick.position));
   const run = otherPick === -1 ? recent : recent.slice(0, otherPick);
   const starters = starterNeed(settings.lineup, superflex);
+  // A quarterback or tight end who is no star can wait, unless the lineup cannot.
+  const patience = mustFillStarter
+    ? () => 1
+    : patienceOf({
+        roomId: input.roomId, seat: input.seat, pickNo: input.pickNo, playerPickNo, settings,
+        pool: input.pool, board, picks: input.picks, need: required, have, profile, weights,
+        isTePremium: format.isTePremium,
+        wideOpen: wideSpots(roster.open) / Math.max(1, wideSpots(settings.lineup)),
+      });
   const context: WorthContext = {
+    patience,
     roomId: input.roomId,
     seat: input.seat,
     profile,
@@ -494,6 +521,7 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
       lineupOpen &&
       entry.kind === "player" &&
       isSingleSlot(entry.position) &&
+      !isOwedQb(entry) &&
       (fitFor(entry).slot === null || (entry.position === "TE" && have.TE >= settings.lineup.TE)),
     pastTwoFromTeam: (entry) =>
       entry.kind === "player" && entry.nflTeam !== null
@@ -525,13 +553,20 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
 
   // Each team has its own favorites, but the top of a draft stays sane: a healthy first round
   // player who has waited long enough goes next, the one due first before the others. So does
-  // anyone who has fallen rounds past both his prices.
+  // anyone who has fallen rounds past both his prices. How long is enough differs by player and
+  // room, or the same player would go at the same pick in draft after draft.
+  const longestFall = (entry: PlayerEntry) => {
+    const [least, widest] = TOP_FALL_RANGE;
+    const most = entry.overallRank <= TOP_FEW ? 1 : widest;
+    const drawn = least + (most - least) * textRandom(`${input.roomId}:fall:${entry.entryId}`)();
+    return profile.topFall * settings.teams * (1 + weights.topFallSpread * (drawn - 1));
+  };
   const isOverdue = (entry: PoolEntry): entry is PlayerEntry => {
     if (mustFillStarter || entry.kind !== "player" || !isRosterPosition(entry.position)) return false;
     const injury = injuryClass(entry);
     if ((injury !== null && injury !== "minor") || entry.injury?.level === 3) return false;
     return (
-      (isFirstRounder(entry, settings.teams) && playerPickNo >= entry.overallRank + profile.topFall * settings.teams) ||
+      (isFirstRounder(entry, settings.teams) && playerPickNo >= entry.overallRank + longestFall(entry)) ||
       picksPastPrice(entry, playerPickNo) >= profile.longFall * settings.teams
     );
   };
@@ -544,8 +579,14 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
       : scouted,
   );
   // And a starter at a position that will not last, a little sooner where the format pays more.
+  // Waiting on the first one is a choice. A team that still owes its last spot is not calm.
+  const worry = (position: "QB" | "TE") =>
+    have[position] + 1 < required[position] ? worryOf(input.roomId, input.seat, position, profile, weights) : 1;
   const hurry = {
-    QB: superflex ? weights.superflexQbNudge : 1, RB: 1, WR: 1, TE: format.isTePremium ? weights.tePremiumTeNudge : 1,
+    QB: (superflex ? weights.superflexQbNudge : 1) * worry("QB"),
+    RB: 1,
+    WR: 1,
+    TE: (format.isTePremium ? weights.tePremiumTeNudge : 1) * worry("TE"),
   };
   const runningOut =
     profile.lastCall > 0 && !mustFillStarter
@@ -579,6 +620,7 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
     if (entry.kind === "player") {
       if (isSingleSlot(entry.position) && isLastCall(entry)) need += profile.lastCall;
       const ranked = toRankedPlayer(entry, entry.value ?? 0);
+      if (isOwedQb(entry) && profile.lastCall > 0) need = Math.max(need, OWED_NEED);
       if (entry.position === "QB" && superflex) need *= weights.superflexQbNudge; // Rule 4
       if (entry.position === "TE" && format.isTePremium) need *= weights.tePremiumTeNudge;
       reach = reachScoreFor(ranked, leaders, weights.maxReachTierBreak) / 100; // Rule 6
@@ -634,6 +676,7 @@ export function chooseCpuPick(input: CpuPickInput): CpuPick | null {
     profile.roster.backupFactor < 1 &&
     entry.kind === "player" &&
     isSingleSlot(entry.position) &&
+    !isOwedQb(entry) &&
     (fitFor(entry).slot === null ||
       (entry.position === "TE" && !format.isTePremium && have.TE >= settings.lineup.TE));
   const isBargain = (entry: PoolEntry) =>

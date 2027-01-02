@@ -26,6 +26,8 @@ export const rebuilder: CpuMode = {
     fallNeedsProduction: 0,
     reachRounds: 1.5,
     lastCall: 0.6,
+    patience: 0.65,
+    runTrigger: 4,
     taste: 0.24,
     positionLean: 0.14,
     topFall: 0.4,

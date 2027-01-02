@@ -114,7 +114,7 @@ function play(data: Data, draft: number, order: DraftOrderType) {
       kind: "dynasty-startup",
       pickNo,
       seat,
-      settings: { teams: TEAMS, rounds: ROUNDS, lineup: data.lineup },
+      settings: { teams: TEAMS, rounds: ROUNDS, lineup: data.lineup, draftOrder: order },
       format: data.format,
       pool,
       picks,
@@ -144,6 +144,10 @@ const RULES: [string, GoneRule][] = [
   ["half adp", { ...GONE_RULE, adpShare: 0.5 }],
   ["no need step", { ...GONE_RULE, full: 0 }],
   ["no out step", { ...GONE_RULE, out: 0 }],
+  ["no wait step", { ...GONE_RULE, waits: 0 }],
+  ["wait step 0.15", { ...GONE_RULE, waits: 0.15 }],
+  ["wait step 0.45", { ...GONE_RULE, waits: 0.45 }],
+  ["wait step 0.6", { ...GONE_RULE, waits: 0.6 }],
   ["safe from 1.75", { ...GONE_RULE, maybe: 1.75 }],
 ];
 
@@ -151,6 +155,8 @@ const files = readdirSync(option("pools", ".")).filter((name) => /^dynasty-.*-12
 if (files.length === 0) throw new Error("no player files: see the top of this script");
 const all = new Map(RULES.map(([name]) => [name, newTally()]));
 const byStage = new Map<string, Tally>();
+/** By rule, position and number of quarterbacks started. */
+const byPosition = new Map<string, Tally>();
 const gaps: { mode: string; held: number; gap: number }[] = [];
 
 for (const order of ORDERS) {
@@ -163,6 +169,7 @@ for (const order of ORDERS) {
     for (let draft = 0; draft < DRAFTS; draft += 1) {
       const { picks, pool, modeOf } = play(data, draft, order);
       const ranked = rankedPool(pool, TEAMS);
+      const positionOf = new Map(pool.flatMap((entry) => (entry.kind === "player" ? [[entry.entryId, entry.position] as const] : [])));
       const pickNoOf = new Map(picks.flatMap((pick) => (pick.kind === "player" ? [[pick.entryId, pick] as const] : [])));
       const levels = new Map<RosterPosition, SupplyLevel>();
       for (let made = 0; made < picks.length; made += 1) {
@@ -182,7 +189,10 @@ for (const order of ORDERS) {
                 const stage = made < 60 ? "rounds 1 to 5" : made < 120 ? "rounds 6 to 10" : "rounds 11 to 20";
                 const stages = byStage.get(stage) ?? newTally();
                 byStage.set(stage, stages);
-                for (const tally of name === "in use" ? [all.get(name)!, own, stages] : [all.get(name)!]) {
+                const spot = `${name}, ${positionOf.get(id)} with ${required.QB} QB`;
+                const spots = byPosition.get(spot) ?? newTally();
+                byPosition.set(spot, spots);
+                for (const tally of name === "in use" ? [all.get(name)!, own, stages, spots] : [all.get(name)!, spots]) {
                   tally[level].said += 1;
                   if (gone) tally[level].gone += 1;
                 }
@@ -243,6 +253,7 @@ if (PARTS.includes("gone")) {
   console.log(`\nEvery format together, ${files.length * DRAFTS * ORDERS.length} drafts`);
   for (const [name, tally] of all) console.log(line(name, tally));
   for (const [name, tally] of byStage) console.log(line(name, tally));
+  for (const [name, tally] of [...byPosition].sort()) if (/^(in use|.*wait step)/.test(name)) console.log(line(name, tally));
 }
 if (PARTS.includes("window")) {
   for (const held of [3, 5, 8, 12, 20]) {

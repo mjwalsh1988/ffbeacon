@@ -551,6 +551,30 @@ export interface CpuWeights {
   candidateCount: number;
   superflexQbNudge: number;
   tePremiumTeNudge: number;
+  /**
+   * Share of a star tight end's worth a team counts in tight end premium. The stored values
+   * already pay him the premium, and nobody likes to spend the first pick on one.
+   */
+  tePremiumStarShare: number;
+  /** Times the middle starter's value a quarterback or tight end is worth when he is a star nobody waits on. */
+  starLead: number;
+  /** With this many good enough ones likely left at its next pick, a team is easy about waiting. */
+  waitLeft: number;
+  /** Rounds past his price until a team stops waiting, where the lineup starts two or more there. */
+  waitRounds: number;
+  /** The same where it starts one. */
+  waitRoundsOneSpot: number;
+  /** How much of its patience a team loses in a full run. 0 means no run draws anyone in. */
+  runPull: number;
+  /** Quarterbacks or tight ends in a row after which the next teams start to let the run go by. */
+  runTurnsAt: number;
+  /** How much calmer or more nervous than usual a whole room can be. 0.3 is up to 30 percent. */
+  roomPatienceSpread: number;
+  /**
+   * How much a mode's topFall differs by player and room. At 1 it runs from 0.6 to 2 times
+   * the number, for the best three to 1 times. At 0 the limit is the same pick in every draft.
+   */
+  topFallSpread: number;
   /** Value tiers a pick may drop before the reach penalty starts. */
   maxReachTierBreak: number;
   /** A value this far above the best lineup-filling option wins anyway. */

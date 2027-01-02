@@ -69,6 +69,15 @@ export const SHARED_WEIGHT_RULES: readonly WeightRule[] = [
   count("judging", "candidateCount", 3, 100, "Players considered per pick", "How many of those it weighs up for the pick."),
   rule("judging", "superflexQbNudge", 0.5, 3, "Quarterback need in superflex", "1 is no change. Above 1 takes quarterbacks sooner in superflex."),
   rule("judging", "tePremiumTeNudge", 0.5, 3, "Tight end need in tight end premium", "1 is no change. Above 1 takes tight ends sooner when they score extra."),
+  rule("judging", "tePremiumStarShare", 0.5, 1, "Worth of a star tight end in tight end premium", "Our values already pay him extra there. 0.88 takes 12 percent off, so he is rarely the first pick. 1 is no change."),
+  rule("judging", "starLead", 1, 5, "How far a star quarterback or tight end stands out", "1.6 means worth 1.6 times a middle starter in a 12 team league. Teams take a star on value and can wait on the rest."),
+  rule("judging", "waitLeft", 0.5, 20, "Good options left that let a team wait", "A team waits on a quarterback or tight end while it expects this many good ones at its next pick, and less with fewer."),
+  rule("judging", "waitRounds", 0.1, 30, "Rounds a team waits, with two spots to start", "Past his price, halfway between our rank and ADP. Covers quarterbacks in superflex. A lower number takes them sooner."),
+  rule("judging", "waitRoundsOneSpot", 0.1, 30, "Rounds a team waits, with one spot to start", "The same for a position with one starting spot, such as tight end, or quarterback without superflex."),
+  rule("judging", "runPull", 0, 1, "How much a run draws teams in", "0.2 means a team gives up to 20 percent of its patience when others keep taking quarterbacks or tight ends. 0 means a run changes nothing."),
+  count("judging", "runTurnsAt", 1, 32, "Picks in a row before teams let a run go by", "After this many quarterbacks or tight ends in a row, the next teams look elsewhere. A higher number allows longer runs."),
+  rule("judging", "roomPatienceSpread", 0, 1, "How much patience differs between rooms", "0.3 makes a whole room up to 30 percent more or less patient, and up to 1.5 rounds later or sooner, so runs come early in some drafts and late in others. 0 is no difference."),
+  rule("judging", "topFallSpread", 0, 1, "How much a first round player's longest fall differs", "1 moves the limit in each mode from 0.6 to 2 times its number, by player and room. The best three never fall further than the number itself. 0 is the same pick in every draft."),
   count("judging", "maxReachTierBreak", 0, 10, "Value tiers a pick may drop before the reach penalty", "How far down the value groups a pick may go before it is marked down."),
   rule("judging", "valueOverrideRatio", 0.01, 2, "Value lead that beats lineup need", "0.12 means a player worth 12 percent more is taken even without a need."),
   count("limits", "maxQbOneQb", 1, 10, "Most quarterbacks with one quarterback spot", TAKES_NO_MORE),
@@ -202,4 +211,27 @@ export function validateCpuWeights(
 export function mergeCpuWeights(base: Readonly<CpuWeights>, stored: unknown): RoomCpuWeights {
   const result = validateCpuWeights(stored, base);
   return result.ok ? result.weights : (structuredClone(base) as CpuWeights);
+}
+
+/** The numbers rooms had before teams waited on quarterbacks and tight ends, for what they did not store. */
+function beforePatience(base: Readonly<CpuWeights>): CpuWeights {
+  const modes = Object.entries(base.modes).map(([slug, profile]) => [slug, { ...profile, patience: 0 }]);
+  return {
+    ...base,
+    superflexQbNudge: 1.25,
+    tePremiumTeNudge: 1.15,
+    tePremiumStarShare: 1,
+    topFallSpread: 0,
+    modes: Object.fromEntries(modes) as CpuWeights["modes"],
+  };
+}
+
+/**
+ * The weights of a room that has started, from what it froze then (cpu_weights). A room frozen
+ * before MD-T138 has no starLead, and drafts on as it began. Only a started room's object holds
+ * takeoverMode, so an admin override, which holds changes alone, always gets today's defaults.
+ */
+export function frozenCpuWeights(base: Readonly<CpuWeights>, frozen: unknown): RoomCpuWeights {
+  const isOld = isGroup(frozen) && Object.hasOwn(frozen, "takeoverMode") && !Object.hasOwn(frozen, "starLead");
+  return mergeCpuWeights(isOld ? beforePatience(base) : base, frozen);
 }

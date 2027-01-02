@@ -25,6 +25,8 @@ export const competitor: CpuMode = {
     fallNeedsProduction: 0.7,
     reachRounds: 1.5,
     lastCall: 0.6,
+    patience: 0.65,
+    runTrigger: 3,
     taste: 0.24,
     positionLean: 0.14,
     topFall: 0.4,

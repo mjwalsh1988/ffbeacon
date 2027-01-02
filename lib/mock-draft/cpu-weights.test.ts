@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import frozen from "@/data/mock-draft/frozen-weights-before-patience.json";
 import { CPU_MODES } from "./cpu-modes";
 import {
   CPU_WEIGHT_RULES,
   DEFAULT_CPU_WEIGHTS,
+  frozenCpuWeights,
   mergeCpuWeights,
   readWeight,
   SHARED_GROUPS,
@@ -86,5 +88,25 @@ describe("cpu weights", () => {
     const base = { ...DEFAULT_CPU_WEIGHTS, maxTe: 3 };
     expect(mergeCpuWeights(base, { maxTe: 99 })).toEqual(base);
     expect(mergeCpuWeights(base, { maxQbOneQb: 2 })).toEqual({ ...base, maxQbOneQb: 2 });
+  });
+});
+
+describe("the weights a started room froze", () => {
+  it("keep the old numbers and never wait, for a room frozen before teams did", () => {
+    const weights = frozenCpuWeights(DEFAULT_CPU_WEIGHTS, frozen);
+    expect(weights).toMatchObject({
+      superflexQbNudge: 1.25, tePremiumTeNudge: 1.15, tePremiumStarShare: 1, topFallSpread: 0,
+    });
+    for (const mode of Object.values(weights.modes)) expect(mode.patience).toBe(0);
+  });
+
+  it("are used as they are for a room frozen since", () => {
+    const own = withWeight(withWeight(DEFAULT_CPU_WEIGHTS, "starLead", 2), "modes.balanced.patience", 0.3);
+    expect(frozenCpuWeights(DEFAULT_CPU_WEIGHTS, { ...own, takeoverMode: "balanced" })).toEqual(own);
+  });
+
+  it("are the standard ones for a room with none, and for what an admin may store", () => {
+    for (const stored of [null, undefined, {}]) expect(frozenCpuWeights(DEFAULT_CPU_WEIGHTS, stored)).toEqual(DEFAULT_CPU_WEIGHTS);
+    expect(frozenCpuWeights(DEFAULT_CPU_WEIGHTS, { maxTe: 3 })).toEqual({ ...DEFAULT_CPU_WEIGHTS, maxTe: 3 });
   });
 });

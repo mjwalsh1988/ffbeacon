@@ -192,7 +192,7 @@ export interface SimulatedDraftOptions {
 export function simulateDraft(options: SimulatedDraftOptions): RoomPick[] {
   const { roomId, pool, format, lineup, teams = 12, rounds = 20, draftOrder = "snake" } = options;
   const weights = options.weights ?? DEFAULT_CPU_WEIGHTS;
-  const settings = { teams, rounds, lineup };
+  const settings = { teams, rounds, lineup, draftOrder };
   const picks: RoomPick[] = [];
   const last = options.until ?? totalPicks(teams, rounds);
   for (let pickNo = 1; pickNo <= last; pickNo += 1) {

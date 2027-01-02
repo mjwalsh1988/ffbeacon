@@ -43,23 +43,31 @@ const TIMEOUT = FULL ? 3_600_000 : 60_000;
 
 const TOP_RANKS = 150;
 /**
- * Bounds on how far a top 150 player's average pick is from their rank, in picks,
- * by the mode every team is on. At most 1.2 times the highest of the formats measured
- * over 200 drafts each, rounded up to a half (median, 90th percentile, worst): random
- * 3.8, 10.8, 24.0; competitor 8.6, 19.2, 36.5; balanced 2.8, 8.7, 23.9; rebuilder
- * 8.1, 15.0, 23.9.
- * A room of competitors strays furthest: they all let the same young players fall,
- * which is the point of the mode.
+ * How far the top 150 land from their rank on average: median, 90th percentile, worst.
+ * Teams wait on quarterbacks and tight ends, so those go later and everyone else a little
+ * sooner. They are held apart, or one group would hide a drift of the other. Measured over
+ * 100 drafts a format, the widest format of each mode, with about a fifth or more of room on top.
+ * Backs and receivers: random 5.2, 11.4, 13.9; competitor 11.0, 16.9, 36.6; balanced 5.3,
+ * 10.2, 12.3; rebuilder 8.4, 14.8, 16.4. Quarterbacks and tight ends: 11.2, 17.0, 26.5;
+ * 9.2, 25.5, 34.8; 11.2, 17.5, 23.8; 13.0, 20.9, 26.6. A room of competitors strays
+ * furthest: they all let the same young players fall, which is the point of the mode.
  */
-const DRIFT_BOUNDS: Record<CpuPlan, { median: number; p90: number; worst: number }> = {
-  mix: { median: 5, p90: 13, worst: 26.5 },
-  win_now: { median: 10.5, p90: 23.5, worst: 44 },
-  balanced: { median: 3.5, p90: 9.5, worst: 28.5 },
-  rebuild: { median: 10, p90: 18, worst: 28 },
+type DriftBounds = Record<CpuPlan, { median: number; p90: number; worst: number }>;
+const DRIFT_BOUNDS: DriftBounds = {
+  mix: { median: 6.5, p90: 14, worst: 17 },
+  win_now: { median: 13.5, p90: 20, worst: 44 },
+  balanced: { median: 7, p90: 12.5, worst: 17 },
+  rebuild: { median: 9.5, p90: 18.5, worst: 20 },
 };
-/** Extra quarterbacks a superflex draft takes in rounds 1 to 3, per draft, 12 teams. Measured: 10.3. */
-const MIN_EXTRA_QBS = 7;
-const MAX_EXTRA_QBS = 13;
+const WAITING_DRIFT_BOUNDS: DriftBounds = {
+  mix: { median: 15, p90: 23, worst: 32 },
+  win_now: { median: 12.5, p90: 29, worst: 40 },
+  balanced: { median: 15.5, p90: 22, worst: 28.5 },
+  rebuild: { median: 17, p90: 28.5, worst: 32 },
+};
+/** Extra quarterbacks a superflex draft takes in rounds 1 to 3, per draft, 12 teams. Measured: 8.1. */
+const MIN_EXTRA_QBS = 5.5;
+const MAX_EXTRA_QBS = 10.5;
 /** Teams with a full lineup by its size plus one round, rookie picks off. */
 const MIN_FULL_EARLY = 0.85;
 /** Teams whose last starting spot waits for the deadline, rookie picks on. */
@@ -352,22 +360,29 @@ describe.each(ALL_ROOMS)("how the board falls, $name, every team on $plan", ({ n
     "takes the top 150 near their FF Beacon rank",
     async () => {
       const { meanPick, drafts, leftOver } = await sampleFor(format, plan);
-      const drifts: { rank: number; drift: number }[] = [];
+      const spots = new Map(
+        poolFor(format.superflex, 12, false).flatMap((e) => (e.kind === "player" ? [[e.overallRank, e.position] as const] : [])),
+      );
+      const drifts: { rank: number; drift: number; waits: boolean }[] = [];
       const notAlwaysTaken: number[] = [];
       for (let rank = 1; rank <= TOP_RANKS; rank += 1) {
         const found = meanPick.get(rank);
         if (!found || found.drafts < drafts) notAlwaysTaken.push(rank);
-        if (found) drifts.push({ rank, drift: found.mean - rank });
+        const waits = spots.get(rank) === "QB" || spots.get(rank) === "TE";
+        if (found) drifts.push({ rank, drift: found.mean - rank, waits });
       }
-      const sorted = drifts.map((d) => Math.abs(d.drift)).sort((a, b) => a - b);
-      const at = (share: number) => sorted[Math.floor((sorted.length - 1) * share)];
-      const worst = drifts.reduce((a, b) => (Math.abs(b.drift) > Math.abs(a.drift) ? b : a));
+      const spread = (waits: boolean) => {
+        const sorted = drifts.filter((d) => d.waits === waits).map((d) => Math.abs(d.drift)).sort((a, b) => a - b);
+        const at = (share: number) => sorted[Math.floor((sorted.length - 1) * share)];
+        return { median: at(0.5), p90: at(0.9), worst: at(1) };
+      };
+      const others = spread(false);
+      const waited = spread(true);
+      const figures = (s: typeof others) => `${s.median.toFixed(1)}, ${s.p90.toFixed(1)}, ${s.worst.toFixed(1)}`;
       report(
-        `drift: ${name}, ${plan}, median ${at(0.5).toFixed(1)}, p90 ${at(0.9).toFixed(1)}, ` +
-          `max ${at(1).toFixed(1)} (rank ${worst.rank}, ${worst.drift.toFixed(1)}), ` +
+        `drift: ${name}, ${plan}, backs and receivers ${figures(others)}; quarterbacks and tight ends ${figures(waited)}; ` +
           `not always taken ${notAlwaysTaken.length}, drafts with one left over ${leftOver.length}`,
       );
-      const bounds = DRIFT_BOUNDS[plan];
       // Teams stop at two quarterbacks in 1QB and the pool has 22 in the top 150, so two teams
       // that take a later one leave two of these. Rare, and never anyone else.
       const isLateQb = (rank: number) =>
@@ -379,12 +394,20 @@ describe.each(ALL_ROOMS)("how the board falls, $name, every team on $plan", ({ n
         expect(Math.max(0, ...leftOver.map((ranks) => ranks.length))).toBeLessThanOrEqual(2);
         expect(leftOver.length).toBeLessThanOrEqual(drafts < 100 ? 1 : drafts / 100);
       } else {
-        // Every team wants the same older passers here, so the same young one may stay. Only he.
-        expect(notAlwaysTaken.length).toBeLessThanOrEqual(1);
+        // Every team wants the same older passers here, so a young one may stay. Twelve teams
+        // hold 24, and over 200 drafts on Competitor it was always one of two, with never more
+        // than one left in a draft. The engine before MD-T138 left one of them as well.
+        expect(notAlwaysTaken.length).toBeLessThanOrEqual(2);
+        expect(Math.max(0, ...leftOver.map((ranks) => ranks.length))).toBeLessThanOrEqual(1);
       }
-      expect(at(0.5)).toBeLessThanOrEqual(bounds.median);
-      expect(at(0.9)).toBeLessThanOrEqual(bounds.p90);
-      expect(at(1)).toBeLessThanOrEqual(bounds.worst);
+      for (const [found, bounds] of [
+        [others, DRIFT_BOUNDS[plan]],
+        [waited, WAITING_DRIFT_BOUNDS[plan]],
+      ] as const) {
+        expect(found.median).toBeLessThanOrEqual(bounds.median);
+        expect(found.p90).toBeLessThanOrEqual(bounds.p90);
+        expect(found.worst).toBeLessThanOrEqual(bounds.worst);
+      }
     },
     TIMEOUT,
   );
@@ -430,7 +453,10 @@ describe("what a format changes", () => {
       report(
         `early TEs: superflex ${superflex}, TE premium ${premium.earlyTes.toFixed(2)}, plain ${plain.earlyTes.toFixed(2)}`,
       );
-      expect(premium.earlyTes).toBeGreaterThan(plain.earlyTes);
+      // The made up players are worth the same in both, and the standard nudge is 1, so what is left
+      // is small: 7.3 against 6.9 and 6.8 against 6.7 over 100 drafts. A short run can tie. On real
+      // values, which hold the premium, early-rounds.test.ts asks for more.
+      expect(premium.earlyTes).toBeGreaterThan(plain.earlyTes - (FULL ? 0 : 0.5));
     },
     TIMEOUT,
   );

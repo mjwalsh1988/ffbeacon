@@ -1587,3 +1587,12 @@ Its link is recorded in the progress.md entry for this plan.
 37. Owner 2027-01-01, final wording of the queued button spoken name (replaces the spoken name in items 35 and 36): "Queued. Click to remove [player name] from queue."
 
 38. Owner 2027-01-01, FINAL queue button wording (replaces item 37). Not queued: shows "+ Queue", spoken "Add [player name] to queue" (unchanged). Queued: shows "Queued" with a check mark ("Remove" in flare red on hover or keyboard focus), spoken "Queued. Press to remove [player name] from queue."
+
+39. Computer auto pick, when quarterbacks and tight ends go, owner 2027-01-01 (MD-T138):
+- In superflex people wait on quarterback. A few stars go in rounds 1 and 2, the rest are put off, and a run starts when one or two teams begin it. Target for a 12 team superflex startup: 3 to 5 quarterbacks over rounds 1 and 2 together, spread out, and not the same in every draft.
+- In tight end premium Brock Bowers goes in round 1 or early in round 2, and is not nearly always first overall. Usually 2 or 3 tight ends go in rounds 1 and 2.
+- Built in lib/mock-draft/patience.ts: a team holds back part of the worth of a quarterback or tight end who is not a star while it can wait, by its own patience. Good options left, a run, his price and its open back and receiver spots decide how much. Values falling far enough still win.
+- A run ends. After three in a row teams look elsewhere for a pick or two, unless he is a star. Each room also waits more or less than the next, so the run does not come in the same round every time.
+- How far a first round player may fall varies by room and player. The best three never wait longer than the mode says.
+- A room that started before this was built finishes on the numbers it froze. New rooms use the new ones.
+- The numbers are in the admin page and the measurements in reports/MD-T138-build.md and reports/MD-T138-fix.md.

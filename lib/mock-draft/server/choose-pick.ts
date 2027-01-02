@@ -19,7 +19,7 @@ import { loadRankedBoard } from "@/lib/on-the-clock/board-loader";
 import { tallyPositions } from "@/lib/on-the-clock/recommend";
 import { chooseCpuPick, type CpuPick } from "../cpu";
 import { takeoverCpuMode } from "../cpu-modes";
-import { mergeCpuWeights, type RoomCpuWeights } from "../cpu-weights";
+import { frozenCpuWeights, type RoomCpuWeights } from "../cpu-weights";
 import { getKind } from "../kinds";
 import { orderPool } from "../orderings";
 import { countRookiePicks } from "../rookie-picks";
@@ -125,7 +125,7 @@ export async function chooseForTurn(admin: AdminClient, input: TurnInput): Promi
   const kind = getKind(room.draft_kind);
   if (!kind) throw new Error(`mock draft kind not found: ${room.draft_kind}`);
   const format = await readRoomFormat(admin, room);
-  const weights = mergeCpuWeights(kind.cpuProfile, room.cpu_weights);
+  const weights = frozenCpuWeights(kind.cpuProfile, room.cpu_weights);
   return chooseCpuPick({
     roomId: room.id,
     kind: kind.slug,

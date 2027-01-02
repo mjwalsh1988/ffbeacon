@@ -15,6 +15,8 @@ const OFF = {
   fallNeedsProduction: 0,
   reachRounds: 1000,
   lastCall: 0,
+  patience: 0,
+  runTrigger: 3,
   topFall: 1000,
   longFall: 1000,
   taste: 0,
@@ -42,6 +44,10 @@ export const FIRST_CPU_WEIGHTS: RoomCpuWeights = {
   ...DEFAULT_CPU_WEIGHTS,
   scoutCount: 30,
   candidateCount: 30,
+  superflexQbNudge: 1.25,
+  tePremiumTeNudge: 1.15,
+  tePremiumStarShare: 1,
+  topFallSpread: 0,
   modes: {
     win_now: profile(
       { production: 0.25 },

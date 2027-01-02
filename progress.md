@@ -23694,3 +23694,38 @@ MD-T133 | completed | Chat tab: chat and log side by side on desktop with a chat
      | t0fltj936r (TEST maximize 2, live at pick 11).
      | GATE PASSED 2027-01-01: typecheck, lint, npm test --silent, build.
      | Committed and pushed to main by owner approval.
+     | PUSHED 2027-01-01: main at 0c64217e (room delete, pick speeds,
+     | 5 day policy notice, maximize). Vercel Ready in 3m 35s; live check
+     | passed. The owner deleted the two TEST maximize rooms on the new
+     | Rooms page.
+     | MD-T138 computer teams wait on QB and TE (owner request): new
+     | lib/mock-draft/patience.ts; non-star QB and TE wait while good ones
+     | remain, teams join a run on their own trigger, lose interest after
+     | 3 in a row, value falling far still wins; per-room patience spread.
+     | superflexQbNudge 1.25 to 1, tePremiumTeNudge 1.15 to 1,
+     | tePremiumStarShare 0.88; new admin weights starLead, waitLeft,
+     | waitRounds, waitRoundsOneSpot, patience, runTrigger, runPull,
+     | runTurnsAt, roomPatienceSpread, topFallSpread. A room in progress
+     | keeps the old engine (snapshot has takeoverMode, lacks starLead).
+     | MEASURED 12 teams, 400 drafts a format, before then now: drafts
+     | with 3 to 5 QBs in rounds 1 and 2, SF 0 to 91 percent, SF TEP 0 to
+     | 95; 6 or more QBs in a row under 1 percent; round 4 heaviest QB
+     | round in 34 to 38 percent; Bowers first overall SF TEP 11.3 to 8.3
+     | percent, round 1 in 85 to 90 percent, latest pick 16; no team short
+     | of two QBs. build Opus, review Opus (2 must fix: run herd, Bowers
+     | pinned), fix Opus: all fixed. FOLLOW-UP, not done: about 6 backup
+     | QBs still go in one later round (11 in SF, 10 in 1QB), as before.
+     | MD-T139 Mock This League (owner request): violet button with a
+     | short line in the league header on dynasty leagues only, and the
+     | mock draft switch on; /mock-draft/new?league=ID, settings derived
+     | on the server from the stored league, no teams or managers; form
+     | league mode shows what was filled in, Change these settings, and
+     | only the open questions. Spec design-spec-5.md. build Opus, review
+     | Opus (3 medium, 10 low), fix Opus: all fixed; header no taller.
+     | Leagues over 16 teams are cut to 16 and told so.
+     | GATE: first full run failed 1 guard (lib/site.test.ts, a second
+     | position noun map in league-setup.ts); fixed in code by the lead.
+     | GATE PASSED 2027-01-02: typecheck, lint, npm test --silent 1,670
+     | files, 22,440 passed, 8 skipped, 1 todo; build exit 0. Committed
+     | and pushed to main by owner approval.
+     | TEST ROOM awaiting deletion: qktermxkso (TEST league mock).

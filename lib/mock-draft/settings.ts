@@ -82,17 +82,21 @@ function lengthOf(text: string): number {
   return [...text].length;
 }
 
-/** "{name}'s mock draft", kept inside the length limit. */
-export function defaultRoomName(memberName: string): string {
-  const suffix = "'s mock draft";
+/** A name and what follows it, with the name cut so that both fit in a room name. */
+export function fitRoomName(publicName: string, suffix: string): string {
   const room = ROOM_NAME_MAX_LENGTH - suffix.length;
   let name = "";
-  for (const { segment } of graphemes.segment(cleanPublicName(memberName))) {
+  for (const { segment } of graphemes.segment(cleanPublicName(publicName))) {
     if (lengthOf(name + segment) > room) break;
     name += segment;
   }
   name = name.trim();
   return name ? `${name}${suffix}` : "Mock draft";
+}
+
+/** "{name}'s mock draft", kept inside the length limit. */
+export function defaultRoomName(memberName: string): string {
+  return fitRoomName(memberName, "'s mock draft");
 }
 
 /**

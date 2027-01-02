@@ -2,8 +2,8 @@
  * What an entry is worth to one computer team.
  *
  * Owns every adjustment to an entry's stored value: age and rookie picks by mode,
- * injuries, falling past its price, the team's own opinion, having enough at the
- * position and too many from one NFL team. All of them multiply, and the numbers come
+ * injuries, falling past its price, the team's own opinion, waiting on a position, having enough
+ * at the position and too many from one NFL team. All of them multiply, and the numbers come
  * from the mode's profile. An entry with no stored value stays null, never zero. Pure.
  */
 
@@ -106,6 +106,8 @@ export interface WorthContext {
   pastTwoFromTeam(entry: PoolEntry): number;
   /** Bench quarterback or tight end picks in a row this would extend. 0 when it extends none. */
   benchRun(entry: PoolEntry): number;
+  /** The share of a quarterback's or tight end's worth left while the team waits on one (patience.ts). */
+  patience(entry: PoolEntry): number;
   /** False when this mode wants more from a falling player than he gives. */
   wantsFaller(entry: PoolEntry): boolean;
 }
@@ -120,6 +122,7 @@ export function teamWorth(entry: PoolEntry, context: WorthContext): number | nul
     availabilityShare(entry, profile) *
     fallFactor(entry, playerPickNo, context.wantsFaller(entry) ? profile.fallBonus : 0) *
     ownMindFactor(roomId, seat, entry, profile) *
+    context.patience(entry) *
     profile.roster.surplusFactor ** context.overTarget(entry) *
     (context.isEarlyBackup(entry) ? profile.roster.backupFactor : 1) *
     profile.roster.sameTeamFactor ** context.pastTwoFromTeam(entry) *

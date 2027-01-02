@@ -154,9 +154,17 @@ describe("a third player from one NFL team", () => {
 });
 
 describe("the head start a format gives", () => {
+  // The standard numbers give none since MD-T138. An owner can still turn it on.
+  const HEAD_START = withWeight(
+    withWeight(withWeight(CALM, "superflexQbNudge", 1.25), "tePremiumTeNudge", 1.15),
+    `modes.${PLAN}.patience`,
+    0,
+  );
+
   it("calls a superflex quarterback while there are a few more good ones than teams without one", () => {
     // Three teams have none and five good ones are left. 3 x 1.5 is under five, and 1.25 times that is over.
     const board: Board = {
+      weights: HEAD_START,
       superflex: true,
       lineup: { ...LINEUP, SUPER_FLEX: 1 },
       mine: [...many(2, ["RB", 3000]), ...many(3, ["WR", 3000]), ["TE", 3000]],
@@ -164,12 +172,13 @@ describe("the head start a format gives", () => {
       left: [...many(6, ["RB", 1100]), ...many(5, ["QB", 1000]), ...many(20, ["QB", 100])],
     };
     expect(choose(board)).toMatchObject({ position: "QB", reason: "need" });
-    expect(choose({ ...board, weights: withWeight(CALM, "superflexQbNudge", 1) }).reason).toBe("draw");
+    expect(choose({ ...board, weights: withWeight(HEAD_START, "superflexQbNudge", 1) }).reason).toBe("draw");
   });
 
   it("does the same for a tight end in tight end premium", () => {
     // Sixteen teams, seven with none, and eight good ones left. 7 x 1.15 is just over eight.
     const board: Board = {
+      weights: HEAD_START,
       tePremium: true,
       teams: 16,
       mine: [["QB", 3000], ...many(2, ["RB", 3000]), ...many(3, ["WR", 3000])],
@@ -177,24 +186,26 @@ describe("the head start a format gives", () => {
       left: [...many(6, ["RB", 1100]), ...many(8, ["TE", 1000]), ...many(20, ["TE", 100])],
     };
     expect(choose(board)).toMatchObject({ position: "TE", reason: "need" });
-    expect(choose({ ...board, weights: withWeight(CALM, "tePremiumTeNudge", 1) }).reason).toBe("draw");
+    expect(choose({ ...board, weights: withWeight(HEAD_START, "tePremiumTeNudge", 1) }).reason).toBe("draw");
     expect(choose({ ...board, tePremium: false }).reason).toBe("draw");
   });
 });
 
 describe("the last call", () => {
   const mine: Man[] = [["QB", 3000], ...many(2, ["RB", 3000]), ...many(3, ["WR", 3000])];
+  // Patience pulls the other way, and has tests of its own.
+  const weights = withWeight(CALM, `modes.${PLAN}.patience`, 0);
   // Every other team has a tight end. Thirteen or twelve of the top fifteen are gone, and two
   // good ones for one open spot is not running out yet.
   const others = (spares: number) => [...each(seats(2, 12), ["TE", 3000]), ...each(seats(2, 1 + spares), ["TE", 900])];
   const left = (good: number): Man[] => [...many(6, ["RB", 1000]), ...many(good, ["TE", 850]), ...many(20, ["TE", 100])];
 
   it("lifts a tight end over a slightly better back when the top fifteen are nearly gone", () => {
-    expect(choose({ mine, others: others(2), left: left(2) })).toMatchObject({ position: "TE", reason: "draw" });
+    expect(choose({ mine, others: others(2), left: left(2), weights })).toMatchObject({ position: "TE", reason: "draw" });
   });
 
   it("does not lift him with one more of them left", () => {
-    expect(choose({ mine, others: others(1), left: left(3) })).toMatchObject({ position: "RB", reason: "draw" });
+    expect(choose({ mine, others: others(1), left: left(3), weights })).toMatchObject({ position: "RB", reason: "draw" });
   });
 });
 

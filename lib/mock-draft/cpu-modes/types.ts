@@ -68,6 +68,14 @@ export interface CpuModeProfile {
    * there and the good ones are about to run out. 0 is off.
    */
   lastCall: number;
+  /**
+   * Share of a quarterback's or tight end's worth held back while the team can wait for
+   * one (patience.ts). Each team strays up to 80 percent from it, and the
+   * whole room strays by the roomPatienceSpread weight. 0 is off.
+   */
+  patience: number;
+  /** Of the last round of picks, how many at a position make a run this team joins. Stars are not counted. */
+  runTrigger: number;
   /** How far this team's opinion of a player strays. 0.24 is up to 25 percent, where it is held. */
   taste: number;
   /** How far a team leans toward some positions for the whole draft. 0.14 is up to 21 percent. */
@@ -75,6 +83,7 @@ export interface CpuModeProfile {
   /**
    * Rounds a first round player may fall past his FF Beacon rank. The next team then takes
    * him, unless he is hurt or high risk. Halfway between his rank and ADP must be in round 1.
+   * The topFallSpread weight varies it by room and player.
    */
   topFall: number;
   /** The same for anyone else, in rounds past the later of his rank and his ADP. */

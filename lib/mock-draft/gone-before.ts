@@ -4,8 +4,9 @@
  * Owns the next turn of a team, the picks other teams make before it, and the estimate
  * for each player left. It goes by things anyone in the room can see: his place among the
  * players left by FF Beacon rank and by average draft position, how many picks come first,
- * how full the teams making them are at his position, and whether he is listed out. It never reads the modes or weights of the computer teams. The limits are measured
- * on simulated drafts (scripts/mock-draft-reads-sim.ts). Pure.
+ * how full the teams making them are at his position, whether he is listed out, and that teams
+ * wait on quarterbacks and tight ends. It never reads the modes or weights of the computer
+ * teams. The limits are measured on simulated drafts (scripts/mock-draft-reads-sim.ts). Pure.
  */
 
 import { isOutNow } from "./availability";
@@ -43,8 +44,18 @@ export interface GoneRule {
   full: number;
   /** Added for a player listed out. */
   out: number;
+  /** Added for a quarterback or tight end, whom most teams put off. */
+  waits: number;
 }
-export const GONE_RULE: GoneRule = { likely: 1, maybe: 2.5, safe: 3, adpShare: 0.3, full: 0.4, out: 1 };
+export const GONE_RULE: GoneRule = {
+  likely: 1,
+  maybe: 2.5,
+  safe: 3,
+  adpShare: 0.3,
+  full: 0.4,
+  out: 1,
+  waits: 0.3,
+};
 /** Teams this far past their need hold back no more than this. */
 const MOST_FULL = 4;
 
@@ -159,7 +170,8 @@ export function goneBefore({
   left.slice(0, reach).forEach((entry, index) => {
     if (entry.kind !== "player" || entry.position === "K" || entry.position === "DEF") return;
     const place = (1 - adpShare) * (index + 1) + adpShare * (adpPlace.get(entry.entryId) ?? reach);
-    const score = place / wait + fullAt(entry.position) + (isOutNow(entry) ? rule.out : 0);
+    const putOff = entry.position === "QB" || entry.position === "TE" ? rule.waits : 0;
+    const score = place / wait + fullAt(entry.position) + (isOutNow(entry) ? rule.out : 0) + putOff;
     if (score >= rule.safe) return;
     marks.set(entry.entryId, score < rule.likely ? "likely" : score < rule.maybe ? "maybe" : "safe");
   });

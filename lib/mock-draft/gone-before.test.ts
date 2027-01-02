@@ -103,8 +103,8 @@ describe("who is likely gone", () => {
 });
 
 /**
- * Measured on real pools (scripts/mock-draft-reads-sim.ts --seed): "Likely gone" went 76 to
- * 91 percent of the time and "Should be there" stayed 76 to 79, by format and order.
+ * Measured on real pools (scripts/mock-draft-reads-sim.ts --seed): "Likely gone" went 79 to
+ * 93 percent of the time and "Should be there" stayed 73 to 76, by format and order.
  */
 describe("on whole simulated drafts", () => {
   it.each([
